@@ -1,0 +1,414 @@
+/* Circulr Entertainment — interactions, animations and booking */
+(function(){
+'use strict';
+
+/* ===== Settings =====
+   SHEET_URL: paste the Google Apps Script web-app URL here (see tools/google-apps-script.gs).
+   While it is empty, requests are handed to WhatsApp / email only. */
+var CFG = {
+  SHEET_URL: '',
+  WHATSAPP: '919282041414',
+  EMAIL: 'circulrentertainment@gmail.com'
+};
+
+var doc = document.documentElement, body = document.body;
+var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var fine = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+doc.classList.remove('js-off');
+function $(s, r){ return (r || document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var LOGO = '/img/circulr-logo-header.png';
+
+/* ===== Loader (first visit in a session) and page transitions ===== */
+var wipe = document.createElement('div'); wipe.className = 'wipe'; wipe.setAttribute('aria-hidden','true');
+wipe.innerHTML = '<img src="' + LOGO + '" alt="">';
+body.appendChild(wipe);
+var seen = false, trans = false;
+try { seen = sessionStorage.getItem('c_seen') === '1'; trans = sessionStorage.getItem('c_trans') === '1'; sessionStorage.removeItem('c_trans'); } catch(e){}
+var startDelay = 0;
+
+if(!seen && !reduce){
+  try { sessionStorage.setItem('c_seen','1'); } catch(e){}
+  var ld = document.createElement('div'); ld.className = 'loader'; ld.setAttribute('aria-hidden','true');
+  ld.innerHTML = '<div class="lring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="98"/></svg><div class="lc"><img src="' + LOGO + '" alt=""></div></div><div class="pct">000</div><div class="tag mono">Talent · Sponsorships · Events · IPs</div>';
+  body.appendChild(ld);
+  var circ = $('circle', ld), len = 2 * Math.PI * 98, pct = $('.pct', ld);
+  ld.style.setProperty('--len', len);
+  var t0 = performance.now(), dur = 1500;
+  (function tick(now){
+    var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    circ.style.strokeDashoffset = len * (1 - e);
+    pct.textContent = ('00' + Math.round(e * 100)).slice(-3);
+    if(p < 1) requestAnimationFrame(tick);
+    else setTimeout(function(){ ld.classList.add('done'); setTimeout(function(){ ld.remove(); }, 1100); }, 180);
+  })(t0);
+  startDelay = 1500;
+} else if(trans && !reduce){
+  wipe.classList.add('cover');
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    wipe.classList.remove('cover'); wipe.classList.add('out');
+    setTimeout(function(){ wipe.classList.remove('out'); }, 900);
+  }); });
+  startDelay = 350;
+}
+
+function internal(a){
+  if(!a || a.target === '_blank' || a.hasAttribute('download') || a.dataset.noTrans !== undefined) return false;
+  var href = a.getAttribute('href') || '';
+  if(!href || href.charAt(0) === '#' || /^(mailto|tel|https?:\/\/(?!circulrentertainment\.com)|javascript)/i.test(href)) return false;
+  if(a.origin !== location.origin) return false;
+  if(a.pathname === location.pathname && a.hash) return false;
+  return true;
+}
+document.addEventListener('click', function(e){
+  var a = e.target.closest('a');
+  if(!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  if(!internal(a) || reduce) return;
+  e.preventDefault();
+  wipe.style.setProperty('--x', e.clientX + 'px'); wipe.style.setProperty('--y', e.clientY + 'px');
+  wipe.classList.remove('out'); void wipe.offsetWidth; wipe.classList.add('in');
+  try { sessionStorage.setItem('c_trans','1'); } catch(err){}
+  setTimeout(function(){ location.href = a.href; }, 640);
+});
+window.addEventListener('pageshow', function(e){ if(e.persisted){ wipe.className = 'wipe'; } });
+
+/* ===== Header, progress, mobile menu ===== */
+var hdr = $('.hdr'), prog = $('.progress'), lastY = window.scrollY;
+function onScroll(){
+  var y = window.scrollY, h = doc.scrollHeight - innerHeight;
+  if(prog) prog.style.transform = 'scaleX(' + (h > 0 ? y / h : 0) + ')';
+  if(hdr){
+    hdr.classList.toggle('stuck', y > 30);
+    var hide = y > lastY && y > 300 && !body.classList.contains('menu-open');
+    hdr.classList.toggle('hide', hide);
+    body.classList.toggle('hdr-shown', !hide && y > 30);
+  }
+  lastY = y;
+}
+addEventListener('scroll', onScroll, {passive:true}); onScroll();
+var burger = $('.burger');
+if(burger){
+  burger.addEventListener('click', function(){
+    var open = !body.classList.contains('menu-open');
+    body.classList.toggle('menu-open', open);
+    burger.setAttribute('aria-expanded', open);
+    $('.mmenu').setAttribute('aria-hidden', !open);
+  });
+}
+
+/* ===== Custom cursor ===== */
+if(fine && !reduce){
+  var cur = document.createElement('div'); cur.className = 'cur'; cur.innerHTML = '<span></span>';
+  var dot = document.createElement('div'); dot.className = 'cur-dot';
+  body.appendChild(cur); body.appendChild(dot);
+  var lab = $('span', cur), mx = -100, my = -100, cx = -100, cy = -100;
+  addEventListener('mousemove', function(e){
+    mx = e.clientX; my = e.clientY;
+    dot.style.transform = 'translate(' + mx + 'px,' + my + 'px)';
+    if(!body.classList.contains('has-cursor')){ body.classList.add('has-cursor'); cx = mx; cy = my; }
+  }, {passive:true});
+  (function loop(){
+    cx += (mx - cx) * .18; cy += (my - cy) * .18;
+    cur.style.transform = 'translate(' + cx + 'px,' + cy + 'px)' + (body.classList.contains('cur-down') ? ' scale(.82)' : '');
+    requestAnimationFrame(loop);
+  })();
+  document.addEventListener('mouseleave', function(){ body.classList.remove('has-cursor'); });
+  addEventListener('mousedown', function(){ body.classList.add('cur-down'); });
+  addEventListener('mouseup', function(){ body.classList.remove('cur-down'); });
+  document.addEventListener('mouseover', function(e){
+    var t = e.target.closest('[data-cursor],a,button,input,select,textarea,label');
+    body.classList.remove('cur-link','cur-label');
+    if(!t) return;
+    if(t.dataset && t.dataset.cursor){ lab.textContent = t.dataset.cursor; body.classList.add('cur-label'); }
+    else body.classList.add('cur-link');
+  });
+}
+
+/* ===== Split text + reveal on scroll ===== */
+$$('[data-split]').forEach(function(el){
+  var base = parseFloat(el.dataset.delay || 0), i = 0;
+  function walk(node){
+    $$(':scope > *', node).forEach(walk);
+    Array.prototype.slice.call(node.childNodes).forEach(function(n){
+      if(n.nodeType !== 3 || !n.textContent.trim()) return;
+      var frag = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach(function(word){
+        if(!word) return;
+        if(/^\s+$/.test(word)){ frag.appendChild(document.createTextNode(' ')); return; }
+        var w = document.createElement('span'); w.className = 'w';
+        word.split('').forEach(function(ch){
+          var c = document.createElement('span'); c.className = 'c'; c.textContent = ch;
+          c.style.transitionDelay = (base + i++ * 0.028) + 's';
+          w.appendChild(c);
+        });
+        frag.appendChild(w);
+      });
+      n.parentNode.replaceChild(frag, n);
+    });
+  }
+  el.setAttribute('aria-label', el.textContent.replace(/\s+/g,' ').trim());
+  walk(el);
+});
+var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(ents){
+  ents.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+}, {rootMargin:'0px 0px -8% 0px', threshold:.05}) : null;
+setTimeout(function(){
+  $$('[data-split],[data-reveal]').forEach(function(el){ if(io && !reduce) io.observe(el); else el.classList.add('in'); });
+}, startDelay);
+
+/* ===== Magnetic elements ===== */
+if(fine && !reduce){
+  $$('[data-magnetic]').forEach(function(el){
+    var s = parseFloat(el.dataset.magnetic) || .3;
+    el.addEventListener('mousemove', function(e){
+      var r = el.getBoundingClientRect();
+      el.style.transform = 'translate(' + (e.clientX - r.left - r.width/2) * s + 'px,' + (e.clientY - r.top - r.height/2) * s + 'px)';
+    });
+    el.addEventListener('mouseleave', function(){ el.style.transform = ''; });
+  });
+}
+
+/* ===== Home: quadrants + ring ===== */
+var quads = $$('.q'), qis = $$('.ring .qi');
+if(quads.length && qis.length){
+  var cur_i = -1, auto = null, hovering = false;
+  function setQ(i){
+    cur_i = i;
+    quads.forEach(function(q, k){ q.classList.toggle('on', k === i); });
+    qis.forEach(function(q, k){ q.classList.toggle('on', k === i); });
+  }
+  function cycle(){ if(!hovering) setQ((cur_i + 1) % 4); }
+  quads.forEach(function(q, k){
+    q.addEventListener('mouseenter', function(){ hovering = true; setQ(k); });
+    q.addEventListener('mouseleave', function(){ hovering = false; });
+    q.addEventListener('focus', function(){ setQ(k); });
+  });
+  setTimeout(function(){ setQ(0); auto = setInterval(cycle, 2600); }, startDelay + 900);
+}
+/* rotate ring text faster while scrolling */
+var rt = $$('.ringtxt'), rot = 0, vel = 0, prevY = scrollY;
+if(rt.length && !reduce){
+  (function spinLoop(){
+    var y = scrollY; vel += (y - prevY) * .04; prevY = y; vel *= .9;
+    rot += .06 + vel; rt.forEach(function(s){ s.style.transform = 'rotate(' + rot + 'deg)'; });
+    requestAnimationFrame(spinLoop);
+  })();
+}
+
+/* ===== Catalogue ===== */
+var cat = $('[data-catalogue]');
+if(cat && window.CIRCULR_ARTISTS){
+  var list = window.CIRCULR_ARTISTS[cat.dataset.catalogue] || [], role = cat.dataset.role || 'Artist';
+  var grid = $('.cat-list', cat), q = $('.search input', cat), chipsEl = $('.cat-chips', cat), azEl = $('.az', cat);
+  var city = 'All';
+  var counts = {}; list.forEach(function(a){ counts[a[1]] = (counts[a[1]] || 0) + 1; });
+  var cities = Object.keys(counts).sort(function(a,b){ return counts[b] - counts[a] || a.localeCompare(b); });
+  chipsEl.innerHTML = ['All'].concat(cities).map(function(c){
+    return '<button class="chip" type="button" data-city="' + esc(c) + '" aria-pressed="' + (c === 'All') + '">' + esc(c) + '</button>';
+  }).join('');
+  function render(animate){
+    var term = (q.value || '').trim().toLowerCase();
+    var rows = list.filter(function(a){ return (city === 'All' || a[1] === city) && (!term || a[0].toLowerCase().indexOf(term) > -1); });
+    var groups = {}, order = [];
+    rows.forEach(function(a){ var L = a[0].charAt(0).toUpperCase(); if(!groups[L]){ groups[L] = []; order.push(L); } groups[L].push(a); });
+    var n = 0;
+    grid.innerHTML = rows.length ? order.map(function(L){
+      return '<section class="grp" id="l-' + L + '"><div class="L disp">' + L + '</div><div class="cells">' + groups[L].map(function(a){
+        var d = animate ? ' style="animation-delay:' + Math.min(n++ * 0.012, .6) + 's"' : '';
+        return '<button type="button" class="cell' + (animate ? ' enter' : '') + '"' + d + ' data-cursor="Book" data-artist="' + esc(a[0]) + '" data-city="' + esc(a[1]) + '"><b>' + esc(a[0]) + '</b><span class="mono">' + esc(a[2] || a[1]) + (a[2] ? ' · ' + esc(a[1]) : '') + '</span><em>Book →</em></button>';
+      }).join('') + '</div></section>';
+    }).join('') : '<p class="empty">No match. Try another name or city, or <button type="button" class="chip" data-book>tell us who you\'re looking for</button></p>';
+    azEl.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(function(L){ return groups[L] ? '<a href="#l-' + L + '">' + L + '</a>' : '<span>' + L + '</span>'; }).join('');
+  }
+  render(true);
+  q.addEventListener('input', function(){ render(false); });
+  chipsEl.addEventListener('click', function(e){
+    var b = e.target.closest('.chip'); if(!b) return;
+    city = b.dataset.city;
+    $$('.chip', chipsEl).forEach(function(c){ c.setAttribute('aria-pressed', c === b); });
+    render(true);
+  });
+  grid.addEventListener('mousemove', function(e){
+    var c = e.target.closest('.cell'); if(!c) return;
+    var r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+  grid.addEventListener('click', function(e){
+    var c = e.target.closest('.cell'); if(!c) return;
+    openBooking({artist: c.dataset.artist, city: c.dataset.city, role: role});
+  });
+}
+
+/* ===== Work filters (service pages) ===== */
+$$('[data-filters]').forEach(function(f){
+  var cards = $$('.card', f.parentNode);
+  f.addEventListener('click', function(e){
+    var b = e.target.closest('.chip'); if(!b) return;
+    $$('.chip', f).forEach(function(c){ c.setAttribute('aria-pressed', c === b); });
+    cards.forEach(function(c){ c.classList.toggle('hide', b.dataset.f !== 'all' && c.dataset.type !== b.dataset.f); });
+  });
+});
+
+/* ===== Booking ===== */
+var BUDGETS = ['Not decided yet','Under ₹1 lakh','₹1–5 lakh','₹5–15 lakh','₹15–50 lakh','₹50 lakh +'];
+var AUD = ['Under 100','100–300','300–700','700–1,500','1,500+'];
+var TYPES = {
+  brand:{label:'Brand collaboration', hint:'Reels, posts & campaign content', what:'What do you need?', opts:['Instagram Reel','Post','Story','Collab reel','Campaign shoot','Other'], org:'Brand / company', extra:[['product','Brand or product to promote','text',true]], dates:'Go-live date', city:false, aud:false},
+  corporate:{label:'Corporate show', hint:'Annual days, offsites, launches', what:'Type of event', opts:['Annual day','Offsite','Product launch','Awards night','Town hall','Other'], org:'Company', dates:'Event date', city:true, aud:true},
+  college:{label:'College show', hint:'Fests & college events', what:'Type of event', opts:['Cultural fest','Comedy night','Freshers / farewell','Other'], org:'College / fest name', extra:[['entry','Entry','chips',false,['Ticketed','Free entry','Not decided']]], dates:'Event date', city:true, aud:true},
+  private:{label:'Private show', hint:'Weddings, parties & celebrations', what:'Occasion', opts:['Wedding','Birthday','Anniversary','House party','Other'], org:'Organisation (optional)', extra:[['venue','Venue','chips',false,['Indoor','Outdoor','Not sure yet']]], dates:'Event date', city:true, aud:true, audLabel:'Number of guests'},
+  other:{label:'Other', hint:'Tell us what you have in mind', what:'What is it for?', opts:['Event appearance','Shoot','Podcast / show','Other'], org:'Organisation', dates:'Date(s)', city:true, aud:false, detailsReq:true},
+  sponsorship:{label:'Sponsorship', what:'I am a', opts:['Brand looking to sponsor','Event organiser looking for sponsors'], extra:[['format','Interested in','chips',false,['Title sponsorship','On-ground activation','Artist-led content','Sampling / experiential','Not sure yet']]], org:'Brand / organisation', dates:'Event or campaign date', city:true, aud:true},
+  event:{label:'Event production', what:'Type of event', opts:['Concert / music night','Corporate event','College fest','Comedy show / tour','Private event','Community event','Other'], org:'Organisation', dates:'Event date', city:true, aud:true},
+  ip:{label:'IP partnership', what:'Interested in', opts:['Comedy special','Web / social format','Co-created property','Brand integration','Community experiences','Other'], org:'Brand / organisation', dates:'Target launch', city:false, aud:false, detailsReq:true}
+};
+var ARTIST_TYPES = ['brand','corporate','college','private','other'];
+
+var bk = document.createElement('div'); bk.className = 'bk'; bk.setAttribute('aria-hidden','true');
+bk.innerHTML = '<div class="dim" data-close></div><div class="panel" role="dialog" aria-modal="true" aria-label="Booking request"><div class="ph"><span class="mono">Booking request</span><button class="x" type="button" data-close aria-label="Close">✕</button></div><div class="prog"><i></i><i></i><i></i></div><div class="body"></div></div>';
+body.appendChild(bk);
+var bBody = $('.body', bk), bProg = $$('.prog i', bk), state = {}, lastFocus = null;
+
+function progress(n){ bProg.forEach(function(i, k){ i.classList.toggle('on', k < n); }); }
+function whoHTML(){
+  if(state.artist){
+    var ini = state.artist.split(/\s+/).map(function(w){ return w.charAt(0); }).join('').slice(0,2).toUpperCase();
+    return '<div class="who"><div class="av">' + esc(ini) + '</div><div><b>' + esc(state.artist) + '</b><span class="mono">' + esc(state.role || 'Artist') + (state.city ? ' · ' + esc(state.city) : '') + '</span></div></div>';
+  }
+  return '<div class="who"><div class="av">✺</div><div><b>' + esc(state.title || 'Book with Circulr') + '</b><span class="mono">We reply within one working day</span></div></div>';
+}
+function step1(){
+  progress(1);
+  bBody.innerHTML = '<div class="stepv">' + whoHTML() + '<div class="bq">What would you like to book?</div>' +
+    ARTIST_TYPES.map(function(k, i){ var t = TYPES[k];
+      return '<button type="button" class="opt" data-type="' + k + '"><span class="n mono">0' + (i+1) + '</span><span><b>' + t.label + '</b><small>' + t.hint + '</small></span><span class="arrowc">→</span></button>';
+    }).join('') + '<p class="mono" style="color:var(--g);margin-top:18px">Step 1 of 2 · takes under a minute</p></div>';
+}
+function chipsHTML(name, opts){
+  return '<div class="chips" role="radiogroup">' + opts.map(function(o){ return '<button type="button" class="chip" role="radio" aria-checked="false" aria-pressed="false" data-name="' + name + '" data-val="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
+}
+function fld(name, label, html, req, full){
+  return '<div class="f' + (full ? ' full' : '') + '" data-f="' + name + '"><span class="lab mono">' + label + (req ? ' <span class="req">*</span>' : '') + '</span>' + html + '<span class="emsg"></span></div>';
+}
+function input(name, type, ph, ac){ return '<input class="fi" name="' + name + '" type="' + type + '" placeholder="' + esc(ph || '') + '"' + (ac ? ' autocomplete="' + ac + '"' : '') + '>'; }
+function step2(type){
+  state.type = type; var t = TYPES[type];
+  progress(2);
+  var h = '<div class="stepv">' + whoHTML() + '<div class="bq">' + t.label + (state.preset ? '' : ' <button type="button" class="mono" data-change>Change</button>') + '</div><form novalidate class="fg">';
+  h += '<div class="hp" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off"></label></div>';
+  if(!state.artist && !state.preset) h += fld('artist','Artist (if you have one in mind)', input('artist','text','e.g. Kenny Sebastian'), false, true);
+  h += fld('name','Your name', input('name','text','Full name','name'), true);
+  h += fld('org', t.org.replace(' (optional)','') + (/optional/.test(t.org) ? ' (optional)' : ' (optional)'), input('org','text','', 'organization'), false);
+  h += fld('what', t.what, chipsHTML('what', t.opts), true, true);
+  (t.extra || []).forEach(function(x){
+    h += x[2] === 'chips' ? fld(x[0], x[1], chipsHTML(x[0], x[4]), x[3], true) : fld(x[0], x[1], input(x[0],'text',''), x[3], true);
+  });
+  h += fld('date', t.dates, '<input class="fi" name="date" type="date"><label class="tog"><input type="checkbox" name="flexible"><i></i>My dates are flexible</label>', true, !t.city);
+  if(t.city) h += fld('city','City / venue', input('city','text','e.g. Bengaluru · Taj MG Road'), true);
+  if(t.aud) h += fld('audience', t.audLabel || 'Audience size', chipsHTML('audience', AUD), false, true);
+  h += fld('phone','Phone / WhatsApp', input('phone','tel','+91','tel'), true);
+  h += fld('email','Email', input('email','email','you@company.com','email'), true);
+  h += fld('budget','Budget range', '<select class="fi" name="budget"><option value="">Select a range</option>' + BUDGETS.map(function(b){ return '<option>' + b + '</option>'; }).join('') + '</select>', false, true);
+  h += fld('details', 'Anything else we should know', '<textarea class="fi" name="details" placeholder="Format, timings, audience, references…"></textarea>', !!t.detailsReq, true);
+  h += '<div class="f full bnav">' + (state.preset ? '<span></span>' : '<button type="button" class="back" data-back>← Back</button>') +
+       '<button type="submit" class="btn sbtn" data-cursor="Send"><span class="lb">Send request <span class="arw">→</span></span><span class="ld"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="80 200"/></svg></span></button></div>';
+  h += '<p class="mono f full" style="color:var(--g);margin:6px 0 0">Your details are only used to reply to this request.</p></form></div>';
+  bBody.innerHTML = h;
+  var first = $('input[name="name"], input[name="artist"]', bBody); if(first && fine) first.focus();
+}
+function collect(form){
+  var d = {};
+  $$('input,select,textarea', form).forEach(function(el){
+    if(!el.name) return;
+    d[el.name] = el.type === 'checkbox' ? (el.checked ? 'Yes' : 'No') : el.value.trim();
+  });
+  $$('.chip[aria-pressed="true"]', form).forEach(function(c){ d[c.dataset.name] = c.dataset.val; });
+  return d;
+}
+function validate(form, d){
+  var t = TYPES[state.type], ok = true;
+  function bad(name, msg){ var f = $('[data-f="' + name + '"]', form); if(f){ f.classList.add('err'); $('.emsg', f).textContent = msg; } if(ok){ ok = false; var el = f && $('input,select,textarea,.chip', f); if(el) el.focus(); } }
+  $$('.f.err', form).forEach(function(f){ f.classList.remove('err'); });
+  if(!d.name) bad('name','Please add your name.');
+  if(!d.what) bad('what','Please pick one.');
+  (t.extra || []).forEach(function(x){ if(x[3] && !d[x[0]]) bad(x[0], 'Please fill this in.'); });
+  if(!d.date && d.flexible !== 'Yes') bad('date','Pick a date, or switch on “My dates are flexible”.');
+  if(t.city && !d.city) bad('city','Please add the city or venue.');
+  if(!/^[+\d][\d\s-]{8,}$/.test(d.phone || '')) bad('phone','Please add a phone number we can reach on WhatsApp.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) bad('email','Please add a valid email.');
+  if(t.detailsReq && !d.details) bad('details','A line or two helps us reply with the right options.');
+  return ok;
+}
+function summary(p){
+  var L = ['New ' + p.request + ' request / Circulr Entertainment'];
+  if(p.artist) L.push('Artist: ' + p.artist);
+  [['What',p.what],['Name',p.name],['Organisation',p.org],['Date',p.date + (p.flexible === 'Yes' && p.date !== 'Flexible' ? ' (flexible)' : '')],['City / venue',p.city],['Audience',p.audience],['Budget',p.budget],['Phone',p.phone],['Email',p.email],['Details',p.extra],['Notes',p.details]].forEach(function(r){ if(r[1] && String(r[1]).trim()) L.push(r[0] + ': ' + r[1]); });
+  return L.join('\n');
+}
+function submit(form){
+  var d = collect(form);
+  if(d.website) return; // bot
+  if(!validate(form, d)) return;
+  var t = TYPES[state.type];
+  var extra = (t.extra || []).map(function(x){ return d[x[0]] ? x[1] + ': ' + d[x[0]] : ''; }).filter(Boolean).join(' | ');
+  var p = { request: t.label, artist: state.artist || d.artist || '', artist_city: state.city || '', what: d.what || '', name: d.name, org: d.org || '',
+    date: d.date || (d.flexible === 'Yes' ? 'Flexible' : ''), flexible: d.flexible || 'No', city: d.city || '', audience: d.audience || '', budget: d.budget || '',
+    phone: d.phone, email: d.email, extra: extra, details: d.details || '', page: location.pathname };
+  var btn = $('.sbtn', form); btn.classList.add('loading');
+  var minWait = new Promise(function(r){ setTimeout(r, 1300); });
+  var send = CFG.SHEET_URL ? fetch(CFG.SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(p)}).then(function(){ return true; }, function(){ return false; }) : Promise.resolve(false);
+  Promise.all([send, minWait]).then(function(r){ done(p, r[0]); });
+}
+function done(p, logged){
+  progress(3);
+  var text = summary(p);
+  var wa = 'https://wa.me/' + CFG.WHATSAPP + '?text=' + encodeURIComponent(text);
+  var mail = 'mailto:' + CFG.EMAIL + '?subject=' + encodeURIComponent(p.request + (p.artist ? ': ' + p.artist : '') + ' — ' + p.name) + '&body=' + encodeURIComponent(text);
+  bBody.innerHTML = '<div class="stepv done"><svg class="chk" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><path d="M38 62l15 15 30-33"/></svg>' +
+    (logged ? '<h3>Request<br><span class="o">received.</span></h3><p>Thanks, ' + esc(p.name.split(' ')[0]) + '. Our team has your request and will reply within one working day. Want a faster reply? Send it to us on WhatsApp too.</p>'
+            : '<h3>Almost<br><span class="o">there.</span></h3><p>Thanks, ' + esc(p.name.split(' ')[0]) + '. Tap below to send your request to our team on WhatsApp or email. Everything is already filled in.</p>') +
+    '<div class="acts"><a class="btn wa" href="' + wa + '" target="_blank" rel="noopener" data-cursor="Open">WhatsApp us <span class="arw">→</span></a><a class="btn ghost" href="' + mail + '">Email instead</a><button class="btn ghost" type="button" data-close>Close</button></div></div>';
+}
+function openBooking(o){
+  o = o || {};
+  state = { artist: o.artist || '', city: o.city || '', role: o.role || '', preset: o.type && !ARTIST_TYPES.includes(o.type) ? o.type : '', title: o.title || '' };
+  lastFocus = document.activeElement;
+  if(state.preset) step2(state.preset); else if(o.type) step2(o.type); else step1();
+  bk.classList.add('open'); bk.setAttribute('aria-hidden','false'); body.classList.add('bk-open');
+  body.style.overflow = 'hidden';
+  setTimeout(function(){ var x = $('.x', bk); if(x && !fine) x.focus(); }, 50);
+}
+function closeBooking(){
+  bk.classList.remove('open'); bk.setAttribute('aria-hidden','true'); body.classList.remove('bk-open');
+  body.style.overflow = '';
+  if(lastFocus && lastFocus.focus) lastFocus.focus();
+}
+window.openBooking = openBooking;
+bk.addEventListener('click', function(e){
+  if(e.target.closest('[data-close]')){ closeBooking(); return; }
+  var opt = e.target.closest('.opt'); if(opt){ step2(opt.dataset.type); return; }
+  if(e.target.closest('[data-back]') || e.target.closest('[data-change]')){ step1(); return; }
+  var ch = e.target.closest('.chip[data-name]');
+  if(ch){ $$('.chip[data-name="' + ch.dataset.name + '"]', bBody).forEach(function(c){ var on = c === ch; c.setAttribute('aria-pressed', on); c.setAttribute('aria-checked', on); }); var f = ch.closest('.f'); if(f) f.classList.remove('err'); }
+});
+bk.addEventListener('submit', function(e){ e.preventDefault(); submit(e.target); });
+bk.addEventListener('input', function(e){ var f = e.target.closest('.f'); if(f) f.classList.remove('err'); });
+addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){ if(bk.classList.contains('open')) closeBooking(); else if(body.classList.contains('menu-open') && burger) burger.click(); }
+  if(e.key === 'Tab' && bk.classList.contains('open')){
+    var f = $$('button,a[href],input:not([tabindex="-1"]),select,textarea', $('.panel', bk)).filter(function(el){ return el.offsetParent !== null; });
+    if(!f.length) return;
+    if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length-1].focus(); }
+    else if(!e.shiftKey && document.activeElement === f[f.length-1]){ e.preventDefault(); f[0].focus(); }
+  }
+});
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-book]'); if(!b) return;
+  e.preventDefault();
+  if(body.classList.contains('menu-open') && burger) burger.click();
+  openBooking({ type: b.dataset.book || '', title: b.dataset.title || '', artist: b.dataset.artist || '', city: b.dataset.city || '', role: b.dataset.role || '' });
+});
+if(location.hash === '#book') setTimeout(function(){ openBooking({}); }, startDelay + 200);
+
+})();

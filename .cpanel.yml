@@ -2,7 +2,8 @@
 deployment:
   tasks:
     - export DEPLOYPATH=$HOME/public_html
-    - /bin/mkdir -p $HOME/site-backups
-    - /bin/cp $DEPLOYPATH/index.html $HOME/site-backups/index.html.$(date +%Y%m%d-%H%M%S) || true
+    - export STAMP=$(date +%Y%m%d-%H%M%S)
+    - /bin/mkdir -p $HOME/site-backups/$STAMP
+    - /bin/cp $DEPLOYPATH/index.html $HOME/site-backups/$STAMP/ || true
     - /bin/cp index.html $DEPLOYPATH/
-    - /bin/cp -R img $DEPLOYPATH/
+    - /bin/cp -R img site artists sponsorships events ips $DEPLOYPATH/
