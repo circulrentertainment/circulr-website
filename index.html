@@ -117,10 +117,8 @@ header.stuck{
    between those two unequal groups, which visibly wasn't the same thing. */
 .hdr-left{grid-column:1; justify-self:start; display:flex; align-items:center; gap:clamp(10px,1.6vw,22px); min-width:0}
 .thc-mark{display:block; flex:0 0 auto}
-.f1-mark{display:block; flex:0 0 auto; transition:transform .35s var(--ease)}
-.f1-mark:hover{transform:translateY(-2px)}
-.thc-mark img,.f1-mark img{height:44px; width:auto; transition:height .35s var(--ease)}
-header.stuck .thc-mark img,header.stuck .f1-mark img{height:38px}
+.thc-mark img{height:44px; width:auto; transition:height .35s var(--ease)}
+header.stuck .thc-mark img{height:38px}
 .brand{grid-column:2; justify-self:center; display:block}
 /* 200% of the original 56px mark */
 .brand img{height:112px; width:auto; transition:height .35s var(--ease)}
@@ -726,8 +724,8 @@ body.locked{overflow:hidden}
 @media (max-width:860px){
   .hdr-cta{display:none}
   header{gap:14px; padding-top:12px; padding-bottom:12px}
-  .thc-mark img,.f1-mark img{height:34px}
-  header.stuck .thc-mark img,header.stuck .f1-mark img{height:30px}
+  .thc-mark img{height:34px}
+  header.stuck .thc-mark img{height:30px}
 }
 /* Narrower than the block above, so it must come after — otherwise the
    cascade would let the wider breakpoint's larger sizes win here too and
@@ -735,8 +733,8 @@ body.locked{overflow:hidden}
 @media (max-width:820px){
   .brand img{height:68px}
   header.stuck .brand img{height:60px}
-  .thc-mark img,.f1-mark img{height:26px}
-  header.stuck .thc-mark img,header.stuck .f1-mark img{height:24px}
+  .thc-mark img{height:26px}
+  header.stuck .thc-mark img{height:24px}
 }
 /* The doubled Circulr logo needs its own, more aggressive shrink schedule
    than the THC mark ever did — plain ≤820 sizing (68px) only holds down to
@@ -750,13 +748,13 @@ body.locked{overflow:hidden}
   header{gap:8px}
   .brand img{height:32px}
   header.stuck .brand img{height:30px}
-  .thc-mark img,.f1-mark img{height:19px}
-  header.stuck .thc-mark img,header.stuck .f1-mark img{height:18px}
+  .thc-mark img{height:19px}
+  header.stuck .thc-mark img{height:18px}
   .menu-btn{width:38px; height:38px}
 }
 @media (max-width:820px){
   .hero{min-height:auto; padding-top:156px; padding-bottom:8px}
-  .hero h1{font-size:clamp(2.7rem,13vw,4.4rem)}
+  .hero h1{font-size:min(4.4rem, calc((100vw - 56px) / 8.6))}
   .hero-lede{margin-top:22px}
   .hero-cta{margin-top:28px; gap:10px}
   .stats{display:grid; grid-template-columns:1fr 1fr; margin-top:40px}
@@ -808,133 +806,6 @@ body.locked{overflow:hidden}
 }
 
 
-/* ============================================================
-   FORMULA 1
-   ============================================================ */
-.f1{padding-top:clamp(84px,12vh,140px); padding-bottom:clamp(60px,8vh,90px)}
-/* chequered-flag strip, fading out to the right */
-.f1-flag{
-  height:14px; margin-bottom:clamp(30px,4.5vw,50px);
-  background:repeating-conic-gradient(rgba(232,231,231,.92) 0 25%, var(--ink) 0 50%) 0 0 / 14px 14px;
-  -webkit-mask-image:linear-gradient(90deg,#000 10%,transparent 88%); mask-image:linear-gradient(90deg,#000 10%,transparent 88%);
-}
-.f1-title{margin:18px 0 0; max-width:24ch; font-size:clamp(2.1rem,4.8vw,3.7rem); color:var(--paper)}
-.f1-title em{font-style:normal; color:var(--orange)}
-.f1-intro{
-  display:grid; grid-template-columns:1.1fr .9fr; gap:clamp(28px,5vw,80px);
-  align-items:start; margin-top:clamp(30px,4.5vw,52px);
-}
-.f1-intro > p{margin:0; color:#B7B2AF; max-width:62ch}
-.f1-stats{display:grid; grid-template-columns:1fr 1fr; border-top:1px solid rgba(232,231,231,.14)}
-.f1-stats .stat{margin:0; padding:20px 16px 20px 0; border-right:1px solid rgba(232,231,231,.14); border-bottom:1px solid rgba(232,231,231,.14)}
-.f1-stats .stat:nth-child(2n){border-right:0; padding-left:22px}
-.f1-sub{margin-top:clamp(56px,8vh,90px)}
-.f1-sub h3{
-  margin:14px 0 0; font-family:var(--display); font-weight:900; font-stretch:110%;
-  font-size:clamp(1.5rem,2.9vw,2.1rem); letter-spacing:-.032em; text-transform:uppercase;
-}
-
-/* upcoming screenings */
-.races{margin-top:30px; border-top:1px solid rgba(232,231,231,.16)}
-.race{
-  display:flex; flex-wrap:wrap; gap:22px 28px; align-items:center;
-  padding:26px 4px 26px 0; border-bottom:1px solid rgba(232,231,231,.16);
-  transition:padding-left .45s var(--ease), background .4s var(--ease);
-}
-.race:hover{padding-left:16px; background:rgba(232,231,231,.055)}
-.race .k{display:block; margin-bottom:7px; font-family:var(--mono); font-size:10.5px; letter-spacing:.17em; text-transform:uppercase; color:var(--mute)}
-.race .v{
-  display:block; font-family:var(--display); font-weight:800; font-stretch:104%;
-  font-size:clamp(.95rem,1.3vw,1.1rem); line-height:1.15; letter-spacing:-.02em; text-transform:uppercase;
-}
-.race .v.date{color:var(--orange)}
-.race-cta{display:flex; gap:12px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto}
-
-/* gallery: 4 columns, two wide tiles = 16 cells, so the grid always closes cleanly */
-.gallery{
-  display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:clamp(150px,17vw,250px);
-  grid-auto-flow:dense; gap:14px; margin-top:30px;
-}
-.shot{
-  position:relative; margin:0; overflow:hidden; isolation:isolate;
-  background:var(--ink-2); border:1px solid rgba(232,231,231,.12);
-  transition:border-color .45s var(--ease), transform .5s var(--ease);
-}
-.shot.wide{grid-column:span 2}
-.shot .ph{
-  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
-  background:
-    repeating-linear-gradient(135deg, rgba(232,231,231,.035) 0 12px, transparent 12px 24px),
-    radial-gradient(70% 70% at 50% 40%, rgba(236,81,0,.16), transparent 70%);
-  font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--mute);
-}
-.shot .ph b{font-family:var(--display); font-weight:900; font-stretch:110%; font-size:clamp(1.6rem,3vw,2.4rem); letter-spacing:-.03em; color:rgba(232,231,231,.2)}
-.shot img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .6s var(--ease)}
-.shot::after{
-  content:''; position:absolute; left:0; top:0; height:3px; width:100%; z-index:2;
-  background:var(--orange); transform:scaleX(0); transform-origin:0 50%; transition:transform .5s var(--ease);
-}
-.shot:hover{border-color:rgba(236,81,0,.55); transform:translateY(-4px)}
-.shot:hover::after{transform:scaleX(1)}
-.shot:hover img{transform:scale(1.06)}
-
-@media (max-width:1080px){
-  .f1-intro{grid-template-columns:1fr}
-  .race{display:grid; grid-template-columns:1fr 1fr; gap:22px 18px}
-  .race-cta{grid-column:1/-1}
-  .race-cta .btn{flex:1 1 150px; justify-content:center}
-}
-@media (max-width:820px){
-  .f1{padding-top:70px; padding-bottom:50px}
-  .gallery{grid-template-columns:1fr 1fr; grid-auto-rows:clamp(130px,30vw,220px); gap:10px}
-}
-@media (hover:none){
-  .shot:hover{transform:none}
-  .race:hover{padding-left:0; background:none}
-}
-
-/* Knox logo slot (sits where the stat number would be) */
-.stat b.logo-slot{position:relative; display:block; height:clamp(1.9rem,3.4vw,2.7rem); width:clamp(96px,11vw,140px)}
-.logo-slot .ph{
-  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-  border:1px dashed rgba(236,81,0,.55); font-family:var(--mono); font-size:10px; font-weight:500;
-  letter-spacing:.14em; text-transform:uppercase; color:var(--mute);
-}
-.logo-slot img{position:absolute; left:0; top:0; height:100%; width:auto; max-width:100%; object-fit:contain; object-position:left center; background:var(--ink)}
-
-/* Contact form: the short F1 ticket version */
-#brief.f1-mode [data-f1="hide"]{display:none}
-#brief:not(.f1-mode) [data-f1="only"]{display:none}
-
-/* Live countdown: "Lights out at Knox!" */
-.countdown{
-  margin-top:30px; padding:clamp(22px,3vw,36px); position:relative; overflow:hidden;
-  border:1px solid rgba(236,81,0,.42);
-  background:linear-gradient(135deg, rgba(236,81,0,.14), rgba(236,81,0,.025) 70%);
-}
-.cd-title{
-  margin:0; display:flex; align-items:center; gap:12px;
-  font-family:var(--mono); font-size:12px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:var(--orange);
-}
-.cd-title::before{content:''; width:9px; height:9px; border-radius:50%; background:var(--orange); animation:cdpulse 1s ease-in-out infinite}
-.cd-grid{display:flex; align-items:flex-start; gap:clamp(6px,2vw,24px); margin-top:22px}
-.cd-u{display:flex; flex-direction:column; min-width:0}
-.cd-u b{
-  display:block; font-family:var(--display); font-weight:900; font-stretch:112%;
-  font-size:clamp(2rem,8.4vw,6rem); line-height:.9; letter-spacing:-.04em; color:var(--paper);
-  font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;
-}
-.cd-u span{margin-top:12px; font-family:var(--mono); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--mute)}
-.cd-sep{
-  font-style:normal; font-family:var(--display); font-weight:900;
-  font-size:clamp(2rem,8.4vw,6rem); line-height:.9; color:var(--orange); animation:cdblink 1s steps(1) infinite;
-}
-.cd-sub{margin:20px 0 0; font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute)}
-.countdown.go .cd-u b{color:var(--orange)}
-@keyframes cdpulse{0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.35; transform:scale(.75)}}
-@keyframes cdblink{0%,49%{opacity:1} 50%,100%{opacity:.25}}
-@media (max-width:520px){ .cd-u span{font-size:9px; letter-spacing:.12em} }
-@media (max-width:520px){ .race-cta .btn{flex:1 1 100%} }
 </style>
 </head>
 <body>
@@ -948,11 +819,6 @@ body.locked{overflow:hidden}
     <div class="thc-mark">
       <img src="img/thc-logo.png" alt="The Hangout Club">
     </div>
-    <!-- F1 mark: drop your logo at img/f1-logo.png; until then an empty image placeholder (same size) shows -->
-    <a class="f1-mark" href="#f1" aria-label="Formula 1 screenings, jump to the section">
-      <img src="img/f1-logo.png" alt="Formula 1 screenings"
-           onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20150%2044%27%3E%3Crect%20x%3D%271%27%20y%3D%271%27%20width%3D%27148%27%20height%3D%2742%27%20rx%3D%274%27%20fill%3D%27none%27%20stroke%3D%27%23EC5100%27%20stroke-opacity%3D%27.6%27%20stroke-width%3D%271.5%27%20stroke-dasharray%3D%275%204%27%2F%3E%3Ctext%20x%3D%2775%27%20y%3D%2726%27%20text-anchor%3D%27middle%27%20font-family%3D%27Courier%20New%2Cmonospace%27%20font-weight%3D%27700%27%20font-size%3D%2710%27%20letter-spacing%3D%272.5%27%20fill%3D%27%239A948F%27%3ELOGO%3C%2Ftext%3E%3C%2Fsvg%3E'">
-    </a>
   </div>
   <a class="brand" href="#top" aria-label="Circulr Entertainment, home">
     <img src="img/circulr-logo-header.png" alt="Circulr Entertainment"
@@ -964,7 +830,6 @@ body.locked{overflow:hidden}
       <a href="#events">Events</a>
       <a href="#talent">Talent</a>
       <a href="#work">Past Work</a>
-      <a href="#f1">Formula 1</a>
     </nav>
     <a class="btn hdr-cta" href="#contact" data-intent="General enquiry"><span class="dot"></span>Connect with us</a>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
@@ -979,7 +844,6 @@ body.locked{overflow:hidden}
     <a href="#events">Circulr Events</a>
     <a href="#talent">Circulr Talent</a>
     <a href="#work">Past Work</a>
-    <a href="#f1">Formula 1</a>
     <a href="#contact" data-intent="General enquiry">Connect with us</a>
   </nav>
   <div class="drawer-foot">
@@ -1021,18 +885,6 @@ body.locked{overflow:hidden}
     </div>
   </section>
 
-  <!-- ========================= ROLL CALL 1 ========================= -->
-  <!--<div class="rollcall" aria-label="Artists we work with">-->
-  <!--  <span class="rc-label">Announcement</span>-->
-  <!--  <div class="track">-->
-  <!--    <div>-->
-  <!--      <i style="word-spacing: 10px;">Guwahati's  first  ever  Formula 1  Watch Party  happening  at  Knox  Guwahati  on  the  23rd  of  August  2026  (Sunday)</i>-->
-  <!--    </div>-->
-  <!--    <div aria-hidden="true">-->
-  <!--      <i tyle="word-spacing: 10px;">Guwahati's  first  ever  Formula 1  Watch Party  happening  at  Knox  Guwahati  on  the  23rd  of  August  2026  (Sunday)</i>-->
-  <!--    </div>-->
-  <!--  </div>-->
-  <!--</div>-->
 
   <!-- ========================= ABOUT THE FOUNDER ========================= -->
   <section class="founder" id="founder">
@@ -1205,83 +1057,6 @@ body.locked{overflow:hidden}
     </div>
   </div>
 
-  <!-- ========================= FORMULA 1 ========================= -->
-  <section class="f1 inner" id="f1">
-    <div class="f1-flag rv" aria-hidden="true"></div>
-    <p class="eyebrow rv">Formula 1 · With Knox</p>
-    <h2 class="display f1-title rv">Guwahati’s first &amp; only company to host <em>F1 screenings.</em></h2>
-
-    <div class="f1-intro">
-      <p class="rv">Circulr Entertainment has been bringing the thrill of Formula 1 to Guwahati through exclusive F1 screenings in collaboration with Knox, our venue partner. With an incredible community of motorsport enthusiasts coming together to experience the excitement of race weekends, we have successfully hosted 6 screenings, catering to over 200 people so far. From high-octane racing action to unforgettable race-day experiences, we’re proud to be building a growing F1 community in Guwahati.</p>
-      <div class="f1-stats rv">
-        <div class="stat"><b>6</b><span>Screenings hosted</span></div>
-        <div class="stat"><b>200+</b><span>F1 community</span></div>
-        <div class="stat"><b>1st</b><span>&amp; only in Guwahati</span></div>
-        <div class="stat"><b class="logo-slot"><span class="ph">Knox logo</span><img src="img/knox-logo.png" alt="Knox, Guwahati" loading="lazy" onerror="this.remove()"></b><span>Venue partner</span></div>
-      </div>
-    </div>
-
-    <!-- UPCOMING SCREENINGS
-         To announce a screening, edit the four values below (date, race, timing, venue) AND the
-         data-start time on the same row (format 2026-12-06T18:00:00+05:30, the +05:30 is Guwahati time).
-         The "Lights out at Knox!" countdown reads data-start and always counts down to the next
-         upcoming row. To list more than one screening, copy the whole <div class="race"> block. -->
-    <div class="f1-sub">
-      <p class="eyebrow rv">Upcoming screenings</p>
-      <h3 class="rv">Next on the grid.</h3>
-
-      <!-- LIVE COUNTDOWN: days : hours : minutes : seconds. Driven by the wall clock, never paused -->
-      <div class="countdown rv" id="cd" role="timer" aria-label="Countdown to the next F1 screening at Knox">
-        <p class="cd-title">Lights out at Knox!</p>
-        <div class="cd-grid">
-          <div class="cd-u"><b id="cdD">00</b><span>Days</span></div><i class="cd-sep" aria-hidden="true">:</i>
-          <div class="cd-u"><b id="cdH">00</b><span>Hours</span></div><i class="cd-sep" aria-hidden="true">:</i>
-          <div class="cd-u"><b id="cdM">00</b><span>Minutes</span></div><i class="cd-sep" aria-hidden="true">:</i>
-          <div class="cd-u"><b id="cdS">00</b><span>Seconds</span></div>
-        </div>
-        <p class="cd-sub" id="cdSub"></p>
-      </div>
-      <div class="races rv">
-        <div class="race" data-start="2026-12-06T18:00:00+05:30">
-          <div><span class="k">Date</span><span class="v date">December 6th, 2026</span></div>
-          <div><span class="k">Race</span><span class="v">Abu Dhabi Grand Prix</span></div>
-          <div><span class="k">Timing</span><span class="v">6:00pm onwards</span></div>
-          <div><span class="k">Venue</span><span class="v">Knox, Guwahati</span></div>
-          <div class="race-cta">
-            <!-- TICKET LINK: replace the # in href below with your ticket URL; it then opens in a new tab.
-                 Until a link is added, the button takes people to the short F1 ticket form instead. -->
-            <a class="btn" id="buyTickets" href="#" target="_blank" rel="noopener">Buy tickets</a>
-            <a class="btn ghost" href="#contact" data-intent="F1 screening">Register interest</a>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- GALLERY (14 slots)
-         Drop your photos into an img/f1/ folder named f1-01.jpg … f1-14.jpg and they appear
-         automatically over the placeholders. Slots 01 and 08 are shown wide, so landscape photos work best there. -->
-    <div class="f1-sub">
-      <p class="eyebrow rv">Gallery</p>
-      <h3 class="rv">From our previous screenings.</h3>
-      <div class="gallery rv">
-        <figure class="shot wide"><span class="ph"><b>01</b>Screening photo</span><img src="img/f1/f1-01.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 01" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>02</b>Screening photo</span><img src="img/f1/f1-02.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 02" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>03</b>Screening photo</span><img src="img/f1/f1-03.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 03" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>04</b>Screening photo</span><img src="img/f1/f1-04.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 04" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>05</b>Screening photo</span><img src="img/f1/f1-05.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 05" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>06</b>Screening photo</span><img src="img/f1/f1-06.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 06" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>07</b>Screening photo</span><img src="img/f1/f1-07.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 07" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot wide"><span class="ph"><b>08</b>Screening photo</span><img src="img/f1/f1-08.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 08" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>09</b>Screening photo</span><img src="img/f1/f1-09.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 09" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>10</b>Screening photo</span><img src="img/f1/f1-10.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 10" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>11</b>Screening photo</span><img src="img/f1/f1-11.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 11" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>12</b>Screening photo</span><img src="img/f1/f1-12.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 12" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>13</b>Screening photo</span><img src="img/f1/f1-13.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 13" loading="lazy" onerror="this.remove()"></figure>
-        <figure class="shot"><span class="ph"><b>14</b>Screening photo</span><img src="img/f1/f1-14.jpg" alt="Formula 1 screening at Knox, Guwahati, photo 14" loading="lazy" onerror="this.remove()"></figure>
-      </div>
-    </div>
-  </section>
-
   <!-- ========================= CONTACT ========================= -->
   <section class="contact" id="contact">
     <div class="inner">
@@ -1310,19 +1085,17 @@ body.locked{overflow:hidden}
             <button type="button" data-chip="Sponsorship" aria-pressed="false">Sponsorship</button>
             <button type="button" data-chip="Tour planning" aria-pressed="false">Tour planning</button>
             <button type="button" data-chip="Brand collaboration" aria-pressed="false">Brand collab</button>
-            <button type="button" data-chip="F1 screening" aria-pressed="false">F1 screening</button>
           </div>
 
           <form id="brief" novalidate>
             <div class="fields">
               <div class="f"><label for="nm">Your name</label><input id="nm" name="name" placeholder="Full name" autocomplete="name" required></div>
-              <div class="f" data-f1="hide"><label for="org">Company / college</label><input id="org" name="org" placeholder="Organisation" autocomplete="organization"></div>
+              <div class="f"><label for="org">Company / college</label><input id="org" name="org" placeholder="Organisation" autocomplete="organization"></div>
               <div class="f"><label for="ph">Phone</label><input id="ph" name="phone" type="tel" placeholder="+91" autocomplete="tel" required></div>
               <div class="f"><label for="em">Email</label><input id="em" name="email" type="email" placeholder="you@company.com" autocomplete="email"></div>
-              <div class="f" data-f1="only"><label for="tix">Number of tickets</label><input id="tix" name="tickets" type="number" min="1" max="50" inputmode="numeric" placeholder="e.g. 2"></div>
-              <div class="f" data-f1="hide"><label for="cty">Event city</label><input id="cty" name="city" placeholder="Mumbai, Pune, Delhi…"></div>
-              <div class="f" data-f1="hide"><label for="dt">Event date</label><input id="dt" name="date" type="date"></div>
-              <div class="f full" data-f1="hide"><label for="bud">Indicative budget</label>
+              <div class="f"><label for="cty">Event city</label><input id="cty" name="city" placeholder="Mumbai, Pune, Delhi…"></div>
+              <div class="f"><label for="dt">Event date</label><input id="dt" name="date" type="date"></div>
+              <div class="f full"><label for="bud">Indicative budget</label>
                 <select id="bud" name="budget">
                   <option value="">Select a range</option>
                   <option>Under ₹1 lakh</option>
@@ -1333,7 +1106,7 @@ body.locked{overflow:hidden}
                   <option>Not decided yet</option>
                 </select>
               </div>
-              <div class="f full" data-f1="hide"><label for="msg">The brief</label><textarea id="msg" name="message" placeholder="Artist you have in mind, audience size, format, anything else."></textarea></div>
+              <div class="f full"><label for="msg">The brief</label><textarea id="msg" name="message" placeholder="Artist you have in mind, audience size, format, anything else."></textarea></div>
             </div>
 
             <div class="form-actions">
@@ -1360,7 +1133,6 @@ body.locked{overflow:hidden}
         <a href="#events">Events</a>
         <a href="#talent">Talent</a>
         <a href="#work">Past Work</a>
-        <a href="#f1">Formula 1</a>
         <a href="#contact">Connect with us</a>
       </div>
     </div>
@@ -1479,9 +1251,6 @@ body.locked{overflow:hidden}
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     if(!hit) chips.forEach(function(c,i){ c.setAttribute('aria-pressed', i===0?'true':'false'); });
-    /* F1 screening shows a short ticket form (name, phone, email, tickets); every other need keeps the full brief */
-    var fm = document.getElementById('brief');
-    if(fm) fm.classList.toggle('f1-mode', hit && v === 'F1 screening');
   }
   chips.forEach(function(c){ c.addEventListener('click', function(){ setIntent(c.dataset.chip); }); });
   document.querySelectorAll('[data-intent]').forEach(function(a){
@@ -1494,30 +1263,9 @@ body.locked{overflow:hidden}
 
   /* ---- brief → WhatsApp / email ---- */
   var form = document.getElementById('brief'), note = document.getElementById('formnote');
-  function isF1(){ return currentIntent() === 'F1 screening'; }
-  /* pulls date / race / timing / venue from the "Next on the grid" row so the WhatsApp message always matches it */
-  function f1Event(){
-    var v = document.querySelectorAll('.race .v'), t = [];
-    if(v.length >= 4 && !/announced/i.test(v[1].textContent)){
-      [v[1], v[0], v[2], v[3]].forEach(function(n){
-        var x = n.textContent.trim();
-        if(x && !/announced/i.test(x)) t.push(x);
-      });
-    }
-    return t.join(' · ');
-  }
   function compose(){
     var g = function(id){ return (document.getElementById(id).value || '').trim(); };
     var L = [];
-    if(isF1()){
-      L.push('F1 screening booking enquiry / Circulr Entertainment');
-      var ev = f1Event(); if(ev) L.push('Screening: ' + ev);
-      if(g('nm'))  L.push('Name: ' + g('nm'));
-      if(g('ph'))  L.push('Phone: ' + g('ph'));
-      if(g('em'))  L.push('Email: ' + g('em'));
-      if(g('tix')) L.push('Tickets: ' + g('tix'));
-      return L.join('\n');
-    }
     L.push('New enquiry / Circulr Entertainment');
     L.push('Need: ' + currentIntent());
     if(g('nm'))  L.push('Name: ' + g('nm'));
@@ -1537,15 +1285,6 @@ body.locked{overflow:hidden}
       note.style.color = '#EC5100';
       (!nm.value.trim() ? nm : ph).focus();
       return false;
-    }
-    if(isF1()){
-      var tx = document.getElementById('tix');
-      if(!(parseInt(tx.value, 10) >= 1)){
-        note.textContent = 'Tell us how many tickets you are interested in.';
-        note.style.color = '#EC5100';
-        tx.focus();
-        return false;
-      }
     }
     note.textContent = 'Your details open in WhatsApp or your email app, pre-filled. Nothing is stored on this page.';
     note.style.color = '';
@@ -1570,68 +1309,5 @@ body.locked{overflow:hidden}
 })();
 </script>
 
-<!-- Countdown. Separate from the main script so nothing else can stop it.
-     It recalculates from the real clock on every tick (and the instant a tab/phone wakes up),
-     so it can never fall behind or freeze, whatever the browser does to timers in the background. -->
-<script>
-(function(){
-  var root = document.getElementById('cd');
-  if(!root) return;
-  var D = document.getElementById('cdD'), H = document.getElementById('cdH'),
-      M = document.getElementById('cdM'), S = document.getElementById('cdS'),
-      sub = document.getElementById('cdSub');
-  var rows = [].slice.call(document.querySelectorAll('.race[data-start]')).map(function(r){
-    var v = r.querySelectorAll('.v');
-    return {
-      t: Date.parse(r.getAttribute('data-start')),
-      cap: [v[1], v[0], v[2]].map(function(n){ return n ? n.textContent.trim() : ''; }).filter(Boolean).join(' · ')
-    };
-  }).filter(function(r){ return !isNaN(r.t); }).sort(function(a,b){ return a.t - b.t; });
-  if(!rows.length){ root.hidden = true; return; }
-
-  function pad(n){ return n < 10 ? '0' + n : String(n); }
-  function put(el, v){ if(el.textContent !== v) el.textContent = v; }
-
-  function tick(){
-    var now = Date.now(), cur = rows[rows.length - 1], i;
-    for(i = 0; i < rows.length; i++){ if(rows[i].t > now){ cur = rows[i]; break; } }
-    var left = Math.max(0, Math.ceil((cur.t - now) / 1000));
-    put(D, pad(Math.floor(left / 86400)));
-    put(H, pad(Math.floor(left % 86400 / 3600)));
-    put(M, pad(Math.floor(left % 3600 / 60)));
-    put(S, pad(left % 60));
-    var go = left === 0;
-    root.classList.toggle('go', go);
-    var txt = go ? 'Lights out! ' + cur.cap : cur.cap;
-    if(sub.textContent !== txt) sub.textContent = txt;
-  }
-
-  /* re-sync to the next whole second so the display ticks exactly with the clock */
-  function loop(){ tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 5); }
-  loop();
-
-  /* the moment a tab, phone or laptop wakes up, jump straight to the correct time */
-  document.addEventListener('visibilitychange', tick);
-  window.addEventListener('focus', tick);
-  window.addEventListener('pageshow', tick);
-  window.addEventListener('online', tick);
-})();
-</script>
-
-<!-- "Buy tickets": opens your ticket link once you set it; until then it works like "Register interest" -->
-<script>
-(function(){
-  var a = document.getElementById('buyTickets');
-  if(!a) return;
-  a.addEventListener('click', function(e){
-    var h = (a.getAttribute('href') || '').trim();
-    if(h === '' || h === '#'){
-      e.preventDefault();
-      var reg = document.querySelector('.race .btn.ghost');
-      if(reg) reg.click();
-    }
-  });
-})();
-</script>
 </body>
 </html>
