@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20261224'
+VER = '20261225'
 e = html.escape
 
 NAV = [('Artists', '/artists/'), ('Sponsorships', '/sponsorships/'), ('Events', '/events/'), ('IPs', '/ips/'), ('About', '/#about'), ('Contact', '#contact')]
@@ -81,7 +81,7 @@ def footer():
     </div>
   </div>
   <div class="bottom mono">
-    <span>© Circulr Entertainment · Guwahati → Pan-India · Sponsorship partner: <a href="{OP_URL}" target="_blank" rel="noopener">OnePartnr</a></span>
+    <span>© Circulr Entertainment · Guwahati → Pan-India</span>
     <span><a href="/artists/">Artists</a> · <a href="/sponsorships/">Sponsorships</a> · <a href="/events/">Events</a> · <a href="/ips/">IPs</a> · <a href="/the-hangout-club/" data-no-trans>The Hangout Club</a></span>
   </div>
 </footer>
@@ -150,8 +150,8 @@ def cta(h2, btn, book, title=''):
 # ------------------------------------------------------------------ HOME
 QUADS = [
     ('01 / Talent', 'Artists', 'Comedians, musicians, creators and more, <b>booked end to end</b>.', '/artists/', 'ring/artists.svg'),
-    ('02 / Brands', 'Sponsorships', 'Brands and stages, matched with intent, <b>with partner agency OnePartnr</b>.', '/sponsorships/', 'ring/sponsorships.svg'),
-    ('03 / Live', 'Events', 'Shows, tours and nights out, <b>produced start to finish</b>.', '/events/', 'ring/events.svg'),
+    ('02 / Brands', 'Sponsorships', 'Brands and stages, <b>matched with intent</b>.', '/sponsorships/', 'ring/sponsorships.svg'),
+    ('03 / Live', 'Events', 'Shows, tours and IPs, <b>booked and produced end to end</b>.', '/events/', 'ring/events.svg'),
     ('04 / Communities', 'IPs', 'The Hangout Club and our <b>F1 community &amp; watch parties</b>.', '/ips/', 'ring/ips.svg'),
 ]
 quad = ''.join(f'<a class="q" href="{h}" data-cursor="Explore"><span class="n mono">{n}</span><h2 class="disp" data-split data-delay="{0.15*i:.2f}">{t}</h2><p class="sub">{s}</p><span class="go" aria-hidden="true">→</span></a>'
@@ -159,7 +159,7 @@ quad = ''.join(f'<a class="q" href="{h}" data-cursor="Explore"><span class="n mo
 qis = ''.join(f'<div class="qi q{i+1}" style="background-image:url(/img/{img})"></div>' for i, (*_, img) in enumerate(QUADS))
 ring = f'''<div class="ringwrap" aria-hidden="true">
   <svg class="ringtxt" viewBox="0 0 580 580"><defs><path id="rp" d="M290,290 m-272,0 a272,272 0 1,1 544,0 a272,272 0 1,1 -544,0"/></defs>
-  <text fill="#8a8a8a" font-family="JetBrains Mono, monospace" font-size="12.5" letter-spacing="4"><textPath href="#rp" textLength="1700" lengthAdjust="spacing">CIRCULR ENTERTAINMENT ✺ TALENT · SPONSORSHIPS · EVENTS · IPS ✺ GUWAHATI → PAN-INDIA ✺ BOOK YOUR ARTIST ✺</textPath></text></svg>
+  <text fill="#8a8a8a" font-family="JetBrains Mono, monospace" font-size="12.5" letter-spacing="4"><textPath href="#rp" textLength="1700" lengthAdjust="spacing">CIRCULR ENTERTAINMENT ✺ TALENT · SPONSORSHIPS · EVENTS · IPs ✺ GUWAHATI → PAN-INDIA ✺ BOOK YOUR ARTIST ✺</textPath></text></svg>
   <div class="ring">{qis}<i class="cross1"></i><i class="cross2"></i><div class="core"><img src="/img/circulr-wordmark.png" alt=""></div></div>
 </div>'''
 names = ['Abhishek Upmanyu', 'Gaurav Kapoor', 'Varun Grover', 'Anirban Dasgupta', 'Gurleen Pannu', 'Raunaq Rajani', 'Shamik Chakrabarti', 'Suhani Shah']
@@ -176,13 +176,14 @@ home = f'''<section class="hero">
     <p class="mono label" data-reveal>About Circulr</p>
     <h2 class="disp" data-split>Born in the Northeast. Booked across India.</h2>
     <p class="t" data-reveal>Circulr Entertainment is a talent management and live events company from Guwahati. We bring artists to audiences, brands to stages and ideas to life, and we take care of everything in between: the booking, the production and the night itself.</p>
-    <p class="t" data-reveal style="margin-top:18px">One team for the artist, the brand and the crowd, with <a href="{OP_URL}" target="_blank" rel="noopener" style="color:var(--o);font-weight:600">OnePartnr</a> as our partner agency for sponsorships.</p>
+    <p class="t" data-reveal style="margin-top:18px">One team for the artist, the brand and the audience.</p>
   </div>
   <div class="founder" data-reveal>
-    <div class="mono-ring"><svg viewBox="0 0 132 132" class="spin"><circle cx="66" cy="66" r="64" fill="none" stroke="#ec5100" stroke-width="1.5" stroke-dasharray="4 7"/></svg><b>VJ</b></div>
+    <div class="pic"><svg viewBox="0 0 132 132" class="spin"><circle cx="66" cy="66" r="64" fill="none" stroke="#ec5100" stroke-width="1.5" stroke-dasharray="4 7"/></svg><img src="/img/vaibhav-jain.png" alt="Vaibhav Jain, founder of Circulr Entertainment" width="480" height="480" loading="lazy"></div>
     <p class="mono label" style="margin:0">Founder</p>
     <div class="nm">Vaibhav Jain</div>
-    <p>Vaibhav started Circulr to give the Northeast a front-row seat to India's best live entertainment, and to give artists and brands a partner who treats every show like the only one.</p>
+    <p>Vaibhav founded Circulr Entertainment after years in event management, talent management and artist bookings. Before Circulr, he worked in artist and tour management, planning nationwide tours for leading stand-up comedians and working with artists, brands and corporate clients.</p>
+    <p>That experience led him to build a company that connects great talent with meaningful opportunities. Today he leads Circulr’s talent management, live events, brand collaborations and original IPs, with one goal: to build one of India’s most trusted entertainment companies.</p>
   </div>
   <div>
     <p class="mono label" data-reveal>What we've done</p>
@@ -194,6 +195,9 @@ home = f'''<section class="hero">
       <li data-reveal><span class="mono">IPs</span>The Hangout Club &amp; F1 watch parties</li>
     </ul>
   </div>
+</section>
+<section class="crew" data-reveal>
+  <figure><img src="/img/founder-group.jpg" alt="Vaibhav Jain with artists and collaborators Circulr has worked with" width="2400" height="992" loading="lazy"><figcaption class="mono">Vaibhav with the artists &amp; collaborators we’ve worked with</figcaption></figure>
 </section>
 '''
 ld = json.dumps({"@context": "https://schema.org", "@type": "Organization", "name": "Circulr Entertainment", "url": DOMAIN,
@@ -281,11 +285,11 @@ soon('/artists/content-creators/', 'Content<br>Creators', 'Content Creators', 'B
 # Sponsorships are run together with our partner agency OnePartnr (onepartnr.com).
 partner = f"""<div class="partner" data-reveal>
   <a class="pl" href="{OP_URL}" target="_blank" rel="noopener" aria-label="OnePartnr website" data-cursor="Visit"><img class="ic" src="/img/partners/onepartnr-icon.png" alt="" width="75" height="120"><span class="dv"></span><img class="wm" src="/img/partners/onepartnr-wordmark.png" alt="OnePartnr" width="600" height="74"></a>
-  <div><p class="mono lab">Partner agency · Sponsorships</p><p>Our sponsorship work is powered by <b>OnePartnr</b>. Circulr brings the artists, the shows and the crowds; OnePartnr brings the commercial side, so every deal is planned, priced and delivered properly.</p></div>
+  <div><p class="mono lab">Partner agency · Sponsorships</p><p><b>OnePartnr</b> is a sponsorship agency working across sports, entertainment and culture. It handles a partnership from start to finish: setting clear goals, finding and packaging the right opportunities, taking them to brands, bringing activations to life and showing what each deal delivered. Circulr brings the artists, shows and audiences; OnePartnr makes the commercial side work for both the brand and the property.</p><div class="tags"><span>Sponsorship strategy</span><span>Sales &amp; representation</span><span>Brand activations</span><span>Measurement</span></div></div>
   <a class="btn ghost" href="{OP_URL}" target="_blank" rel="noopener" data-cursor="Visit">Meet OnePartnr <span class="arw">↗</span></a>
 </div>"""
 split = """<div class="split2">
-  <div data-reveal><p class="mono label">If you’re a brand</p><h3>Show up where your audience already is</h3><p>Comedy nights, concerts, college fests and fan communities: we put your brand inside moments people actually care about.</p>
+  <div data-reveal><p class="mono label">If you’re a brand</p><h3>Show up where your audience already is</h3><p>Comedy nights, concerts, college fests and audience communities: we put your brand inside moments people actually care about.</p>
     <ul><li>A shortlist of shows, artists and events that suit your brand</li><li>A straight answer on whether a deal is worth it</li><li>On-ground ideas that feel part of the night, not an ad break</li><li>A clean wrap-up of what went live</li></ul></div>
   <div data-reveal style="transition-delay:.1s"><p class="mono label">If you run an event or show</p><h3>Bring in brands that belong there</h3><p>Got a show, tour, fest or community with a loyal crowd? We help you package it and find the brands who will pay to be part of it.</p>
     <ul><li>A clear sponsor offer, built around your crowd</li><li>A deck brands will actually read</li><li>Introductions and pitches to the right teams</li><li>Support through the event and into next season</li></ul></div>
@@ -304,7 +308,7 @@ inds = '<div class="inds">' + ''.join(
     for i, (t, d, tags) in enumerate([
         ('Comedy', 'Stand-up shows, tours and creator content with built-in audiences.', ['Live shows', 'Tours', 'Creator content']),
         ('Live music', 'Concerts and music nights where brands can be part of the experience.', ['Concerts', 'Music nights', 'College stages']),
-        ('Sport & community', 'Screenings, fan meet-ups, fests and clubs with loyal regulars.', ['Watch parties', 'College fests', 'Community nights'])])) + '</div>'
+        ('Sport & community', 'Screenings, audience meet-ups, fests and clubs with loyal regulars.', ['Watch parties', 'College fests', 'Community nights'])])) + '</div>'
 spons = phead([('Home', '/'), ('Sponsorships', '')], 'Sponsorships', 'Brands and stages, matched with intent. We connect brands with the shows, artists and communities their audience loves.') + \
     f'<section class="seclite">{partner}</section>\n' + \
     sec('Who it’s for', 'Brands and<br>the stages', 'A good sponsorship works for both sides. We sit in the middle and make sure it does.', split) + \
@@ -319,9 +323,6 @@ spons = phead([('Home', '/'), ('Sponsorships', '')], 'Sponsorships', 'Brands and
         ('Wrap', 'A clear recap you can share.'), ('Encore', 'Plan the next one, better.')], 'steps6')) + \
     sec('Before you sign', 'What we<br>look at', 'Six questions we answer for you before any money changes hands.', looks) + \
     sec('Where we play', 'Comedy, music<br>&amp; community', '', inds) + \
-    sec('IPs we’ve worked with', 'IPs we’ve<br>worked with', '', cards([
-        ('b', 'ips/relationshit-advice.svg', 'IP', 'Relationshit Advice', 'IP we’ve worked with', 'Relationshit Advice'),
-        ('b', 'ips/nation-wants-to-guess.svg', 'IP', 'Nation Wants To Guess', 'IP we’ve worked with', 'Nation Wants To Guess')], cls='cards two')) + \
     cta('Let’s build<br>a partnership.', 'Start a conversation', 'sponsorship')
 page('/sponsorships/', 'Sponsorships | Circulr Entertainment × OnePartnr', 'Brand sponsorships for comedy, live music and community events, with Circulr’s partner agency OnePartnr.', 'Sponsorships', spons)
 
@@ -341,39 +342,45 @@ work = [
     ('film', 'ar-rahman-tiger-shroff-tara-sutaria-heropanti-2.jpg', 'Film promotion', 'Heropanti 2', 'A.R. Rahman, Tiger Shroff & Tara Sutaria', 'Heropanti 2 promotion'),
     ('film', 'john-abraham-arjun-kapoor-disha-patani-ek-villain-returns.jpg', 'Film promotion', 'Ek Villain Returns', 'John Abraham, Arjun Kapoor & Disha Patani', 'Ek Villain Returns promotion'),
 ]
-events = phead([('Home', '/'), ('Events', '')], 'Events', 'Shows, tours and nights out, produced start to finish. You bring the occasion, we bring the night.') + \
+events = phead([('Home', '/'), ('Events', '')], 'Events', 'Shows, tours and IPs, booked and produced end to end. You bring the occasion, we handle the rest.') + \
     sec('What we produce', 'Built for<br>the room', '', rows([
         ('Comedy shows', 'Single shows, multi-city tours and comedy nights.'),
         ('Concerts', 'Music nights, from intimate gigs to big stages.'),
         ('Corporate', 'Annual days, offsites, launches and award nights.'),
         ('College fests', 'Headliners, line-ups and full fest production.'),
-        ('Private', 'Weddings, birthdays and celebrations, done properly.'),
         ('Community', 'Trivia, karaoke, game nights and more.')])) + \
     sec('Process', 'Idea to<br>applause', '', steps([
         ('Concept', 'We shape the format around your audience.'), ('Plan', 'Artists, venue, tech and timelines, locked.'),
         ('Produce', 'Stage, sound, ticketing and promotion.'), ('Show day', 'We run the floor so you can enjoy it.')])) + \
-    sec('Work', 'Recent<br>nights', '', cards(work, [('all', 'All'), ('live', 'Live shows'), ('music', 'Concerts'), ('film', 'Film promotions')])) + \
+    sec('Work', 'Previous<br>events', '', cards(work, [('all', 'All'), ('live', 'Live shows'), ('music', 'Concerts'), ('film', 'Film promotions')])) + \
     cta('Got a date<br>in mind?', 'Plan an event', 'event')
-page('/events/', 'Events | Circulr Entertainment', 'Comedy shows, concerts, corporate events, college fests and private celebrations, produced end to end by Circulr Entertainment.', 'Events', events)
+page('/events/', 'Events | Circulr Entertainment', 'Comedy shows, concerts, corporate events, and college fests, booked and produced end to end by Circulr Entertainment.', 'Events', events)
 
 # ------------------------------------------------------------------ IPs
 ipcards = f"""<div class="ips2">
   <article class="ccard" data-reveal>
     <div class="vis"><i class="r spin"></i><img src="/img/thc-logo.png" alt="The Hangout Club" loading="lazy"></div>
     <div class="txt"><p class="mono label">Community</p><h3>The Hangout Club</h3>
-      <p>A community space by Circulr Entertainment: regular nights out where strangers turn into regulars.</p>
+      <p>A community space by Circulr Entertainment: regular meet-ups where strangers turn into regulars.</p>
       <div class="tags"><span>Trivia nights</span><span>Karaoke</span><span>Game nights</span><span>Sports screenings</span><span>Pub quizzes</span></div>
       <div class="acts"><a class="btn" href="/the-hangout-club/" data-no-trans data-cursor="Visit">Visit the club <span class="arw">→</span></a><button class="btn ghost" type="button" data-book="ip" data-cursor="Book">Partner with us</button></div></div>
   </article>
   <article class="ccard" data-reveal style="transition-delay:.1s">
     <div class="vis" style="background:url(/img/ring/ips.svg) center/cover"></div>
     <div class="txt"><p class="mono label">Motorsport community</p><h3>F1 Community &amp; Watch Parties</h3>
-      <p>Race weekends, together. Guwahati’s first F1 screenings, hosted with our venue partner Knox: a big screen, a room full of fans and the full race-day atmosphere.</p>
-      <div class="tags"><span>Race-day screenings</span><span>Fan community</span><span>Venue partner: Knox</span></div>
+      <p>Race weekends, together. Guwahati’s first F1 screenings, hosted with our venue partner Knox: a big screen, a room full of racing audiences and the full race-day atmosphere.</p>
+      <div class="tags"><span>Race-day screenings</span><span>Race-day audience</span><span>Venue partner: Knox</span></div>
       <div class="acts"><button class="btn" type="button" data-book="ip" data-cursor="Join">Join the next one <span class="arw">→</span></button></div></div>
   </article>
 </div>"""
-ips = phead([('Home', '/'), ('IPs', '')], 'IPs', 'Two communities we built and run ourselves, and the brands, venues and fans who make them happen.') + \
+workedips = '<div class="ips2 worked">' + ''.join(f'''<article class="ccard" data-reveal style="transition-delay:{i*0.1:.1f}s">
+    <div class="vis logo" style="background:{bg}"><img src="/img/ips/{f}.jpg" alt="{n} logo" width="800" height="800" loading="lazy"></div>
+    <div class="txt"><p class="mono label">{k}</p><h3>{n}</h3><p>{d}</p></div>
+  </article>''' for i, (f, k, n, d, bg) in enumerate([
+    ('nation-wants-to-guess', 'Comedy quiz show', 'Nation Wants To Guess', 'A comedy quiz show by Gursimran Khamba.', '#000'),
+    ('relationshit-advice', 'Comedy talk show', 'Relationshit Advice', 'A comedy talk show by Raunaq Rajani.', '#131521;--fit:cover')])) + '</div>'
+ips = phead([('Home', '/'), ('IPs', '')], 'IPs', 'Communities we built and run ourselves, and the comedy IPs we’ve worked on, with the brands, venues and audiences who make them happen.') + \
     sec('Our IPs', 'Built by<br>Circulr', 'Come along, host one at your venue, or partner with us as a brand.', ipcards) + \
+    sec('IPs we’ve worked with', 'IPs we’ve<br>worked with', 'Comedy formats we’ve helped bring to audiences.', workedips) + \
     cta('Partner on<br>an IP.', 'Talk to us', 'ip')
 page('/ips/', 'IPs: The Hangout Club & F1 Watch Parties | Circulr Entertainment', 'The Hangout Club and Circulr’s F1 community and watch parties in Guwahati.', 'IPs', ips)

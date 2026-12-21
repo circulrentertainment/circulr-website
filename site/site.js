@@ -33,7 +33,7 @@ var startDelay = 0;
 if(!seen && !reduce){
   try { sessionStorage.setItem('c_seen','1'); } catch(e){}
   var ld = document.createElement('div'); ld.className = 'loader'; ld.setAttribute('aria-hidden','true');
-  ld.innerHTML = '<div class="lring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="98"/></svg><div class="lc"><img src="' + LOGO + '" alt=""></div></div><div class="pct">000</div><div class="tag mono">Talent · Sponsorships · Events · IPs</div>';
+  ld.innerHTML = '<div class="lring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="98"/></svg><div class="lc"><img src="' + LOGO + '" alt=""></div></div><div class="pct">000</div><div class="lcap">Connecting Talent, Brands &amp; Experiences</div><div class="tag mono">Talent · Sponsorships · Events · IP<span class="lc">s</span></div>';
   body.appendChild(ld);
   var circ = $('circle', ld), len = 2 * Math.PI * 98, pct = $('.pct', ld);
   ld.style.setProperty('--len', len);
@@ -287,7 +287,7 @@ var TYPES = {
   private:{label:'Private show', hint:'Weddings, parties & celebrations', what:'Occasion', opts:['Wedding','Birthday','Anniversary','House party','Other'], org:'Organisation (optional)', extra:[['venue','Venue','chips',false,['Indoor','Outdoor','Not sure yet']]], dates:'Event date', city:true, aud:true, audLabel:'Number of guests'},
   other:{label:'Other', hint:'Tell us what you have in mind', what:'What is it for?', opts:['Event appearance','Shoot','Podcast / show','Other'], org:'Organisation', dates:'Date(s)', city:true, aud:false, detailsReq:true},
   sponsorship:{label:'Sponsorship', what:'I am a', opts:['Brand','Property (event, festival, league, show)','Other'], extra:[['format','Help with (pick all that apply)','chips',false,['Planning the deal','Finding brands or properties','Making it happen on ground','Reporting & renewals','Not sure yet'],true]], org:'Brand / organisation', dates:'Event or campaign date', city:true, aud:true},
-  event:{label:'Event production', what:'Type of event', opts:['Concert / music night','Corporate event','College fest','Comedy show / tour','Private event','Community event','Other'], org:'Organisation', dates:'Event date', city:true, aud:true},
+  event:{label:'Event production', what:'Type of event', opts:['Concert / music night','Corporate event','College fest','Comedy show / tour','Community event','Other'], org:'Organisation', dates:'Event date', city:true, aud:true},
   ip:{label:'IP enquiry', multi:true, what:'Which IP? (pick all that apply)', opts:['The Hangout Club','F1 Community & Watch Parties','Relationshit Advice','Nation Wants To Guess'], extra:[['interest','I would like to','chips',true,['Attend','Partner as a brand','Host at my venue','Other'],true]], org:'Brand / organisation (optional)', dates:'Preferred date', city:true, aud:false}
 };
 var ARTIST_TYPES = ['brand','corporate','college','private','other'];
