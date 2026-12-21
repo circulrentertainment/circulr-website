@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20261225'
+VER = '20261226'
 e = html.escape
 
 NAV = [('Artists', '/artists/'), ('Sponsorships', '/sponsorships/'), ('Events', '/events/'), ('IPs', '/ips/'), ('About', '/#about'), ('Contact', '#contact')]
@@ -159,7 +159,7 @@ quad = ''.join(f'<a class="q" href="{h}" data-cursor="Explore"><span class="n mo
 qis = ''.join(f'<div class="qi q{i+1}" style="background-image:url(/img/{img})"></div>' for i, (*_, img) in enumerate(QUADS))
 ring = f'''<div class="ringwrap" aria-hidden="true">
   <svg class="ringtxt" viewBox="0 0 580 580"><defs><path id="rp" d="M290,290 m-272,0 a272,272 0 1,1 544,0 a272,272 0 1,1 -544,0"/></defs>
-  <text fill="#8a8a8a" font-family="JetBrains Mono, monospace" font-size="12.5" letter-spacing="4"><textPath href="#rp" textLength="1700" lengthAdjust="spacing">CIRCULR ENTERTAINMENT ✺ TALENT · SPONSORSHIPS · EVENTS · IPs ✺ GUWAHATI → PAN-INDIA ✺ BOOK YOUR ARTIST ✺</textPath></text></svg>
+  <text fill="#8a8a8a" font-family="JetBrains Mono, monospace" font-size="12.5" letter-spacing="4"><textPath href="#rp" textLength="1700" lengthAdjust="spacing">CIRCULR ENTERTAINMENT ✺ TALENT · SPONSORSHIPS · EVENTS · IP&#115; ✺ GUWAHATI → PAN-INDIA ✺ BOOK YOUR ARTIST ✺</textPath></text></svg>
   <div class="ring">{qis}<i class="cross1"></i><i class="cross2"></i><div class="core"><img src="/img/circulr-wordmark.png" alt=""></div></div>
 </div>'''
 names = ['Abhishek Upmanyu', 'Gaurav Kapoor', 'Varun Grover', 'Anirban Dasgupta', 'Gurleen Pannu', 'Raunaq Rajani', 'Shamik Chakrabarti', 'Suhani Shah']
@@ -179,7 +179,7 @@ home = f'''<section class="hero">
     <p class="t" data-reveal style="margin-top:18px">One team for the artist, the brand and the audience.</p>
   </div>
   <div class="founder" data-reveal>
-    <div class="pic"><svg viewBox="0 0 132 132" class="spin"><circle cx="66" cy="66" r="64" fill="none" stroke="#ec5100" stroke-width="1.5" stroke-dasharray="4 7"/></svg><img src="/img/vaibhav-jain.png" alt="Vaibhav Jain, founder of Circulr Entertainment" width="480" height="480" loading="lazy"></div>
+    <div class="mono-ring"><svg viewBox="0 0 132 132" class="spin"><circle cx="66" cy="66" r="64" fill="none" stroke="#ec5100" stroke-width="1.5" stroke-dasharray="4 7"/></svg><b>VJ</b></div>
     <p class="mono label" style="margin:0">Founder</p>
     <div class="nm">Vaibhav Jain</div>
     <p>Vaibhav founded Circulr Entertainment after years in event management, talent management and artist bookings. Before Circulr, he worked in artist and tour management, planning nationwide tours for leading stand-up comedians and working with artists, brands and corporate clients.</p>
@@ -210,10 +210,10 @@ page('/', 'Circulr Entertainment | Artists, Sponsorships, Events & IPs',
 
 # ------------------------------------------------------------------ ARTISTS
 TILES = [
-    ('stand-up-comedians', 'Stand-Up<br>Comedians', 'Our full roster of comedians, searchable by name and city.', 'abhishek-upmanyu-thane.jpg', 'Roster'),
-    ('musicians', 'Musicians', 'Singers, bands and live acts for stages of every size.', 'arjun-kanungo-nm-umang.jpg', 'Coming soon'),
-    ('content-creators', 'Content<br>Creators', 'Creators for campaigns, collaborations and appearances.', 'raunaq-rajani-starbucks.jpg', 'Coming soon'),
-    ('others', 'Others', 'Mentalists, magicians and acts that don’t fit a box.', '', 'Roster'),
+    ('stand-up-comedians', 'Stand-Up<br>Comedians', 'Our full roster of comedians, searchable by name and city.', 'tiles/comedians.svg', 'Roster'),
+    ('musicians', 'Musicians', 'Singers, bands and live acts for stages of every size.', 'tiles/musicians.svg', 'Coming soon'),
+    ('content-creators', 'Content<br>Creators', 'Creators for campaigns, collaborations and appearances.', 'tiles/creators.svg', 'Coming soon'),
+    ('others', 'Others', 'Mentalists, magicians and acts that don’t fit a box.', 'tiles/others.svg', 'Roster'),
 ]
 tiles = ''.join(f'''<a class="tile" href="/artists/{s}/" data-cursor="Open" data-reveal style="transition-delay:{(i%2)*0.1:.1f}s">
   <div class="circ{' ph' if not img else ''}"{f' style="background-image:url(/img/{img})"' if img else ''}></div>
