@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20261222'
+VER = '20261224'
 e = html.escape
 
 NAV = [('Artists', '/artists/'), ('Sponsorships', '/sponsorships/'), ('Events', '/events/'), ('IPs', '/ips/'), ('About', '/#about'), ('Contact', '#contact')]
@@ -34,7 +34,10 @@ def head(title, desc, path, extra=''):
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{DOMAIN}/img/circulr-logo.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/img/circulr-wordmark.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/img/favicon-512.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -102,6 +105,8 @@ def phead(crumbs, h1, lede, cls=''):
 
 def page(path, title, desc, active, body, scripts=(), extra=''):
     out = head(title, desc, path, extra) + header(active) + '<main id="main">\n' + body + '</main>\n' + footer() + tail(scripts)
+    i = out.index('<body>')
+    out = out[:i] + __import__('re').sub(r'>([^<]*)', lambda m: '>' + __import__('re').sub(r'\bIPs\b', 'IP<span class="lc">s</span>', m.group(1)), out[i:])
     fp = os.path.join(ROOT, path.strip('/'), 'index.html') if path != '/' else os.path.join(ROOT, 'index.html')
     os.makedirs(os.path.dirname(fp), exist_ok=True)
     open(fp, 'w').write(out)
@@ -119,7 +124,7 @@ def steps(items, cls='steps4'):
         f'<div class="step" data-reveal style="transition-delay:{i*0.08:.2f}s"><div class="k">{i+1:02d}</div><h4>{t}</h4><p>{d}</p></div>'
         for i, (t, d) in enumerate(items)) + '</div>'
 
-def cards(items, filters=None):
+def cards(items, filters=None, cls='cards'):
     f = ''
     if filters:
         f = '<div class="filters" data-filters>' + ''.join(
@@ -127,7 +132,7 @@ def cards(items, filters=None):
     c = ''.join(
         f'<figure class="card" data-type="{t}" data-reveal style="margin:0;transition-delay:{(i%3)*0.08:.2f}s"><img src="/img/{img}" alt="{e(alt)}" loading="lazy"><figcaption class="cap"><span class="mono">{e(tag)}</span><b>{e(name)}</b><span>{e(sub)}</span></figcaption></figure>'
         for i, (t, img, tag, name, sub, alt) in enumerate(items))
-    return f + '<div class="cards">' + c + '</div>'
+    return f + f'<div class="{cls}">' + c + '</div>'
 
 def sec(label, h2, p, inner):
     return f'''<section class="sec">
@@ -273,54 +278,52 @@ soon('/artists/content-creators/', 'Content<br>Creators', 'Content Creators', 'B
      'The creator roster goes live soon. Share your brief and we’ll suggest creators that fit your brand and budget.', 'Content creator enquiry')
 
 # ------------------------------------------------------------------ SPONSORSHIPS
-# Sponsorship services are delivered with our partner agency OnePartnr (onepartnr.com).
+# Sponsorships are run together with our partner agency OnePartnr (onepartnr.com).
 partner = f"""<div class="partner" data-reveal>
   <a class="pl" href="{OP_URL}" target="_blank" rel="noopener" aria-label="OnePartnr website" data-cursor="Visit"><img class="ic" src="/img/partners/onepartnr-icon.png" alt="" width="75" height="120"><span class="dv"></span><img class="wm" src="/img/partners/onepartnr-wordmark.png" alt="OnePartnr" width="600" height="74"></a>
-  <div><p class="mono lab">Our partner agency for sponsorships</p><p>Circulr works with <b>OnePartnr</b>, a commercial partnerships company that helps brands and properties build more valuable sponsorships across sports, entertainment and culture: strategy, sales, activation and measurement.</p></div>
-  <a class="btn ghost" href="{OP_URL}" target="_blank" rel="noopener" data-cursor="Visit">Visit OnePartnr <span class="arw">↗</span></a>
+  <div><p class="mono lab">Partner agency · Sponsorships</p><p>Our sponsorship work is powered by <b>OnePartnr</b>. Circulr brings the artists, the shows and the crowds; OnePartnr brings the commercial side, so every deal is planned, priced and delivered properly.</p></div>
+  <a class="btn ghost" href="{OP_URL}" target="_blank" rel="noopener" data-cursor="Visit">Meet OnePartnr <span class="arw">↗</span></a>
 </div>"""
 split = """<div class="split2">
-  <div data-reveal><p class="mono label">For brands</p><h3>Make every sponsorship count</h3><p>Find the right properties, reach the audiences that matter, build activations people remember and understand the value your partnerships create.</p>
-    <ul><li>Properties that fit your objectives, audience, category and geography</li><li>Evaluation before any money moves</li><li>Activation planning tied to your goals</li><li>Clear reporting on what was delivered</li></ul></div>
-  <div data-reveal style="transition-delay:.1s"><p class="mono label">For properties</p><h3>Turn your audience into partnerships</h3><p>Events, shows, festivals, leagues and communities: we build the sponsorship strategy, take it to the right brands and grow long-term relationships.</p>
-    <ul><li>Strategy, positioning and brand-category fit</li><li>Rights, assets and inventory, structured</li><li>Decks, proposals, outreach and negotiation</li><li>Delivery, renewals and growth</li></ul></div>
+  <div data-reveal><p class="mono label">If you’re a brand</p><h3>Show up where your audience already is</h3><p>Comedy nights, concerts, college fests and fan communities: we put your brand inside moments people actually care about.</p>
+    <ul><li>A shortlist of shows, artists and events that suit your brand</li><li>A straight answer on whether a deal is worth it</li><li>On-ground ideas that feel part of the night, not an ad break</li><li>A clean wrap-up of what went live</li></ul></div>
+  <div data-reveal style="transition-delay:.1s"><p class="mono label">If you run an event or show</p><h3>Bring in brands that belong there</h3><p>Got a show, tour, fest or community with a loyal crowd? We help you package it and find the brands who will pay to be part of it.</p>
+    <ul><li>A clear sponsor offer, built around your crowd</li><li>A deck brands will actually read</li><li>Introductions and pitches to the right teams</li><li>Support through the event and into next season</li></ul></div>
 </div>"""
-evals = '<div class="evals">' + ''.join(
-    f'<div class="eval" data-reveal style="transition-delay:{(i%3)*0.08:.2f}s"><span class="k">CHECK {i+1:02d}</span><h4>{t}</h4><p>{d}</p></div>'
-    for i, (t, d) in enumerate([
-        ('Audience fit', 'Does the audience match the consumer you need to reach?'),
-        ('Assets & rights', 'What is on offer, and exactly what you receive.'),
-        ('Category exclusivity', 'Whether your category can be protected.'),
-        ('Competitive presence', 'Which competitors are in or around the property.'),
-        ('Commercial pricing', 'Whether the fee is sensible for the rights offered.'),
-        ('Activation potential', 'How well the property supports real brand experiences.')])) + '</div>'
+looks = '<div class="evals">' + ''.join(
+    f'<div class="eval" data-reveal style="transition-delay:{(i%3)*0.08:.2f}s"><span class="k">{k}</span><h4>{t}</h4><p>{d}</p></div>'
+    for i, (k, t, d) in enumerate([
+        ('THE CROWD', 'Who’s in the room?', 'Are these the people your brand wants to talk to?'),
+        ('THE DEAL', 'What do you actually get?', 'Every deliverable written down, nothing left vague.'),
+        ('THE CLUTTER', 'Who else is there?', 'Competing brands nearby, and whether your category is yours alone.'),
+        ('THE PRICE', 'Does the number make sense?', 'A fee that matches what’s on offer.'),
+        ('THE MOMENT', 'Can it come alive?', 'Room for an experience people remember.'),
+        ('THE FOLLOW-UP', 'What happens after?', 'Content, learnings and a reason to come back.')])) + '</div>'
 inds = '<div class="inds">' + ''.join(
     f'<div class="ind" data-reveal style="transition-delay:{i*0.08:.2f}s"><span class="mono label">0{i+1}</span><h3>{t}</h3><p>{d}</p><div class="tags">{"".join(f"<span>{x}</span>" for x in tags)}</div></div>'
     for i, (t, d, tags) in enumerate([
-        ('Sports', 'Sponsorships for leagues, teams, tournaments and emerging sports.', ['Leagues & teams', 'Tournaments', 'Emerging sports']),
-        ('Entertainment', 'Partnerships across live shows, comedy, creators and platforms.', ['Concerts', 'Comedy', 'Creators & platforms']),
-        ('Festivals', 'Brand partnerships for festivals and cultural celebrations.', ['College festivals', 'Community-led events', 'Cultural celebrations'])])) + '</div>'
-spons = phead([('Home', '/'), ('Sponsorships', '')], 'Sponsorships', 'Building more valuable sponsorships across sports, entertainment and culture, together with our partner agency OnePartnr.') + \
+        ('Comedy', 'Stand-up shows, tours and creator content with built-in audiences.', ['Live shows', 'Tours', 'Creator content']),
+        ('Live music', 'Concerts and music nights where brands can be part of the experience.', ['Concerts', 'Music nights', 'College stages']),
+        ('Sport & community', 'Screenings, fan meet-ups, fests and clubs with loyal regulars.', ['Watch parties', 'College fests', 'Community nights'])])) + '</div>'
+spons = phead([('Home', '/'), ('Sponsorships', '')], 'Sponsorships', 'Brands and stages, matched with intent. We connect brands with the shows, artists and communities their audience loves.') + \
     f'<section class="seclite">{partner}</section>\n' + \
-    sec('Who we work with', 'Two sides.<br>One partner.', 'Every sponsorship has a brand and a property. We work with both, so the deal works for both.', split) + \
-    sec('What we do', 'Four service<br>pillars', 'Built around commercial outcomes, not just logo placement.', rows([
-        ('Strategy', 'Define what a sponsorship should achieve, and how to judge it, before money moves.'),
-        ('Sales', 'Package properties and take them to the right brands, through to negotiation.'),
-        ('Activation', 'Turn sponsorship rights into real engagement and keep delivery on track.'),
-        ('Measurement', 'Track agreed indicators and use the learnings to improve and renew.')])) + \
-    sec('The approach', 'Six stages.<br>One partner.', '', steps([
-        ('Identify', 'Find the right brands and properties.'), ('Value', 'Price the rights fairly.'),
-        ('Sell', 'Pitch, negotiate, agree.'), ('Activate', 'Bring it to life on ground and online.'),
-        ('Measure', 'Report what it delivered.'), ('Renew', 'Learn and grow the partnership.')], 'steps6')) + \
-    sec('Before money moves', 'How we evaluate<br>an opportunity', 'Six checks we run on every opportunity before recommending a deal.', evals) + \
-    sec('Industries', 'Sports, entertainment<br>&amp; festivals', '', inds) + \
-    sec('Brand work', 'Recent<br>collabs', '', cards([
-        ('b', 'raunaq-rajani-starbucks.jpg', 'Starbucks', 'Raunaq Rajani', 'Artist × brand content', 'Raunaq Rajani for Starbucks'),
-        ('b', 'gurleen-pannu-swiggy-servd.jpg', 'Swiggy Servd', 'Gurleen Pannu', 'Artist × brand content', 'Gurleen Pannu for Swiggy Servd'),
-        ('b', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg', 'Pretoria Capitals · SA20', 'Shamik Chakrabarti', 'Sports × comedy content', 'Shamik Chakrabarti for Pretoria Capitals')]) +
-        '<p class="note" data-reveal>Honest expectations: outcomes depend on many factors, so we never promise reach, sales or returns. We promise a clear plan and careful delivery.</p>') + \
+    sec('Who it’s for', 'Brands and<br>the stages', 'A good sponsorship works for both sides. We sit in the middle and make sure it does.', split) + \
+    sec('What we handle', 'From idea<br>to wrap-up', 'You tell us the goal. We take care of the rest.', rows([
+        ('Plan', 'Work out what the sponsorship should do for you, and how we’ll know it worked.'),
+        ('Pitch', 'Put the offer together and get it in front of the right people.'),
+        ('Produce', 'Bring the partnership to life at the show and online, on time.'),
+        ('Prove', 'Share what went live and what to do better next time.')])) + \
+    sec('How it runs', 'Brief to<br>encore', '', steps([
+        ('Brief', 'Your goal, audience and budget.'), ('Shortlist', 'Options that fit, and why.'),
+        ('Close', 'Terms agreed, deliverables locked.'), ('Go live', 'The night, the content, the buzz.'),
+        ('Wrap', 'A clear recap you can share.'), ('Encore', 'Plan the next one, better.')], 'steps6')) + \
+    sec('Before you sign', 'What we<br>look at', 'Six questions we answer for you before any money changes hands.', looks) + \
+    sec('Where we play', 'Comedy, music<br>&amp; community', '', inds) + \
+    sec('IPs we’ve worked with', 'IPs we’ve<br>worked with', '', cards([
+        ('b', 'ips/relationshit-advice.svg', 'IP', 'Relationshit Advice', 'IP we’ve worked with', 'Relationshit Advice'),
+        ('b', 'ips/nation-wants-to-guess.svg', 'IP', 'Nation Wants To Guess', 'IP we’ve worked with', 'Nation Wants To Guess')], cls='cards two')) + \
     cta('Let’s build<br>a partnership.', 'Start a conversation', 'sponsorship')
-page('/sponsorships/', 'Sponsorships | Circulr Entertainment × OnePartnr', 'Sponsorship strategy, sales, activation and measurement for brands and properties across sports, entertainment and festivals, with partner agency OnePartnr.', 'Sponsorships', spons)
+page('/sponsorships/', 'Sponsorships | Circulr Entertainment × OnePartnr', 'Brand sponsorships for comedy, live music and community events, with Circulr’s partner agency OnePartnr.', 'Sponsorships', spons)
 
 # ------------------------------------------------------------------ EVENTS
 work = [

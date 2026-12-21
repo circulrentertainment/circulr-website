@@ -17,6 +17,7 @@ a{color:inherit;text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
 ::selection{background:var(--o);color:#000}
 .mono{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;line-height:1.5}
+.lc{text-transform:none!important}
 .disp{font-family:var(--display);font-weight:900;font-stretch:118%;letter-spacing:-.045em;line-height:.9;text-transform:uppercase;margin:0}
 .o{color:var(--o)}
 .wrap{padding-left:var(--pad);padding-right:var(--pad)}
@@ -431,11 +432,14 @@ body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .card .cap b,.card .cap span{color:#fff}
 
 /* theme switch */
-.theme{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;position:relative;overflow:hidden;flex:none}
-.theme svg{position:absolute;left:50%;top:50%;width:19px;height:19px;margin:-9.5px 0 0 -9.5px;transition:transform .7s var(--ease),opacity .4s;fill:none;stroke:var(--fg);stroke-width:2;stroke-linecap:round}
-.theme .sun{transform:translateY(30px) rotate(-90deg);opacity:0}
-[data-theme="light"] .theme .sun{transform:none;opacity:1}
-[data-theme="light"] .theme .moon{transform:translateY(-30px) rotate(90deg);opacity:0}
+.theme{position:relative;width:72px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;flex:none;padding:0;display:block}
+.theme svg{position:absolute;top:50%;width:16px;height:16px;margin-top:-8px;fill:none;stroke:var(--g);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;z-index:2;transition:stroke .4s}
+.theme .moon{left:11px}.theme .sun{right:11px}
+.theme::after{content:'';position:absolute;top:3px;left:3px;width:30px;height:30px;border-radius:50%;background:var(--o);box-shadow:0 4px 12px -4px rgba(var(--o-rgb),.8);transition:transform .55s var(--ease)}
+.theme .moon{stroke:#fff}
+[data-theme="light"] .theme::after{transform:translateX(34px)}
+[data-theme="light"] .theme .moon{stroke:var(--g)}
+[data-theme="light"] .theme .sun{stroke:#fff}
 .theme:hover{border-color:var(--o)}
 html.theming *,html.theming *::before,html.theming *::after{transition:background-color .5s,color .5s,border-color .5s!important}
 
@@ -546,3 +550,16 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 .ccard .acts{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px;padding-top:24px}
 @media (max-width:900px){.ips2{grid-template-columns:1fr}}
 @media (max-width:620px){.sec-h h2,.cta-band h2{font-size:clamp(28px,8vw,40px)}.about h2{font-size:clamp(30px,8.4vw,40px)}}
+.cards.two{grid-template-columns:repeat(2,minmax(0,420px))}@media (max-width:560px){.cards.two{grid-template-columns:1fr}}
+.nav .btn{white-space:nowrap}
+@media (max-width:560px){
+  .hdr .logo img{height:17px}
+  .nav{gap:8px!important}
+  .nav .btn{padding:10px 14px;font-size:13px}
+  .theme{width:58px;height:32px}
+  .theme::after{width:24px;height:24px}
+  .theme svg{width:14px;height:14px;margin-top:-7px}
+  .theme .moon{left:8px}.theme .sun{right:8px}
+  [data-theme="light"] .theme::after{transform:translateX(26px)}
+}
+@media (max-width:370px){.nav .btn .arw,.nav .btn svg{display:none}}

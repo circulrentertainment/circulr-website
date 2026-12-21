@@ -107,16 +107,19 @@ if(burger){
 }
 
 /* ===== Theme switch (dark by default, remembered) ===== */
+function savedTheme(){ try { var t = localStorage.getItem('c_theme'); return t === 'light' ? 'light' : 'dark'; } catch(e){ return 'dark'; } }
+function applyTheme(t){ doc.setAttribute('data-theme', t); $$('meta[name=theme-color]').forEach(function(m){ m.content = t === 'light' ? '#f3efe9' : '#070707'; }); $$('.theme').forEach(function(b){ b.setAttribute('aria-pressed', t === 'light'); b.setAttribute('aria-label', t === 'light' ? 'Switch to dark mode' : 'Switch to light mode'); }); }
+applyTheme(savedTheme());
+addEventListener('pageshow', function(){ applyTheme(savedTheme()); });
+addEventListener('storage', function(e){ if(e.key === 'c_theme') applyTheme(savedTheme()); });
 $$('.theme').forEach(function(t){
   function label(){ var l = doc.getAttribute('data-theme') === 'light'; t.setAttribute('aria-label', l ? 'Switch to dark mode' : 'Switch to light mode'); t.setAttribute('aria-pressed', l); }
   label();
   t.addEventListener('click', function(){
     var next = doc.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     doc.classList.add('theming');
-    doc.setAttribute('data-theme', next);
     try { localStorage.setItem('c_theme', next); } catch(e){}
-    $$('meta[name=theme-color]').forEach(function(m){ m.content = next === 'light' ? '#f3efe9' : '#070707'; });
-    label();
+    applyTheme(next);
     setTimeout(function(){ doc.classList.remove('theming'); }, 600);
   });
 });
@@ -283,9 +286,9 @@ var TYPES = {
   college:{label:'College show', hint:'Fests & college events', what:'Type of event', opts:['Cultural fest','Comedy night','Freshers / farewell','Other'], org:'College / fest name', extra:[['entry','Entry','chips',false,['Ticketed','Free entry','Not decided']]], dates:'Event date', city:true, aud:true},
   private:{label:'Private show', hint:'Weddings, parties & celebrations', what:'Occasion', opts:['Wedding','Birthday','Anniversary','House party','Other'], org:'Organisation (optional)', extra:[['venue','Venue','chips',false,['Indoor','Outdoor','Not sure yet']]], dates:'Event date', city:true, aud:true, audLabel:'Number of guests'},
   other:{label:'Other', hint:'Tell us what you have in mind', what:'What is it for?', opts:['Event appearance','Shoot','Podcast / show','Other'], org:'Organisation', dates:'Date(s)', city:true, aud:false, detailsReq:true},
-  sponsorship:{label:'Sponsorship', what:'I am a', opts:['Brand','Property (event, festival, league, show)','Other'], extra:[['format','Looking for (pick all that apply)','chips',false,['Sponsorship strategy','Sponsorship sales','Activation & partnership management','Measurement & insights','Not sure yet'],true]], org:'Brand / organisation', dates:'Event or campaign date', city:true, aud:true},
+  sponsorship:{label:'Sponsorship', what:'I am a', opts:['Brand','Property (event, festival, league, show)','Other'], extra:[['format','Help with (pick all that apply)','chips',false,['Planning the deal','Finding brands or properties','Making it happen on ground','Reporting & renewals','Not sure yet'],true]], org:'Brand / organisation', dates:'Event or campaign date', city:true, aud:true},
   event:{label:'Event production', what:'Type of event', opts:['Concert / music night','Corporate event','College fest','Comedy show / tour','Private event','Community event','Other'], org:'Organisation', dates:'Event date', city:true, aud:true},
-  ip:{label:'IP enquiry', multi:true, what:'Which IP? (pick all that apply)', opts:['The Hangout Club','F1 Community & Watch Parties'], extra:[['interest','I would like to','chips',true,['Attend','Partner as a brand','Host at my venue','Other'],true]], org:'Brand / organisation (optional)', dates:'Preferred date', city:true, aud:false}
+  ip:{label:'IP enquiry', multi:true, what:'Which IP? (pick all that apply)', opts:['The Hangout Club','F1 Community & Watch Parties','Relationshit Advice','Nation Wants To Guess'], extra:[['interest','I would like to','chips',true,['Attend','Partner as a brand','Host at my venue','Other'],true]], org:'Brand / organisation (optional)', dates:'Preferred date', city:true, aud:false}
 };
 var ARTIST_TYPES = ['brand','corporate','college','private','other'];
 
