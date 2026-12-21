@@ -1,0 +1,8 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/public_html
+    - /bin/mkdir -p $HOME/site-backups
+    - /bin/cp $DEPLOYPATH/index.html $HOME/site-backups/index.html.$(date +%Y%m%d-%H%M%S) || true
+    - /bin/cp index.html $DEPLOYPATH/
+    - /bin/cp -R img $DEPLOYPATH/
