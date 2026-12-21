@@ -590,3 +590,8 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 .loader .tag .lc{position:static;display:inline;inset:auto}
 .ccard .vis.logo img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:var(--fit,contain)}
 .ccard:hover .vis.logo img{transform:scale(1.04)}
+.wipe .wcap{position:absolute;left:0;right:0;top:calc(50% + min(28vw,150px) + 22px);text-align:center;padding:0 var(--pad);font-family:var(--body);font-weight:700;font-size:clamp(14px,1.5vw,18px);letter-spacing:.02em;color:#000;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .7s var(--ease)}
+.wipe.in .wcap{opacity:1;transform:none;transition-delay:.3s}
+.wipe.cover .wcap{opacity:1;transform:none}
+.wipe.out .wcap{opacity:0;transition-delay:0s}
+.loader .lcap{font-weight:700;font-size:clamp(14px,1.5vw,18px)}

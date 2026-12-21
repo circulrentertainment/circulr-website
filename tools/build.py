@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20261226'
+VER = '20261227'
 e = html.escape
 
 NAV = [('Artists', '/artists/'), ('Sponsorships', '/sponsorships/'), ('Events', '/events/'), ('IPs', '/ips/'), ('About', '/#about'), ('Contact', '#contact')]

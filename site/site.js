@@ -24,7 +24,7 @@ function enterMain(delay){ if(!mainEl || reduce) return; setTimeout(function(){ 
 
 /* ===== Loader (first visit in a session) and page transitions ===== */
 var wipe = document.createElement('div'); wipe.className = 'wipe'; wipe.setAttribute('aria-hidden','true');
-wipe.innerHTML = '<img src="' + LOGO + '" alt="">';
+wipe.innerHTML = '<img src="' + LOGO + '" alt=""><span class="wcap">Connecting Talent, Brands &amp; Experiences</span>';
 body.appendChild(wipe);
 var seen = false, trans = false;
 try { seen = sessionStorage.getItem('c_seen') === '1'; trans = sessionStorage.getItem('c_trans') === '1'; sessionStorage.removeItem('c_trans'); } catch(e){}

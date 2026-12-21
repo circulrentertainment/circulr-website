@@ -13,26 +13,25 @@ def base():
 <stop offset="0" stop-color="#ff7a2e"/><stop offset=".5" stop-color="#ec5100"/><stop offset="1" stop-color="#7a2400"/></radialGradient>
 <filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".35"/></filter></defs>
 <rect width="{W}" height="{W}" fill="url(#g)"/>{arcs}{dots}'''
+L = 'fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"'
+def spark(x, y, r, c='#fff'):
+    k = r * .28
+    return f'<path d="M{x} {y-r}Q{x+k} {y-k} {x+r} {y}Q{x+k} {y+k} {x} {y+r}Q{x-k} {y+k} {x-r} {y}Q{x-k} {y-k} {x} {y-r}z" fill="{c}"/>'
+# every icon: drawn around (110,110) inside a black badge, white line style
 ICONS = {
- 'comedians': f'''<rect x="80" y="10" width="60" height="100" rx="30" fill="#000"/>
-<path d="M92 34h36M92 56h36M92 78h36" stroke="#ec5100" stroke-width="6" stroke-linecap="round"/>
-<path d="M58 88c0 30 23 52 52 52s52-22 52-52" {st()}/><path d="M110 140v50M80 200h60" {st()}/>
-<path d="M28 40c-12 18-12 42 0 60M196 40c12 18 12 42 0 60" {st(10)} opacity=".8"/>''',
- 'musicians': f'''<path d="M70 50l120-28v130" {st(14, '#000')}/><path d="M70 50v136" {st(14, '#000')}/>
-<path d="M70 70l120-28" stroke="#000" stroke-width="22"/>
-<ellipse cx="46" cy="186" rx="30" ry="22" transform="rotate(-20 46 186)" fill="#000"/>
-<ellipse cx="166" cy="154" rx="30" ry="22" transform="rotate(-20 166 154)" fill="#000"/>
-<circle cx="40" cy="182" r="6" fill="#fff"/><path d="M14 60c-10 14-10 34 0 48" {st(9)} opacity=".8"/>''',
- 'creators': f'''<rect x="50" y="8" width="120" height="204" rx="22" fill="#000"/>
-<rect x="62" y="30" width="96" height="160" rx="8" fill="#ec5100"/>
-<path d="M98 82v56l46-28z" fill="#fff"/><path d="M96 18h28" stroke="#ec5100" stroke-width="5" stroke-linecap="round"/>
-<circle cx="196" cy="30" r="14" fill="#fff"/><circle cx="196" cy="30" r="6" fill="#ec5100"/>''',
- 'others': f'''<ellipse cx="110" cy="176" rx="96" ry="24" fill="#000"/>
-<path d="M54 176V66c0-10 112-10 112 0v110z" fill="#000"/><path d="M54 140h112" stroke="#ec5100" stroke-width="12"/>
-<path d="M150 50l50-44" {st(10)}/><path d="M196 2l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" fill="#fff"/>
-<path d="M24 40l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#fff"/><path d="M190 96l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff"/>''',
+ 'comedians': f'''<rect x="84" y="40" width="52" height="84" rx="26" fill="#fff"/>
+<path d="M96 68h28M96 88h28" stroke="#000" stroke-width="6" stroke-linecap="round"/>
+<path d="M62 106c0 27 21 46 48 46s48-19 48-46" {L}/><path d="M110 152v26M84 180h52" {L}/>''',
+ 'musicians': f'''<path d="M86 152V62l70-16v90" {L}/><path d="M86 66l70-16" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+<ellipse cx="70" cy="154" rx="22" ry="17" transform="rotate(-18 70 154)" fill="#fff"/>
+<ellipse cx="140" cy="138" rx="22" ry="17" transform="rotate(-18 140 138)" fill="#fff"/>''',
+ 'creators': f'''<rect x="68" y="36" width="84" height="148" rx="18" {L}/>
+<path d="M100 86v48l40-24z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+<path d="M98 56h24" stroke="#fff" stroke-width="8" stroke-linecap="round"/>''',
+ 'others': spark(104, 116, 62) + spark(160, 62, 20) + spark(58, 170, 14),
 }
 for k, g in ICONS.items():
-    t = f'translate({IX},{IY}) scale(1.05) translate(-110,-110)'
-    open(os.path.join(OUT, k + '.svg'), 'w').write(base() + f'<g filter="url(#s)" transform="{t}">{g}</g></svg>\n')
+    t = f'translate({IX},{IY}) scale(1.15) translate(-110,-110)'
+    badge = '<circle cx="110" cy="110" r="104" fill="#000"/><circle cx="110" cy="110" r="104" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>'
+    open(os.path.join(OUT, k + '.svg'), 'w').write(base() + f'<g filter="url(#s)" transform="{t}">{badge}{g}</g></svg>\n')
     print('wrote', k)
