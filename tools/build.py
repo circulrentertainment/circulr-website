@@ -9,22 +9,24 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20261221'
+VER = '20261222'
 e = html.escape
 
-NAV = [('Artists', '/artists/'), ('Sponsorships', '/sponsorships/'), ('Events', '/events/'), ('IPs', '/ips/'), ('About', '/#about')]
+NAV = [('Artists', '/artists/'), ('Sponsorships', '/sponsorships/'), ('Events', '/events/'), ('IPs', '/ips/'), ('About', '/#about'), ('Contact', '#contact')]
+OP_URL = 'https://onepartnr.com/'
 
 def head(title, desc, path, extra=''):
     url = DOMAIN + path
     return f'''<!DOCTYPE html>
-<html lang="en" class="js-off">
+<html lang="en" class="js-off" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#070707">
+<script>try{{var t=localStorage.getItem('c_theme');if(t==="light"||t==="dark")document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Circulr Entertainment">
 <meta property="og:title" content="{e(title)}">
@@ -32,10 +34,10 @@ def head(title, desc, path, extra=''):
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{DOMAIN}/img/circulr-logo.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/img/circulr-logo-header.png">
+<link rel="icon" href="/img/circulr-wordmark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site/site.css?v={VER}">
 {extra}</head>
 <body>
@@ -43,34 +45,40 @@ def head(title, desc, path, extra=''):
 <div class="progress" aria-hidden="true"></div>
 '''
 
+THEME = '<button class="theme" type="button" aria-label="Switch to light mode"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg></button>'
+
 def header(active):
     links = ''.join(f'<a class="l{" on" if n == active else ""}" href="{h}">{n}</a>' for n, h in NAV)
-    big = ''.join(f'<a class="big" href="{h}"><span>{n}</span></a>' for n, h in NAV)
+    big = ''.join(f'<a class="big" href="{h}"><span>{n}</span></a>' for n, h in NAV if n != 'Contact')
     return f'''<header class="hdr">
-  <a class="logo" href="/" aria-label="Circulr Entertainment home"><img src="/img/circulr-logo-header.png" alt="Circulr Entertainment" width="160" height="44"></a>
-  <nav class="nav" aria-label="Main">{links}<button class="btn" type="button" data-book data-magnetic=".25" data-cursor="Book">Book now <span class="arw">→</span></button>
+  <a class="logo" href="/" aria-label="Circulr Entertainment home"><img src="/img/circulr-wordmark.png" alt="Circulr Entertainment" width="900" height="164"></a>
+  <nav class="nav" aria-label="Main">{links}{THEME}<button class="btn" type="button" data-book data-magnetic=".25" data-cursor="Book">Book now <span class="arw">→</span></button>
   <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></nav>
 </header>
 <div class="mmenu" aria-hidden="true">{big}
-  <div class="foot mono"><a href="tel:{PHONE}">Call</a><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:{EMAIL}">Email</a><a href="https://instagram.com/{IG}" target="_blank" rel="noopener">Instagram</a></div>
+  <div class="ctline" style="margin-top:28px"><a href="tel:{PHONE}">{PHONE_TXT}</a><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:{EMAIL}">{EMAIL}</a><a href="https://instagram.com/{IG}" target="_blank" rel="noopener">@{IG}</a></div>
 </div>
 '''
 
+ICONS = {"call": "<path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2\"/>", "wa": "<path d=\"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.4z\"/><path d=\"M9 9.5c.5 2.5 2.5 4.5 5 5l1.2-1.2 2 .8-.5 1.6c-3.6.4-8.4-4.4-8-8l1.6-.5.8 2z\"/>", "mail": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>", "ig": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><circle cx=\"17.3\" cy=\"6.7\" r=\".6\"/>"}
+def ic(k): return f'<i><svg viewBox="0 0 24 24">{ICONS[k]}</svg></i>'
+
 def footer():
-    return f'''<footer class="foot">
+    return f'''<footer class="foot" id="contact">
   <div class="fring" aria-hidden="true"></div>
   <p class="mono">Have something in mind?</p>
   <h2 class="disp big" data-split>Let's make<br>it happen.</h2>
   <div class="row">
     <button class="btn k" type="button" data-book data-magnetic=".3" data-cursor="Book">Start a booking <span class="arw">→</span></button>
-    <div class="contact">
-      <a href="tel:{PHONE}">{PHONE_TXT}</a>
-      <a href="mailto:{EMAIL}">{EMAIL}</a>
-      <a href="https://instagram.com/{IG}" target="_blank" rel="noopener">@{IG}</a>
+    <div class="contact" aria-label="Contact details">
+      <a class="ct" href="tel:{PHONE}">{ic('call')}<span><small>Call</small>{PHONE_TXT}</span></a>
+      <a class="ct" href="{WA}" target="_blank" rel="noopener">{ic('wa')}<span><small>WhatsApp</small>{PHONE_TXT}</span></a>
+      <a class="ct" href="mailto:{EMAIL}">{ic('mail')}<span><small>Email</small>{EMAIL}</span></a>
+      <a class="ct" href="https://instagram.com/{IG}" target="_blank" rel="noopener">{ic('ig')}<span><small>Instagram</small>@{IG}</span></a>
     </div>
   </div>
   <div class="bottom mono">
-    <span>© Circulr Entertainment · Guwahati → Pan-India</span>
+    <span>© Circulr Entertainment · Guwahati → Pan-India · Sponsorship partner: <a href="{OP_URL}" target="_blank" rel="noopener">OnePartnr</a></span>
     <span><a href="/artists/">Artists</a> · <a href="/sponsorships/">Sponsorships</a> · <a href="/events/">Events</a> · <a href="/ips/">IPs</a> · <a href="/the-hangout-club/" data-no-trans>The Hangout Club</a></span>
   </div>
 </footer>
@@ -106,8 +114,8 @@ def rows(items):
         f'<div class="row-i" data-reveal><span class="n mono">{i+1:02d}</span><h3>{t}</h3><p>{d}</p>{arrow()}</div>'
         for i, (t, d) in enumerate(items)) + '</div>'
 
-def steps(items):
-    return '<div class="steps4">' + ''.join(
+def steps(items, cls='steps4'):
+    return f'<div class="{cls}">' + ''.join(
         f'<div class="step" data-reveal style="transition-delay:{i*0.08:.2f}s"><div class="k">{i+1:02d}</div><h4>{t}</h4><p>{d}</p></div>'
         for i, (t, d) in enumerate(items)) + '</div>'
 
@@ -136,23 +144,23 @@ def cta(h2, btn, book, title=''):
 
 # ------------------------------------------------------------------ HOME
 QUADS = [
-    ('01 / Talent', 'Artists', 'Comedians, musicians, creators and more, <b>booked end to end</b>.', '/artists/', 'abhishek-upmanyu-thane.jpg'),
-    ('02 / Brands', 'Sponsorships', 'Brands and stages, <b>matched with intent</b>.', '/sponsorships/', 'raunaq-rajani-starbucks.jpg'),
-    ('03 / Live', 'Events', 'Shows, tours and nights out, <b>produced start to finish</b>.', '/events/', 'gaurav-kapoor-mumbai.jpg'),
-    ('04 / Originals', 'IPs', 'Our own formats and communities, <b>built to last</b>.', '/ips/', 'gurleen-pannu-pune.jpg'),
+    ('01 / Talent', 'Artists', 'Comedians, musicians, creators and more, <b>booked end to end</b>.', '/artists/', 'ring/artists.svg'),
+    ('02 / Brands', 'Sponsorships', 'Brands and stages, matched with intent, <b>with partner agency OnePartnr</b>.', '/sponsorships/', 'ring/sponsorships.svg'),
+    ('03 / Live', 'Events', 'Shows, tours and nights out, <b>produced start to finish</b>.', '/events/', 'ring/events.svg'),
+    ('04 / Communities', 'IPs', 'The Hangout Club and our <b>F1 community &amp; watch parties</b>.', '/ips/', 'ring/ips.svg'),
 ]
 quad = ''.join(f'<a class="q" href="{h}" data-cursor="Explore"><span class="n mono">{n}</span><h2 class="disp" data-split data-delay="{0.15*i:.2f}">{t}</h2><p class="sub">{s}</p><span class="go" aria-hidden="true">→</span></a>'
                for i, (n, t, s, h, _) in enumerate(QUADS))
 qis = ''.join(f'<div class="qi q{i+1}" style="background-image:url(/img/{img})"></div>' for i, (*_, img) in enumerate(QUADS))
 ring = f'''<div class="ringwrap" aria-hidden="true">
   <svg class="ringtxt" viewBox="0 0 580 580"><defs><path id="rp" d="M290,290 m-272,0 a272,272 0 1,1 544,0 a272,272 0 1,1 -544,0"/></defs>
-  <text fill="#8a8a8a" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="5.2"><textPath href="#rp">CIRCULR ENTERTAINMENT ✺ TALENT · SPONSORSHIPS · EVENTS · ORIGINAL IPS ✺ GUWAHATI → PAN-INDIA ✺ CIRCULR ENTERTAINMENT ✺ BOOK YOUR NIGHT ✺</textPath></text></svg>
-  <div class="ring">{qis}<i class="cross1"></i><i class="cross2"></i><div class="core"><img src="/img/circulr-logo-header.png" alt=""></div></div>
+  <text fill="#8a8a8a" font-family="JetBrains Mono, monospace" font-size="12.5" letter-spacing="4"><textPath href="#rp" textLength="1700" lengthAdjust="spacing">CIRCULR ENTERTAINMENT ✺ TALENT · SPONSORSHIPS · EVENTS · IPS ✺ GUWAHATI → PAN-INDIA ✺ BOOK YOUR ARTIST ✺</textPath></text></svg>
+  <div class="ring">{qis}<i class="cross1"></i><i class="cross2"></i><div class="core"><img src="/img/circulr-wordmark.png" alt=""></div></div>
 </div>'''
 names = ['Abhishek Upmanyu', 'Gaurav Kapoor', 'Varun Grover', 'Anirban Dasgupta', 'Gurleen Pannu', 'Raunaq Rajani', 'Shamik Chakrabarti', 'Suhani Shah']
 mq = ''.join(f'<span>{n}</span><span class="st">✺</span>' for n in names)
 home = f'''<section class="hero">
-  <h1 class="skip">Circulr Entertainment: artists, sponsorships, events and original IPs</h1>
+  <h1 class="skip">Circulr Entertainment: artists, sponsorships, events and IPs</h1>
   <div class="quad">{quad}</div>
   {ring}
   <p class="hint mono">Hover a service ✺ click to explore</p>
@@ -163,7 +171,7 @@ home = f'''<section class="hero">
     <p class="mono label" data-reveal>About Circulr</p>
     <h2 class="disp" data-split>Born in the Northeast. Booked across India.</h2>
     <p class="t" data-reveal>Circulr Entertainment is a talent management and live events company from Guwahati. We bring artists to audiences, brands to stages and ideas to life, and we take care of everything in between: the booking, the production and the night itself.</p>
-    <p class="t" data-reveal style="margin-top:18px">One team for the artist, the brand and the crowd.</p>
+    <p class="t" data-reveal style="margin-top:18px">One team for the artist, the brand and the crowd, with <a href="{OP_URL}" target="_blank" rel="noopener" style="color:var(--o);font-weight:600">OnePartnr</a> as our partner agency for sponsorships.</p>
   </div>
   <div class="founder" data-reveal>
     <div class="mono-ring"><svg viewBox="0 0 132 132" class="spin"><circle cx="66" cy="66" r="64" fill="none" stroke="#ec5100" stroke-width="1.5" stroke-dasharray="4 7"/></svg><b>VJ</b></div>
@@ -178,7 +186,7 @@ home = f'''<section class="hero">
       <li data-reveal><span class="mono">Brands</span>Artist × brand campaigns</li>
       <li data-reveal><span class="mono">Live</span>Concerts &amp; college fests</li>
       <li data-reveal><span class="mono">Film</span>Movie promotions</li>
-      <li data-reveal><span class="mono">IPs</span>The Hangout Club</li>
+      <li data-reveal><span class="mono">IPs</span>The Hangout Club &amp; F1 watch parties</li>
     </ul>
   </div>
 </section>
@@ -213,11 +221,36 @@ def catalogue(key, role):
   <div class="cat-list" aria-live="polite"></div>
 </section>
 '''
+
+# Featured comedians (photos from Circulr's own shows) and a log of recent work.
+_roster = {}
+_src = open(os.path.join(ROOT, 'site', 'artists.js')).read()
+for _n, _c in __import__('re').findall(r'\["([^"]+)", "([^"]+)"', _src): _roster.setdefault(_n, _c)
+FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'gaurav-kapoor-mumbai.jpg'),
+        ('Anirban Dasgupta', 'anirban-dasgupta-pune.jpg'), ('Varun Grover', 'varun-grover-mumbai.jpg'),
+        ('Gurleen Pannu', 'gurleen-pannu-pune.jpg'), ('Raunaq Rajani', 'raunaq-rajani-starbucks.jpg'),
+        ('Shamik Chakrabarti', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg')]
+def featured():
+    c = ''.join(f"""<button type="button" class="fc" data-book data-artist="{e(n)}" data-city="{e(_roster.get(n, ''))}" data-role="Stand-up comedian" data-cursor="Book">
+<div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{e(n)}</b><span class="mono">{e(_roster.get(n, ''))}</span></span>{arrow()}</div></button>""" for n, img in FEAT)
+    return f"""<section class="seclite"><div class="sec-h"><div><p class="mono label" data-reveal>Featured</p><h2 class="disp" data-split>On stage<br>with Circulr</h2></div><p data-reveal>A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.</p></div>
+<div class="cfeat" data-reveal>{c}</div></section>
+"""
+WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show', 'Mumbai'), ('Anirban Dasgupta', 'Live show', 'Pune'),
+        ('Varun Grover', 'Live show', 'Mumbai'), ('Gurleen Pannu', 'Live show', 'Pune'),
+        ('Raunaq Rajani', 'Brand collaboration · Starbucks', 'Content'), ('Gurleen Pannu', 'Brand collaboration · Swiggy Servd', 'Content'),
+        ('Shamik Chakrabarti', 'Brand collaboration · Pretoria Capitals (SA20)', 'Content')]
+def worklog():
+    r = ''.join(f'<div class="logr"><b>{e(a)}</b><span>{e(w)}</span><span class="mono">{e(c)}</span></div>' for a, w, c in WORK)
+    return f"""<section class="sec"><div class="sec-h"><div><p class="mono label" data-reveal>Our work</p><h2 class="disp" data-split>Recent<br>bookings</h2></div><p data-reveal>Shows we’ve produced and brand work we’ve delivered with comedians.</p></div>
+<div class="logc" data-reveal><div class="logr hd"><span>Artist</span><span>What</span><span>Where</span></div>{r}</div></section>
+"""
+
 page('/artists/stand-up-comedians/', 'Book Stand-Up Comedians | Circulr Entertainment',
      'Book India’s best stand-up comedians for corporate shows, college fests, brand collaborations and private events through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Stand-Up Comedians', '')], 'Stand-Up<br>Comedians',
                       'Search the roster, tap a name and tell us about your event. We handle the rest.') +
-     catalogue('comedians', 'Stand-up comedian') + cta('Don’t see<br>your pick?', 'Tell us who', ''), scripts=['/site/artists.js'])
+     featured() + catalogue('comedians', 'Stand-up comedian') + worklog() + cta('Don’t see<br>your pick?', 'Tell us who', ''), scripts=['/site/artists.js'])
 page('/artists/others/', 'Mentalists, Magicians & More | Circulr Entertainment',
      'Book mentalists, magicians and unique acts for your event through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Others', '')], 'Others',
@@ -240,28 +273,54 @@ soon('/artists/content-creators/', 'Content<br>Creators', 'Content Creators', 'B
      'The creator roster goes live soon. Share your brief and we’ll suggest creators that fit your brand and budget.', 'Content creator enquiry')
 
 # ------------------------------------------------------------------ SPONSORSHIPS
-split = '''<div class="split2">
-  <div data-reveal><p class="mono label">For brands</p><h3>Find the right stage</h3><p>We match your brand with artists, events and audiences that already fit what you stand for.</p>
-    <ul><li>Artist-led content and campaigns</li><li>Event and tour sponsorships</li><li>On-ground activations and sampling</li><li>College and community reach</li></ul></div>
-  <div data-reveal style="transition-delay:.1s"><p class="mono label">For organisers</p><h3>Bring the right brands</h3><p>Got an event, fest or tour? We package it, pitch it and bring in partners who add to the experience.</p>
-    <ul><li>Sponsorship decks and packaging</li><li>Brand outreach and pitching</li><li>Deliverables planning on the day</li><li>Recap content for partners</li></ul></div>
-</div>'''
-spons = phead([('Home', '/'), ('Sponsorships', '')], 'Sponsorships', 'Brands and stages, matched with intent. We make partnerships that audiences actually enjoy.', ' long') + \
-    sec('Two sides', 'Who we<br>work with', 'Whether you’re a brand or an organiser, we sit in the middle and make it work for both.', split) + \
-    sec('Formats', 'How brands<br>show up', '', rows([
-        ('Title sponsorship', 'Own the show. Naming, stage presence and a story built around your brand.'),
-        ('Activations', 'On-ground experiences that people line up for, not walk past.'),
-        ('Artist content', 'Reels, collabs and campaigns made with artists audiences already love.'),
-        ('Sampling', 'Put your product in the right hands, at the right moment.')])) + \
-    sec('Process', 'Brief to<br>recap', '', steps([
-        ('Brief', 'Tell us the goal, audience and budget.'), ('Match', 'We shortlist artists, events and formats.'),
-        ('Activate', 'We run it on the ground and online.'), ('Recap', 'You get the content and a clear wrap-up.')])) + \
+# Sponsorship services are delivered with our partner agency OnePartnr (onepartnr.com).
+partner = f"""<div class="partner" data-reveal>
+  <a class="pl" href="{OP_URL}" target="_blank" rel="noopener" aria-label="OnePartnr website" data-cursor="Visit"><img class="ic" src="/img/partners/onepartnr-icon.png" alt="" width="75" height="120"><span class="dv"></span><img class="wm" src="/img/partners/onepartnr-wordmark.png" alt="OnePartnr" width="600" height="74"></a>
+  <div><p class="mono lab">Our partner agency for sponsorships</p><p>Circulr works with <b>OnePartnr</b>, a commercial partnerships company that helps brands and properties build more valuable sponsorships across sports, entertainment and culture: strategy, sales, activation and measurement.</p></div>
+  <a class="btn ghost" href="{OP_URL}" target="_blank" rel="noopener" data-cursor="Visit">Visit OnePartnr <span class="arw">↗</span></a>
+</div>"""
+split = """<div class="split2">
+  <div data-reveal><p class="mono label">For brands</p><h3>Make every sponsorship count</h3><p>Find the right properties, reach the audiences that matter, build activations people remember and understand the value your partnerships create.</p>
+    <ul><li>Properties that fit your objectives, audience, category and geography</li><li>Evaluation before any money moves</li><li>Activation planning tied to your goals</li><li>Clear reporting on what was delivered</li></ul></div>
+  <div data-reveal style="transition-delay:.1s"><p class="mono label">For properties</p><h3>Turn your audience into partnerships</h3><p>Events, shows, festivals, leagues and communities: we build the sponsorship strategy, take it to the right brands and grow long-term relationships.</p>
+    <ul><li>Strategy, positioning and brand-category fit</li><li>Rights, assets and inventory, structured</li><li>Decks, proposals, outreach and negotiation</li><li>Delivery, renewals and growth</li></ul></div>
+</div>"""
+evals = '<div class="evals">' + ''.join(
+    f'<div class="eval" data-reveal style="transition-delay:{(i%3)*0.08:.2f}s"><span class="k">CHECK {i+1:02d}</span><h4>{t}</h4><p>{d}</p></div>'
+    for i, (t, d) in enumerate([
+        ('Audience fit', 'Does the audience match the consumer you need to reach?'),
+        ('Assets & rights', 'What is on offer, and exactly what you receive.'),
+        ('Category exclusivity', 'Whether your category can be protected.'),
+        ('Competitive presence', 'Which competitors are in or around the property.'),
+        ('Commercial pricing', 'Whether the fee is sensible for the rights offered.'),
+        ('Activation potential', 'How well the property supports real brand experiences.')])) + '</div>'
+inds = '<div class="inds">' + ''.join(
+    f'<div class="ind" data-reveal style="transition-delay:{i*0.08:.2f}s"><span class="mono label">0{i+1}</span><h3>{t}</h3><p>{d}</p><div class="tags">{"".join(f"<span>{x}</span>" for x in tags)}</div></div>'
+    for i, (t, d, tags) in enumerate([
+        ('Sports', 'Sponsorships for leagues, teams, tournaments and emerging sports.', ['Leagues & teams', 'Tournaments', 'Emerging sports']),
+        ('Entertainment', 'Partnerships across live shows, comedy, creators and platforms.', ['Concerts', 'Comedy', 'Creators & platforms']),
+        ('Festivals', 'Brand partnerships for festivals and cultural celebrations.', ['College festivals', 'Community-led events', 'Cultural celebrations'])])) + '</div>'
+spons = phead([('Home', '/'), ('Sponsorships', '')], 'Sponsorships', 'Building more valuable sponsorships across sports, entertainment and culture, together with our partner agency OnePartnr.') + \
+    f'<section class="seclite">{partner}</section>\n' + \
+    sec('Who we work with', 'Two sides.<br>One partner.', 'Every sponsorship has a brand and a property. We work with both, so the deal works for both.', split) + \
+    sec('What we do', 'Four service<br>pillars', 'Built around commercial outcomes, not just logo placement.', rows([
+        ('Strategy', 'Define what a sponsorship should achieve, and how to judge it, before money moves.'),
+        ('Sales', 'Package properties and take them to the right brands, through to negotiation.'),
+        ('Activation', 'Turn sponsorship rights into real engagement and keep delivery on track.'),
+        ('Measurement', 'Track agreed indicators and use the learnings to improve and renew.')])) + \
+    sec('The approach', 'Six stages.<br>One partner.', '', steps([
+        ('Identify', 'Find the right brands and properties.'), ('Value', 'Price the rights fairly.'),
+        ('Sell', 'Pitch, negotiate, agree.'), ('Activate', 'Bring it to life on ground and online.'),
+        ('Measure', 'Report what it delivered.'), ('Renew', 'Learn and grow the partnership.')], 'steps6')) + \
+    sec('Before money moves', 'How we evaluate<br>an opportunity', 'Six checks we run on every opportunity before recommending a deal.', evals) + \
+    sec('Industries', 'Sports, entertainment<br>&amp; festivals', '', inds) + \
     sec('Brand work', 'Recent<br>collabs', '', cards([
         ('b', 'raunaq-rajani-starbucks.jpg', 'Starbucks', 'Raunaq Rajani', 'Artist × brand content', 'Raunaq Rajani for Starbucks'),
         ('b', 'gurleen-pannu-swiggy-servd.jpg', 'Swiggy Servd', 'Gurleen Pannu', 'Artist × brand content', 'Gurleen Pannu for Swiggy Servd'),
-        ('b', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg', 'Pretoria Capitals · SA20', 'Shamik Chakrabarti', 'Sports × comedy content', 'Shamik Chakrabarti for Pretoria Capitals')])) + \
-    cta('Let’s build<br>a partnership.', 'Start a brief', 'sponsorship')
-page('/sponsorships/', 'Sponsorships | Circulr Entertainment', 'Brand sponsorships, activations and artist-led campaigns, plus sponsor outreach for event organisers.', 'Sponsorships', spons)
+        ('b', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg', 'Pretoria Capitals · SA20', 'Shamik Chakrabarti', 'Sports × comedy content', 'Shamik Chakrabarti for Pretoria Capitals')]) +
+        '<p class="note" data-reveal>Honest expectations: outcomes depend on many factors, so we never promise reach, sales or returns. We promise a clear plan and careful delivery.</p>') + \
+    cta('Let’s build<br>a partnership.', 'Start a conversation', 'sponsorship')
+page('/sponsorships/', 'Sponsorships | Circulr Entertainment × OnePartnr', 'Sponsorship strategy, sales, activation and measurement for brands and properties across sports, entertainment and festivals, with partner agency OnePartnr.', 'Sponsorships', spons)
 
 # ------------------------------------------------------------------ EVENTS
 work = [
@@ -295,19 +354,23 @@ events = phead([('Home', '/'), ('Events', '')], 'Events', 'Shows, tours and nigh
 page('/events/', 'Events | Circulr Entertainment', 'Comedy shows, concerts, corporate events, college fests and private celebrations, produced end to end by Circulr Entertainment.', 'Events', events)
 
 # ------------------------------------------------------------------ IPs
-feature = '''<div class="feature">
-  <div class="vis" data-reveal><i class="r spin"></i><img src="/img/thc-logo.png" alt="The Hangout Club" loading="lazy"></div>
-  <div class="txt" data-reveal style="transition-delay:.1s"><p class="mono label">Our community IP</p><h3>The Hangout Club</h3>
-    <p>A community space by Circulr Entertainment: regular nights out where strangers turn into regulars.</p>
-    <div class="tags"><span>Trivia nights</span><span>Karaoke</span><span>Game nights</span><span>Sports screenings</span><span>Pub quizzes</span></div>
-    <a class="btn" href="/the-hangout-club/" data-no-trans data-cursor="Visit">Visit The Hangout Club <span class="arw">→</span></a></div>
-</div>'''
-ips = phead([('Home', '/'), ('IPs', '')], 'Original<br>IPs', 'Our own formats and communities, built to last, and open to the right brand partners.') + \
-    sec('What we build', 'Formats<br>we own', '', rows([
-        ('Comedy specials', 'Shows and line-ups built around a theme, a city or a crowd.'),
-        ('Web formats', 'Repeatable digital series made with artists.'),
-        ('Brand properties', 'Co-created IPs that a brand can own for the long run.'),
-        ('Community nights', 'Recurring experiences that build a loyal crowd.')])) + \
-    sec('Featured', 'The Hangout<br>Club', '', feature) + \
+ipcards = f"""<div class="ips2">
+  <article class="ccard" data-reveal>
+    <div class="vis"><i class="r spin"></i><img src="/img/thc-logo.png" alt="The Hangout Club" loading="lazy"></div>
+    <div class="txt"><p class="mono label">Community</p><h3>The Hangout Club</h3>
+      <p>A community space by Circulr Entertainment: regular nights out where strangers turn into regulars.</p>
+      <div class="tags"><span>Trivia nights</span><span>Karaoke</span><span>Game nights</span><span>Sports screenings</span><span>Pub quizzes</span></div>
+      <div class="acts"><a class="btn" href="/the-hangout-club/" data-no-trans data-cursor="Visit">Visit the club <span class="arw">→</span></a><button class="btn ghost" type="button" data-book="ip" data-cursor="Book">Partner with us</button></div></div>
+  </article>
+  <article class="ccard" data-reveal style="transition-delay:.1s">
+    <div class="vis" style="background:url(/img/ring/ips.svg) center/cover"></div>
+    <div class="txt"><p class="mono label">Motorsport community</p><h3>F1 Community &amp; Watch Parties</h3>
+      <p>Race weekends, together. Guwahati’s first F1 screenings, hosted with our venue partner Knox: a big screen, a room full of fans and the full race-day atmosphere.</p>
+      <div class="tags"><span>Race-day screenings</span><span>Fan community</span><span>Venue partner: Knox</span></div>
+      <div class="acts"><button class="btn" type="button" data-book="ip" data-cursor="Join">Join the next one <span class="arw">→</span></button></div></div>
+  </article>
+</div>"""
+ips = phead([('Home', '/'), ('IPs', '')], 'IPs', 'Two communities we built and run ourselves, and the brands, venues and fans who make them happen.') + \
+    sec('Our IPs', 'Built by<br>Circulr', 'Come along, host one at your venue, or partner with us as a brand.', ipcards) + \
     cta('Partner on<br>an IP.', 'Talk to us', 'ip')
-page('/ips/', 'Original IPs | Circulr Entertainment', 'Original comedy formats, community nights and brand properties by Circulr Entertainment, including The Hangout Club.', 'IPs', ips)
+page('/ips/', 'IPs: The Hangout Club & F1 Watch Parties | Circulr Entertainment', 'The Hangout Club and Circulr’s F1 community and watch parties in Guwahati.', 'IPs', ips)

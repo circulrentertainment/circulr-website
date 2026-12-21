@@ -18,7 +18,9 @@ doc.classList.remove('js-off');
 function $(s, r){ return (r || document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-var LOGO = '/img/circulr-logo-header.png';
+var LOGO = '/img/circulr-wordmark.png';
+var mainEl = document.querySelector('main');
+function enterMain(delay){ if(!mainEl || reduce) return; setTimeout(function(){ mainEl.classList.add('enter'); }, delay || 0); }
 
 /* ===== Loader (first visit in a session) and page transitions ===== */
 var wipe = document.createElement('div'); wipe.className = 'wipe'; wipe.setAttribute('aria-hidden','true');
@@ -41,16 +43,23 @@ if(!seen && !reduce){
     circ.style.strokeDashoffset = len * (1 - e);
     pct.textContent = ('00' + Math.round(e * 100)).slice(-3);
     if(p < 1) requestAnimationFrame(tick);
-    else setTimeout(function(){ ld.classList.add('done'); setTimeout(function(){ ld.remove(); }, 1100); }, 180);
+    else setTimeout(function(){ ld.classList.add('done'); enterMain(450); setTimeout(function(){ ld.remove(); }, 1500); }, 220);
   })(t0);
-  startDelay = 1500;
+  startDelay = 1700;
 } else if(trans && !reduce){
+  // arrive covered, then close the circle back to the centre: the exit mirrors the entry
   wipe.classList.add('cover');
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){
-    wipe.classList.remove('cover'); wipe.classList.add('out');
-    setTimeout(function(){ wipe.classList.remove('out'); }, 900);
-  }); });
-  startDelay = 350;
+  var reveal = function(){
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      setTimeout(function(){
+        wipe.classList.add('out'); wipe.classList.remove('cover');
+        enterMain(120);
+        setTimeout(function(){ wipe.classList.remove('out'); }, 1050);
+      }, 160);
+    }); });
+  };
+  if(document.fonts && document.fonts.ready){ Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r, 600); })]).then(reveal); } else reveal();
+  startDelay = 700;
 }
 
 function internal(a){
@@ -69,7 +78,7 @@ document.addEventListener('click', function(e){
   wipe.style.setProperty('--x', e.clientX + 'px'); wipe.style.setProperty('--y', e.clientY + 'px');
   wipe.classList.remove('out'); void wipe.offsetWidth; wipe.classList.add('in');
   try { sessionStorage.setItem('c_trans','1'); } catch(err){}
-  setTimeout(function(){ location.href = a.href; }, 640);
+  setTimeout(function(){ location.href = a.href; }, 820);
 });
 window.addEventListener('pageshow', function(e){ if(e.persisted){ wipe.className = 'wipe'; } });
 
@@ -96,6 +105,21 @@ if(burger){
     $('.mmenu').setAttribute('aria-hidden', !open);
   });
 }
+
+/* ===== Theme switch (dark by default, remembered) ===== */
+$$('.theme').forEach(function(t){
+  function label(){ var l = doc.getAttribute('data-theme') === 'light'; t.setAttribute('aria-label', l ? 'Switch to dark mode' : 'Switch to light mode'); t.setAttribute('aria-pressed', l); }
+  label();
+  t.addEventListener('click', function(){
+    var next = doc.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    doc.classList.add('theming');
+    doc.setAttribute('data-theme', next);
+    try { localStorage.setItem('c_theme', next); } catch(e){}
+    $$('meta[name=theme-color]').forEach(function(m){ m.content = next === 'light' ? '#f3efe9' : '#070707'; });
+    label();
+    setTimeout(function(){ doc.classList.remove('theming'); }, 600);
+  });
+});
 
 /* ===== Custom cursor ===== */
 if(fine && !reduce){
@@ -254,14 +278,14 @@ $$('[data-filters]').forEach(function(f){
 var BUDGETS = ['Not decided yet','Under ₹1 lakh','₹1–5 lakh','₹5–15 lakh','₹15–50 lakh','₹50 lakh +'];
 var AUD = ['Under 100','100–300','300–700','700–1,500','1,500+'];
 var TYPES = {
-  brand:{label:'Brand collaboration', hint:'Reels, posts & campaign content', what:'What do you need?', opts:['Instagram Reel','Post','Story','Collab reel','Campaign shoot','Other'], org:'Brand / company', extra:[['product','Brand or product to promote','text',true]], dates:'Go-live date', city:false, aud:false},
+  brand:{label:'Brand collaboration', hint:'Reels, posts & campaign content', multi:true, what:'What do you need? (pick all that apply)', opts:['Instagram Reel','Post','Story','Collab reel','Campaign shoot','Other'], org:'Brand / company', extra:[['product','Brand or product to promote','text',true]], dates:'Go-live date', city:false, aud:false},
   corporate:{label:'Corporate show', hint:'Annual days, offsites, launches', what:'Type of event', opts:['Annual day','Offsite','Product launch','Awards night','Town hall','Other'], org:'Company', dates:'Event date', city:true, aud:true},
   college:{label:'College show', hint:'Fests & college events', what:'Type of event', opts:['Cultural fest','Comedy night','Freshers / farewell','Other'], org:'College / fest name', extra:[['entry','Entry','chips',false,['Ticketed','Free entry','Not decided']]], dates:'Event date', city:true, aud:true},
   private:{label:'Private show', hint:'Weddings, parties & celebrations', what:'Occasion', opts:['Wedding','Birthday','Anniversary','House party','Other'], org:'Organisation (optional)', extra:[['venue','Venue','chips',false,['Indoor','Outdoor','Not sure yet']]], dates:'Event date', city:true, aud:true, audLabel:'Number of guests'},
   other:{label:'Other', hint:'Tell us what you have in mind', what:'What is it for?', opts:['Event appearance','Shoot','Podcast / show','Other'], org:'Organisation', dates:'Date(s)', city:true, aud:false, detailsReq:true},
-  sponsorship:{label:'Sponsorship', what:'I am a', opts:['Brand looking to sponsor','Event organiser looking for sponsors'], extra:[['format','Interested in','chips',false,['Title sponsorship','On-ground activation','Artist-led content','Sampling / experiential','Not sure yet']]], org:'Brand / organisation', dates:'Event or campaign date', city:true, aud:true},
+  sponsorship:{label:'Sponsorship', what:'I am a', opts:['Brand','Property (event, festival, league, show)','Other'], extra:[['format','Looking for (pick all that apply)','chips',false,['Sponsorship strategy','Sponsorship sales','Activation & partnership management','Measurement & insights','Not sure yet'],true]], org:'Brand / organisation', dates:'Event or campaign date', city:true, aud:true},
   event:{label:'Event production', what:'Type of event', opts:['Concert / music night','Corporate event','College fest','Comedy show / tour','Private event','Community event','Other'], org:'Organisation', dates:'Event date', city:true, aud:true},
-  ip:{label:'IP partnership', what:'Interested in', opts:['Comedy special','Web / social format','Co-created property','Brand integration','Community experiences','Other'], org:'Brand / organisation', dates:'Target launch', city:false, aud:false, detailsReq:true}
+  ip:{label:'IP enquiry', multi:true, what:'Which IP? (pick all that apply)', opts:['The Hangout Club','F1 Community & Watch Parties'], extra:[['interest','I would like to','chips',true,['Attend','Partner as a brand','Host at my venue','Other'],true]], org:'Brand / organisation (optional)', dates:'Preferred date', city:true, aud:false}
 };
 var ARTIST_TYPES = ['brand','corporate','college','private','other'];
 
@@ -285,8 +309,8 @@ function step1(){
       return '<button type="button" class="opt" data-type="' + k + '"><span class="n mono">0' + (i+1) + '</span><span><b>' + t.label + '</b><small>' + t.hint + '</small></span><span class="arrowc">→</span></button>';
     }).join('') + '<p class="mono" style="color:var(--g);margin-top:18px">Step 1 of 2 · takes under a minute</p></div>';
 }
-function chipsHTML(name, opts){
-  return '<div class="chips" role="radiogroup">' + opts.map(function(o){ return '<button type="button" class="chip" role="radio" aria-checked="false" aria-pressed="false" data-name="' + name + '" data-val="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
+function chipsHTML(name, opts, multi){
+  return '<div class="chips"' + (multi ? ' data-multi role="group"' : ' role="radiogroup"') + '>' + opts.map(function(o){ return '<button type="button" class="chip"' + (multi ? '' : ' role="radio" aria-checked="false"') + ' aria-pressed="false" data-name="' + name + '" data-val="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
 }
 function fld(name, label, html, req, full){
   return '<div class="f' + (full ? ' full' : '') + '" data-f="' + name + '"><span class="lab mono">' + label + (req ? ' <span class="req">*</span>' : '') + '</span>' + html + '<span class="emsg"></span></div>';
@@ -300,9 +324,9 @@ function step2(type){
   if(!state.artist && !state.preset) h += fld('artist','Artist (if you have one in mind)', input('artist','text','e.g. Kenny Sebastian'), false, true);
   h += fld('name','Your name', input('name','text','Full name','name'), true);
   h += fld('org', t.org.replace(' (optional)','') + (/optional/.test(t.org) ? ' (optional)' : ' (optional)'), input('org','text','', 'organization'), false);
-  h += fld('what', t.what, chipsHTML('what', t.opts), true, true);
+  h += fld('what', t.what, chipsHTML('what', t.opts, t.multi), true, true);
   (t.extra || []).forEach(function(x){
-    h += x[2] === 'chips' ? fld(x[0], x[1], chipsHTML(x[0], x[4]), x[3], true) : fld(x[0], x[1], input(x[0],'text',''), x[3], true);
+    h += x[2] === 'chips' ? fld(x[0], x[1], chipsHTML(x[0], x[4], x[5]), x[3], true) : fld(x[0], x[1], input(x[0],'text',''), x[3], true);
   });
   h += fld('date', t.dates, '<input class="fi" name="date" type="date"><label class="tog"><input type="checkbox" name="flexible"><i></i>My dates are flexible</label>', true, !t.city);
   if(t.city) h += fld('city','City / venue', input('city','text','e.g. Bengaluru · Taj MG Road'), true);
@@ -323,7 +347,7 @@ function collect(form){
     if(!el.name) return;
     d[el.name] = el.type === 'checkbox' ? (el.checked ? 'Yes' : 'No') : el.value.trim();
   });
-  $$('.chip[aria-pressed="true"]', form).forEach(function(c){ d[c.dataset.name] = c.dataset.val; });
+  $$('.chip[aria-pressed="true"]', form).forEach(function(c){ var k = c.dataset.name; d[k] = d[k] ? d[k] + ', ' + c.dataset.val : c.dataset.val; });
   return d;
 }
 function validate(form, d){
@@ -331,7 +355,7 @@ function validate(form, d){
   function bad(name, msg){ var f = $('[data-f="' + name + '"]', form); if(f){ f.classList.add('err'); $('.emsg', f).textContent = msg; } if(ok){ ok = false; var el = f && $('input,select,textarea,.chip', f); if(el) el.focus(); } }
   $$('.f.err', form).forEach(function(f){ f.classList.remove('err'); });
   if(!d.name) bad('name','Please add your name.');
-  if(!d.what) bad('what','Please pick one.');
+  if(!d.what) bad('what', t.multi ? 'Please pick at least one.' : 'Please pick one.');
   (t.extra || []).forEach(function(x){ if(x[3] && !d[x[0]]) bad(x[0], 'Please fill this in.'); });
   if(!d.date && d.flexible !== 'Yes') bad('date','Pick a date, or switch on “My dates are flexible”.');
   if(t.city && !d.city) bad('city','Please add the city or venue.');
@@ -390,7 +414,11 @@ bk.addEventListener('click', function(e){
   var opt = e.target.closest('.opt'); if(opt){ step2(opt.dataset.type); return; }
   if(e.target.closest('[data-back]') || e.target.closest('[data-change]')){ step1(); return; }
   var ch = e.target.closest('.chip[data-name]');
-  if(ch){ $$('.chip[data-name="' + ch.dataset.name + '"]', bBody).forEach(function(c){ var on = c === ch; c.setAttribute('aria-pressed', on); c.setAttribute('aria-checked', on); }); var f = ch.closest('.f'); if(f) f.classList.remove('err'); }
+  if(ch){
+    if(ch.parentNode.hasAttribute('data-multi')) ch.setAttribute('aria-pressed', ch.getAttribute('aria-pressed') !== 'true');
+    else $$('.chip[data-name="' + ch.dataset.name + '"]', bBody).forEach(function(c){ var on = c === ch; c.setAttribute('aria-pressed', on); c.setAttribute('aria-checked', on); });
+    var f = ch.closest('.f'); if(f) f.classList.remove('err');
+  }
 });
 bk.addEventListener('submit', function(e){ e.preventDefault(); submit(e.target); });
 bk.addEventListener('input', function(e){ var f = e.target.closest('.f'); if(f) f.classList.remove('err'); });
