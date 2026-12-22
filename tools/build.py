@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270107'
+VER = '20270108'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -118,11 +118,11 @@ def phead(crumbs, h1, lede, cls=''):
 </section>
 '''
 
-def page(path, title, desc, active, body, scripts=(), extra=''):
+def page(path, title, desc, active, body, scripts=(), extra='', dest=None):
     out = head(title, desc, path, extra) + header(active) + '<main id="main">\n' + body + '</main>\n' + footer() + tail(scripts)
     i = out.index('<body>')
     out = out[:i] + __import__('re').sub(r'>([^<]*)', lambda m: '>' + __import__('re').sub(r'\bIPs\b', 'IP<span class="lc">s</span>', m.group(1)), out[i:])
-    fp = os.path.join(ROOT, path.strip('/'), 'index.html') if path != '/' else os.path.join(ROOT, 'index.html')
+    fp = os.path.join(ROOT, dest) if dest else (os.path.join(ROOT, path.strip('/'), 'index.html') if path != '/' else os.path.join(ROOT, 'index.html'))
     os.makedirs(os.path.dirname(fp), exist_ok=True)
     open(fp, 'w').write(out)
     print('wrote', os.path.relpath(fp, ROOT))
@@ -420,3 +420,63 @@ ips = phead([('Home', '/'), ('IPs', '')], 'IPs', 'Communities we built and run o
     sec('IPs we’ve worked with', 'IPs we’ve<br>worked with', 'Comedy formats we’ve helped bring to audiences.', workedips) + \
     cta('Partner on<br>an IP.', 'Talk to us', 'ip')
 page('/ips/', 'IPs: The Hangout Club & F1 Watch Parties | Circulr Entertainment', 'The Hangout Club and Circulr’s F1 community and watch parties in Guwahati.', 'IPs', ips)
+
+# ------------------------------------------------------------------ THE HANGOUT CLUB
+# Served from public_html/the-hangout-club/ (copied there by tools/deploy-hangout.sh).
+THC_COMMUNITY = 'https://chat.whatsapp.com/FZE2sFg0kLG0MPNhZTaiVO'
+# Upcoming events: (name, kind, date, time, venue, blurb, register_link or '')
+THC_UPCOMING = []
+# Past events: (name, kind, date, venue, blurb, [photo files in /img/thc/], placeholder count)
+THC_PAST = [
+    ('F.R.I.E.N.D.S. Trivia Night', 'Trivia night', 'Sunday, 27 September 2026', 'AB’s Social, Dighalipukhuri, Guwahati',
+     'The one where it all began. The first Hangout Club night: teams, solo players and duos battling it out over everything Ross, Rachel, Monica, Chandler, Joey and Phoebe.', [], 6),
+]
+
+def thc_up():
+    if not THC_UPCOMING:
+        return f"""<div class="thc-empty" data-reveal>
+    <div class="ringmark" aria-hidden="true"><i class="r spin"></i><span class="mono">Soon</span></div>
+    <div><p class="mono label">Next hangout</p><h3>Dates coming soon</h3>
+      <p>Karaoke, game nights, sports screenings and pub quizzes are lining up next. The community hears about every event first, before it goes anywhere else.</p>
+      <div class="acts"><a class="btn" href="{THC_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the WhatsApp community <span class="arw">→</span></a><button class="btn ghost" type="button" data-book="ip" data-title="The Hangout Club" data-cursor="Book">Host one at your venue</button></div></div>
+  </div>"""
+    out = ''
+    for i, (n, k, d, t, v, b, link) in enumerate(THC_UPCOMING):
+        go = f'<a class="btn" href="{link}" data-cursor="Register">Register <span class="arw">→</span></a>' if link else f'<a class="btn" href="{THC_COMMUNITY}" target="_blank" rel="noopener">Get updates <span class="arw">→</span></a>'
+        out += f"""<article class="ccard thc-ev" data-reveal style="transition-delay:{i*0.1:.1f}s"><div class="txt"><p class="mono label">{e(k)}</p><h3>{e(n)}</h3>
+      <dl class="thc-meta"><div><dt class="mono">Date</dt><dd>{e(d)}</dd></div><div><dt class="mono">Time</dt><dd>{e(t)}</dd></div><div><dt class="mono">Venue</dt><dd>{e(v)}</dd></div></dl>
+      <p>{e(b)}</p><div class="acts">{go}</div></div></article>"""
+    return f'<div class="ips2">{out}</div>'
+
+def thc_past():
+    out = ''
+    for n, k, d, v, b, photos, ph in THC_PAST:
+        tiles = ''.join(f'<figure class="thc-ph has" data-reveal><img src="/img/thc/{f}" alt="{e(n)}" loading="lazy"></figure>' for f in photos)
+        tiles += ''.join(f'<figure class="thc-ph" data-reveal style="transition-delay:{(j%3)*0.06:.2f}s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure>' for j in range(max(0, ph - len(photos))))
+        out += f"""<article class="thc-past">
+    <div class="thc-past-h" data-reveal><div><p class="mono label">{e(k)} · Past event</p><h3>{e(n)}</h3></div>
+      <dl class="thc-meta"><div><dt class="mono">Date</dt><dd>{e(d)}</dd></div><div><dt class="mono">Venue</dt><dd>{e(v)}</dd></div></dl></div>
+    <p class="thc-past-b" data-reveal>{e(b)}</p>
+    <div class="thc-grid">{tiles}</div>
+  </article>"""
+    return out
+
+thc_intro = f"""<article class="ccard thc-intro" data-reveal>
+    <div class="vis"><i class="r spin"></i><img src="/img/thc-logo.png" alt="The Hangout Club" loading="lazy"></div>
+    <div class="txt"><p class="mono label">A community space by Circulr</p><h3>Strangers in,<br>regulars out.</h3>
+      <p>The Hangout Club is Circulr Entertainment’s community in Guwahati: easy-going nights out built around a game, a quiz or a mic, where you can come alone and leave with a crew.</p>
+      <div class="tags"><span>Trivia nights</span><span>Karaoke</span><span>Game nights</span><span>Sports screenings</span><span>Pub quizzes</span></div>
+      <div class="acts"><a class="btn" href="{THC_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the community <span class="arw">→</span></a><a class="btn ghost" href="#upcoming">Upcoming events</a></div></div>
+  </article>"""
+thc = phead([('Home', '/'), ('IPs', '/ips/'), ('The Hangout Club', '')], 'The Hangout<br>Club', 'Trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati. Come solo, bring a friend, or bring the whole team.') + \
+    '<section class="sec thc-top">' + thc_intro + '</section>\n' + \
+    sec('Formats', 'What happens<br>at the club', 'Every night is built around one simple idea that gets a room talking.', rows([
+        ('Trivia nights', 'Themed quizzes on shows, films, music and more. Play as a team, or come solo and we’ll find you one.'),
+        ('Karaoke', 'An open mic, a crowd that sings along, and zero judgement.'),
+        ('Game nights', 'Board games, party games and friendly rivalries.'),
+        ('Sports screenings', 'Big matches on a big screen, with a room full of fans.'),
+        ('Pub quizzes', 'Quick-fire rounds and bragging rights.')])) + \
+    '<div id="upcoming"></div>' + sec('Upcoming', 'Upcoming<br>events', 'What’s next at the club.', thc_up()) + \
+    sec('Archive', 'Past<br>events', 'Nights we’ve already hosted.', thc_past()) + \
+    cta('Host a hangout<br>with us.', 'Talk to us', 'ip', 'The Hangout Club')
+page('/the-hangout-club/', 'The Hangout Club | Circulr Entertainment', 'The Hangout Club by Circulr Entertainment: trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati.', 'IPs', thc, dest='hangout-club/index.php')
