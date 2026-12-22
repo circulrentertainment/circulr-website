@@ -653,3 +653,7 @@ a.ig:hover,a.ig:focus-visible{background-size:100% 1.5px}
 .thc-ph.has:hover img{transform:scale(1.05)}
 @media (max-width:900px){.thc-intro{grid-template-columns:1fr}.thc-intro .vis{min-height:0;aspect-ratio:16/10}.thc-grid{grid-template-columns:1fr 1fr}.thc-grid .thc-ph:last-child:nth-child(even){grid-column:span 2;aspect-ratio:8/3}}
 @media (max-width:620px){.thc-empty{grid-template-columns:1fr}.thc-grid{grid-template-columns:1fr 1fr;gap:10px}.thc-ph{border-radius:16px}.thc-ph span{font-size:10px;letter-spacing:.08em}}
+.thc-grid.photos{grid-template-columns:repeat(5,1fr)}
+.thc-grid.photos .thc-ph{aspect-ratio:3/4}
+.thc-grid.photos .thc-ph:first-child{grid-column:1/-1;grid-row:auto;aspect-ratio:21/9}
+@media (max-width:900px){.thc-grid.photos{grid-template-columns:1fr 1fr}.thc-grid.photos .thc-ph:first-child{aspect-ratio:16/10}.thc-grid.photos .thc-ph:last-child:nth-child(even){grid-column:auto;aspect-ratio:3/4}.thc-grid.photos .thc-ph:last-child:nth-child(even){grid-column:1/-1;aspect-ratio:4/3}}

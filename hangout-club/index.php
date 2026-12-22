@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site/site.css?v=20270108">
+<link rel="stylesheet" href="/site/site.css?v=20270109">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -66,7 +66,7 @@
     <div class="thc-past-h" data-reveal><div><p class="mono label">Trivia night · Past event</p><h3>F.R.I.E.N.D.S. Trivia Night</h3></div>
       <dl class="thc-meta"><div><dt class="mono">Date</dt><dd>Sunday, 27 September 2026</dd></div><div><dt class="mono">Venue</dt><dd>AB’s Social, Dighalipukhuri, Guwahati</dd></div></dl></div>
     <p class="thc-past-b" data-reveal>The one where it all began. The first Hangout Club night: teams, solo players and duos battling it out over everything Ross, Rachel, Monica, Chandler, Joey and Phoebe.</p>
-    <div class="thc-grid"><figure class="thc-ph" data-reveal style="transition-delay:0.00s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure><figure class="thc-ph" data-reveal style="transition-delay:0.06s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure><figure class="thc-ph" data-reveal style="transition-delay:0.12s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure><figure class="thc-ph" data-reveal style="transition-delay:0.00s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure><figure class="thc-ph" data-reveal style="transition-delay:0.06s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure><figure class="thc-ph" data-reveal style="transition-delay:0.12s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure></div>
+    <div class="thc-grid photos"><figure class="thc-ph has" data-reveal style="transition-delay:0.00s"><img src="/img/thc/friends-trivia-room.jpg" alt="Teams watching a question on screen at the F.R.I.E.N.D.S. Trivia Night" loading="lazy" style="object-position:50% 62%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.06s"><img src="/img/thc/friends-trivia-princess-consuela.jpg" alt="Team Princess Consuela" loading="lazy" style="object-position:50% 60%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.12s"><img src="/img/thc/friends-trivia-unagis.jpg" alt="Team unaGis" loading="lazy" style="object-position:50% 62%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.18s"><img src="/img/thc/friends-trivia-smelly-cats.jpg" alt="Team Smelly Cats" loading="lazy" style="object-position:50% 60%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.24s"><img src="/img/thc/friends-trivia-ugly-naked-guys.jpg" alt="Team Ugly Naked Guys" loading="lazy" style="object-position:50% 55%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.00s"><img src="/img/thc/friends-trivia-smelly-cats-prize.jpg" alt="Team Smelly Cats with their prize" loading="lazy" style="object-position:50% 52%"></figure></div>
   </article>
 </section>
 <section class="cta-band"><h2 class="disp" data-split>Host a hangout<br>with us.</h2>
@@ -91,6 +91,6 @@
   </div>
 </footer>
 <div class="mbar"><a href="tel:+919282041414">Call</a><a href="https://wa.me/919282041414" target="_blank" rel="noopener">WhatsApp</a><button class="bkb" type="button" data-book>Book now</button></div>
-<script src="/site/site.js?v=20270108" defer></script>
+<script src="/site/site.js?v=20270109" defer></script>
 </body>
 </html>

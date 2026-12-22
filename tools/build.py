@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270108'
+VER = '20270109'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -429,7 +429,13 @@ THC_UPCOMING = []
 # Past events: (name, kind, date, venue, blurb, [photo files in /img/thc/], placeholder count)
 THC_PAST = [
     ('F.R.I.E.N.D.S. Trivia Night', 'Trivia night', 'Sunday, 27 September 2026', 'AB’s Social, Dighalipukhuri, Guwahati',
-     'The one where it all began. The first Hangout Club night: teams, solo players and duos battling it out over everything Ross, Rachel, Monica, Chandler, Joey and Phoebe.', [], 6),
+     'The one where it all began. The first Hangout Club night: teams, solo players and duos battling it out over everything Ross, Rachel, Monica, Chandler, Joey and Phoebe.',
+     [('friends-trivia-room.jpg', '50% 62%', 'Teams watching a question on screen at the F.R.I.E.N.D.S. Trivia Night'),
+      ('friends-trivia-princess-consuela.jpg', '50% 60%', 'Team Princess Consuela'),
+      ('friends-trivia-unagis.jpg', '50% 62%', 'Team unaGis'),
+      ('friends-trivia-smelly-cats.jpg', '50% 60%', 'Team Smelly Cats'),
+      ('friends-trivia-ugly-naked-guys.jpg', '50% 55%', 'Team Ugly Naked Guys'),
+      ('friends-trivia-smelly-cats-prize.jpg', '50% 52%', 'Team Smelly Cats with their prize')], 0),
 ]
 
 def thc_up():
@@ -451,13 +457,13 @@ def thc_up():
 def thc_past():
     out = ''
     for n, k, d, v, b, photos, ph in THC_PAST:
-        tiles = ''.join(f'<figure class="thc-ph has" data-reveal><img src="/img/thc/{f}" alt="{e(n)}" loading="lazy"></figure>' for f in photos)
+        tiles = ''.join(f'<figure class="thc-ph has" data-reveal style="transition-delay:{(j%5)*0.06:.2f}s"><img src="/img/thc/{f}" alt="{e(alt)}" loading="lazy" style="object-position:{pos}"></figure>' for j, (f, pos, alt) in enumerate(photos))
         tiles += ''.join(f'<figure class="thc-ph" data-reveal style="transition-delay:{(j%3)*0.06:.2f}s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure>' for j in range(max(0, ph - len(photos))))
         out += f"""<article class="thc-past">
     <div class="thc-past-h" data-reveal><div><p class="mono label">{e(k)} · Past event</p><h3>{e(n)}</h3></div>
       <dl class="thc-meta"><div><dt class="mono">Date</dt><dd>{e(d)}</dd></div><div><dt class="mono">Venue</dt><dd>{e(v)}</dd></div></dl></div>
     <p class="thc-past-b" data-reveal>{e(b)}</p>
-    <div class="thc-grid">{tiles}</div>
+    <div class="thc-grid{' photos' if photos else ''}">{tiles}</div>
   </article>"""
     return out
 
