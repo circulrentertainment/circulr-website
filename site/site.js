@@ -144,7 +144,7 @@ if(fine && !reduce){
   addEventListener('mousedown', function(){ body.classList.add('cur-down'); });
   addEventListener('mouseup', function(){ body.classList.remove('cur-down'); });
   document.addEventListener('mouseover', function(e){
-    var t = e.target.closest('[data-cursor],a,button,input,select,textarea,label');
+    var t = e.target.closest('.av:not(.ini),[data-cursor],a,button,input,select,textarea,label');
     body.classList.remove('cur-link','cur-label');
     if(!t) return;
     if(t.dataset && t.dataset.cursor){ lab.textContent = t.dataset.cursor; body.classList.add('cur-label'); }
@@ -226,6 +226,13 @@ if(rt.length && !reduce){
 /* ===== Catalogue ===== */
 var cat = $('[data-catalogue]');
 if(cat && window.CIRCULR_ARTISTS){
+  var AV = {}; (window.CIRCULR_AV || []).forEach(function(k){ AV[k] = 1; });
+  function avatar(n){
+    var k = n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if(AV[k]) return '<i class="av" title="' + esc(n) + '"><img src="/img/avatars/' + k + '.jpg" alt="" loading="lazy" width="80" height="80"></i>';
+    var p = n.split(/\s+/), ini = (p[0].charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase();
+    return '<i class="av ini" aria-hidden="true">' + esc(ini) + '</i>';
+  }
   var IG = window.CIRCULR_IG || {}, list = window.CIRCULR_ARTISTS[cat.dataset.catalogue] || [], role = cat.dataset.role || 'Artist';
   var grid = $('.cat-list', cat), q = $('.search input', cat), chipsEl = $('.cat-chips', cat), azEl = $('.az', cat);
   var city = 'All';
@@ -244,7 +251,7 @@ if(cat && window.CIRCULR_ARTISTS){
       return '<section class="grp" id="l-' + L + '"><div class="L disp">' + L + '</div><div class="cells">' + groups[L].map(function(a){
         var d = animate ? ' style="animation-delay:' + Math.min(n++ * 0.012, .6) + 's"' : '';
         var h = IG[a[0]], url = h && (/^https?:/.test(h) ? h : 'https://www.instagram.com/' + h + '/'), nm = h ? '<a class="ig" href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(a[0]) + (/youtu/.test(url) ? ' on YouTube' : ' on Instagram') + '">' + esc(a[0]) + '</a>' : esc(a[0]);
-        return '<div role="button" tabindex="0" class="cell' + (animate ? ' enter' : '') + '"' + d + ' data-cursor="Book" data-artist="' + esc(a[0]) + '" data-city="' + esc(a[1]) + '"><b>' + nm + '</b><span class="mono">' + esc(a[2] || a[1]) + (a[2] ? ' · ' + esc(a[1]) : '') + '</span><em>Book →</em></div>';
+        return '<div role="button" tabindex="0" class="cell' + (animate ? ' enter' : '') + '"' + d + ' data-cursor="Book" data-artist="' + esc(a[0]) + '" data-city="' + esc(a[1]) + '"><b class="nmr">' + avatar(a[0]) + nm + '</b><span class="mono">' + esc(a[2] || a[1]) + (a[2] ? ' · ' + esc(a[1]) : '') + '</span><em>Book →</em></div>';
       }).join('') + '</div></section>';
     }).join('') : '<p class="empty">No match. Try another name or city, or <button type="button" class="chip" data-book>tell us who you\'re looking for</button></p>';
     azEl.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(function(L){ return groups[L] ? '<a href="#l-' + L + '">' + L + '</a>' : '<span>' + L + '</span>'; }).join('');
@@ -263,6 +270,8 @@ if(cat && window.CIRCULR_ARTISTS){
     c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
   });
   grid.addEventListener('click', function(e){
+    var v = e.target.closest('.av');
+    if(v){ var on = !v.classList.contains('big'); $$('.av.big', grid).forEach(function(x){ x.classList.remove('big'); }); v.classList.toggle('big', on); return; }
     var c = e.target.closest('.cell'); if(!c || e.target.closest('a.ig')) return;
     openBooking({artist: c.dataset.artist, city: c.dataset.city, role: role});
   });
@@ -438,6 +447,7 @@ addEventListener('keydown', function(e){
   }
 });
 document.addEventListener('click', function(e){
+  if(!e.target.closest('.av')) $$('.av.big').forEach(function(x){ x.classList.remove('big'); });
   var b = e.target.closest('[data-book]'); if(!b || e.target.closest('a.ig')) return;
   e.preventDefault();
   if(body.classList.contains('menu-open') && burger) burger.click();

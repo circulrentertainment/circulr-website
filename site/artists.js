@@ -280,3 +280,6 @@ window.CIRCULR_IG = {
   "Vivek Samtani": "viveksamtani",
   "Yashasvi Bhardwaj": "yashasvi_bhardwaj21"
 };
+
+/* Profile pictures available in /img/avatars/<slug>.jpg (slug = lowercase name, hyphenated). Others show initials. */
+window.CIRCULR_AV = ["aanchal-agrawal", "aashish-solanki", "abhijeet-deshpande", "abhishek-upmanyu", "abishek-kumar", "advit-mohunta", "aiyyo-shraddha", "akhil-nair", "amrita-sethi", "anirban-dasgupta", "ankita-shrivastav", "anmol-garg", "anubhav-singh-bassi", "arvind-sunder", "balraj-singh", "bhavya-shah", "daniel-fernandes", "danish-sait", "govind-menon", "harsh-gujral", "haseeb-khan", "hoezaay", "jeeya-sethi", "karan-singh-magic", "kartik-sadvij", "karunesh-talwar", "kushal-bhanushali", "nitin-jai-singh", "onkar-yadav", "pranav-sharma", "pritish-narula", "priya-mishra", "rahul-dua", "ramkumar-natarajan", "ramya-ramapriya", "ravi-gupta", "ravi-rao", "rivu-ganguly", "rohit-singh", "rohit-swain", "saikiran", "sapan-verma", "shamik-chakrabarti", "sharon-verma", "shreeja-chaturvedi", "siddhartha-shetty", "somesh-sharma", "suhani-shah", "tonakshi-kalra", "vivek-samtani", "badel-sharma", "himanshu-bharadhwaj", "jagan-krishnan", "madhavendra-singh", "madhur-virli", "manhar-seth", "nishant-suri", "pawan-singh", "prajwal-raj", "rakesh-addlakha", "siddharth-dudeja", "sumaira-shaikh", "vinay-sharma", "vishal-sivakumar"];

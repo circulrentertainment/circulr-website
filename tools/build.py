@@ -9,11 +9,17 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20261229'
+VER = '20261230'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
 _ig.update(__import__('re').findall(r'^  "([^"]+)": "([^"]+)"', open(os.path.join(ROOT, 'site', 'artists.js')).read().split('CIRCULR_IG', 1)[-1], __import__('re').M))
+_av = set(__import__('re').findall(r'"([a-z0-9-]+)"', open(os.path.join(ROOT, 'site', 'artists.js')).read().split('CIRCULR_AV', 1)[-1]))
+def avatar(n):
+    k = __import__('re').sub(r'[^a-z0-9]+', '-', n.lower()).strip('-')
+    if k in _av: return f'<i class="av" title="{e(n)}"><img src="/img/avatars/{k}.jpg" alt="" loading="lazy" width="80" height="80"></i>'
+    p = n.split()
+    return f'<i class="av ini" aria-hidden="true">{e((p[0][0] + (p[-1][0] if len(p) > 1 else "")).upper())}</i>'
 def ig(n, cls='ig'):
     h = _ig.get(n)
     if not h: return e(n)
@@ -260,7 +266,7 @@ WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show
         ('Raunaq Rajani', 'Brand collaboration · Starbucks', 'Content'), ('Gurleen Pannu', 'Brand collaboration · Swiggy Servd', 'Content'),
         ('Shamik Chakrabarti', 'Brand collaboration · Pretoria Capitals (SA20)', 'Content')]
 def worklog():
-    r = ''.join(f'<div class="logr"><b>{ig(a)}</b><span>{e(w)}</span><span class="mono">{e(c)}</span></div>' for a, w, c in WORK)
+    r = ''.join(f'<div class="logr"><b class="nmr">{avatar(a)}{ig(a)}</b><span>{e(w)}</span><span class="mono">{e(c)}</span></div>' for a, w, c in WORK)
     return f"""<section class="sec"><div class="sec-h"><div><p class="mono label" data-reveal>Our work</p><h2 class="disp" data-split>Recent<br>bookings</h2></div><p data-reveal>Shows we’ve produced and brand work we’ve delivered with comedians.</p></div>
 <div class="logc" data-reveal><div class="logr hd"><span>Artist</span><span>What</span><span>Where</span></div>{r}</div></section>
 """
