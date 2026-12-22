@@ -126,10 +126,10 @@ $$('.theme').forEach(function(t){
 
 /* ===== Custom cursor ===== */
 if(fine && !reduce){
-  var cur = document.createElement('div'); cur.className = 'cur'; cur.innerHTML = '<span></span>';
+  var cur = document.createElement('div'); cur.className = 'cur';
   var dot = document.createElement('div'); dot.className = 'cur-dot';
   body.appendChild(cur); body.appendChild(dot);
-  var lab = $('span', cur), mx = -100, my = -100, cx = -100, cy = -100;
+  var mx = -100, my = -100, cx = -100, cy = -100;
   addEventListener('mousemove', function(e){
     mx = e.clientX; my = e.clientY;
     dot.style.transform = 'translate(' + mx + 'px,' + my + 'px)';
@@ -145,10 +145,7 @@ if(fine && !reduce){
   addEventListener('mouseup', function(){ body.classList.remove('cur-down'); });
   document.addEventListener('mouseover', function(e){
     var t = e.target.closest('.av:not(.ini),[data-cursor],a,button,input,select,textarea,label');
-    body.classList.remove('cur-link','cur-label');
-    if(!t) return;
-    if(t.dataset && t.dataset.cursor){ lab.textContent = t.dataset.cursor; body.classList.add('cur-label'); }
-    else body.classList.add('cur-link');
+    body.classList.toggle('cur-link', !!t);
   });
 }
 

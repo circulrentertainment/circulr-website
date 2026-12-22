@@ -59,17 +59,13 @@ body.menu-open .mmenu a.big span{transform:none}
 /* ---------- progress ---------- */
 .progress{position:fixed;left:0;top:0;height:2px;width:100%;background:var(--o);transform-origin:left;transform:scaleX(0);z-index:70}
 
-/* ---------- cursor ---------- */
+/* ---------- cursor: thin hollow ring with a centre dot ---------- */
 .cur,.cur-dot{position:fixed;left:0;top:0;pointer-events:none;z-index:9998;border-radius:50%;opacity:0;transition:opacity .3s}
-.cur-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:var(--o)}
-.cur{width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid var(--fg);display:grid;place-items:center;transition:width .45s var(--ease),height .45s var(--ease),margin .45s var(--ease),background .35s,border-color .35s,opacity .3s}
-.cur span{color:var(--bg)!important;font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#000;opacity:0;transition:opacity .2s;white-space:nowrap}
+.cur-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:var(--o);transition:opacity .3s,background .3s}
+.cur{width:28px;height:28px;margin:-14px 0 0 -14px;border:1.5px solid var(--fg);background:transparent;transition:width .45s var(--ease),height .45s var(--ease),margin .45s var(--ease),border-color .35s,opacity .3s}
 body.has-cursor .cur,body.has-cursor .cur-dot{opacity:1}
-body.has-cursor.cur-link .cur{width:38px;height:38px;margin:-19px 0 0 -19px;border-color:var(--o)}
-body.has-cursor.cur-label .cur{width:58px;height:58px;margin:-29px 0 0 -29px;background:var(--fg);border-color:var(--fg)}
-body.has-cursor.cur-label .cur span{color:var(--bg)!important;opacity:1}
-body.has-cursor.cur-label .cur-dot{opacity:0}
-body.has-cursor.cur-down .cur{transform:scale(.82)}
+body.has-cursor.cur-link .cur{width:44px;height:44px;margin:-22px 0 0 -22px}
+body.has-cursor.cur-link .cur-dot{background:var(--fg)}
 @media (hover:hover) and (pointer:fine){body.has-cursor,body.has-cursor a,body.has-cursor button,body.has-cursor [data-cursor]{cursor:none}}
 
 /* ---------- loader + transitions ---------- */
