@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270116'
+VER = '20270117'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -404,7 +404,7 @@ ipcards = f"""<div class="ips2">
       <div class="acts"><a class="btn" href="/the-hangout-club/" data-no-trans data-cursor="Visit">Visit the club <span class="arw">→</span></a><a class="btn ghost" href="{THC_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the community</a></div></div>
   </article>
   <article class="ccard" data-reveal style="transition-delay:.1s">
-    <div class="vis f1c-vis"><i class="r spin"></i><img class="d" src="/img/f1c/f1c-stacked-dark.png" alt="The Formula 1 Community" loading="lazy"><img class="l" src="/img/f1c/f1c-stacked-light.png" alt="" loading="lazy"></div>
+    <div class="vis f1c-vis"><i class="r spin"></i><img class="d" src="/img/f1c/f1c-logo-new.png" alt="The Formula 1 Community" loading="lazy"><img class="l" src="/img/f1c/f1c-logo-new-boxed.png" alt="" loading="lazy"></div>
     <div class="txt"><p class="mono label">Motorsport community</p><h3>The Formula 1 Community</h3>
       <p>Race weekends, together. Guwahati’s first F1 screenings, hosted with our venue partner Knox: 7 sold-out watch parties in the 2026 season, and more coming in 2027.</p>
       <div class="tags"><span>Race-day screenings</span><span>Venue partner: Knox</span><span>Media partner: Gplus</span></div>
@@ -556,7 +556,7 @@ f1_partners = '<div class="f1p">' + ''.join(f'''<figure class="f1p-i" data-revea
     <figcaption><span class="mono">{e(r)}</span><b>{e(n)}</b></figcaption></figure>''' for i, (r, n, f, bg) in enumerate(F1_PARTNERS)) + '</div>'
 
 f1_intro = f"""<article class="ccard thc-intro" data-reveal>
-    <div class="vis f1c-vis"><i class="r spin"></i><img class="d" src="/img/f1c/f1c-stacked-dark.png" alt="The Formula 1 Community logo" loading="lazy"><img class="l" src="/img/f1c/f1c-stacked-light.png" alt="" loading="lazy"></div>
+    <div class="vis f1c-vis"><i class="r spin"></i><img class="d" src="/img/f1c/f1c-logo-new.png" alt="The Formula 1 Community logo" loading="lazy"><img class="l" src="/img/f1c/f1c-logo-new-boxed.png" alt="" loading="lazy"></div>
     <div class="txt"><p class="mono label">A motorsport community by Circulr</p><h3>Race weekends,<br>together.</h3>
       <p>The Formula 1 Community is Circulr Entertainment’s home for racing fans in Guwahati: Grand Prix screenings on a big screen with our venue partner Knox, and a room full of people who care about the race as much as you do.</p>
       <p style="margin-top:12px">We hosted <b>7 sold-out watch parties</b> in the 2026 season, and we’re planning even more for 2027.</p>
@@ -565,7 +565,7 @@ f1_intro = f"""<article class="ccard thc-intro" data-reveal>
   </article>"""
 f1 = '''<section class="phead thc-head">
   <div class="crumb mono"><span><a href="/">Home</a> / <a href="/ips/">IPs</a> / <b>The Formula 1 Community</b></span><span>Circulr Entertainment</span></div>
-  <div class="title"><h1 class="thc-logo-h1 f1c-logo-h1" data-reveal><img class="d" src="/img/f1c/f1c-logo-dark.png" alt="The Formula 1 Community" width="1556" height="432"><img class="l" src="/img/f1c/f1c-logo-light.png" alt="" width="1556" height="432"></h1><p class="lede" data-reveal>Grand Prix screenings in Guwahati. Come for the race, stay for the people who love it as much as you do.</p></div>
+  <div class="title"><h1 class="thc-logo-h1 f1c-logo-h1" data-reveal><img class="d" src="/img/f1c/f1c-logo-new.png" alt="The Formula 1 Community" width="968" height="360"><img class="l" src="/img/f1c/f1c-logo-new-boxed.png" alt="" width="1036" height="429"></h1><p class="lede" data-reveal>Grand Prix screenings in Guwahati. Come for the race, stay for the people who love it as much as you do.</p></div>
 </section>
 ''' + \
     '<section class="sec thc-top">' + f1_intro + '</section>\n' + \
