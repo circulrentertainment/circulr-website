@@ -549,7 +549,7 @@ F1_PARTNERS = [  # (role, name, logo file in /img/f1c/partners/, tile background
     ('Ticketing partner', 'SortMyScene', 'sortmyscene.png', '#fff'),
     ('Previous sponsor', 'Red Bull', 'red-bull.svg', '#fff'),
     ('Previous sponsor', 'Monster Energy', 'monster-energy.png', '#fff'),
-    ('Previous sponsor', 'Heineken', 'heineken.png', '#008349'),
+    ('Previous sponsor', 'Heineken', 'heineken.png', '#fff'),
 ]
 f1_partners = '<div class="f1p">' + ''.join(f'''<figure class="f1p-i" data-reveal style="transition-delay:{(i%3)*0.08:.2f}s">
     <div class="lg" style="background:{bg}"><img src="/img/f1c/partners/{f}" alt="{e(n)}" loading="lazy"></div>
