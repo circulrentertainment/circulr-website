@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270113'
+VER = '20270114'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -499,7 +499,18 @@ F1_UPCOMING = []
 F1_PAST = [
     ('Race-day screenings', 'Screenings', '', 'Knox, Guwahati',
      'Grand Prix weekends on the big screen with our venue partner Knox: a room full of racing fans, every overtake, every pit stop and every finish, watched together.',
-     [], 12),
+     [('screening-04.jpg', '50% 55%', 'Fans at a race-day screening at Knox', 1),
+      ('screening-01.jpg', '50% 45%', 'Two fans showing off their team jerseys', 0),
+      ('screening-02.jpg', '50% 55%', 'Friends at a screening, one in a team shirt', 0),
+      ('screening-03.jpg', '50% 50%', 'Thumbs up from a table of fans', 0),
+      ('screening-06.jpg', '50% 45%', 'Two fans laughing during the race', 0),
+      ('screening-07.jpg', '50% 55%', 'Friends at the bar during a screening', 0),
+      ('screening-05.jpg', '50% 55%', 'A big table of fans at Knox', 1),
+      ('screening-09.jpg', '50% 45%', 'The room watching the race', 0),
+      ('screening-10.jpg', '50% 55%', 'Three fans at a table', 0),
+      ('screening-08.jpg', '50% 50%', 'A group of friends at Knox', 1),
+      ('screening-11.jpg', '50% 55%', 'Fans at a screening', 0),
+      ('screening-12.jpg', '50% 40%', 'Two fans at a screening', 0)], 0),
 ]
 
 def f1_up():
@@ -521,14 +532,14 @@ def f1_up():
 def f1_past():
     out = ''
     for n, k, d, v, b, photos, ph in F1_PAST:
-        tiles = ''.join(f'<figure class="thc-ph has" data-reveal style="transition-delay:{(j%5)*0.06:.2f}s"><img src="/img/f1c/{f}" alt="{e(alt)}" loading="lazy" style="object-position:{pos}"></figure>' for j, (f, pos, alt) in enumerate(photos))
+        tiles = ''.join(f'<figure class="thc-ph has{" w" if wide else ""}" data-reveal style="transition-delay:{(j%5)*0.06:.2f}s"><img src="/img/f1c/{f}" alt="{e(alt)}" loading="lazy" style="object-position:{pos}"></figure>' for j, (f, pos, alt, wide) in enumerate(photos))
         tiles += ''.join(f'<figure class="thc-ph" data-reveal style="transition-delay:{(j%3)*0.06:.2f}s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure>' for j in range(max(0, ph - len(photos))))
         meta = (f'<div><dt class="mono">Date</dt><dd>{e(d)}</dd></div>' if d else '') + f'<div><dt class="mono">Venue</dt><dd>{e(v)}</dd></div>'
         out += f"""<article class="thc-past">
     <div class="thc-past-h" data-reveal><div><p class="mono label">{e(k)} · Previous</p><h3>{e(n)}</h3></div>
       <dl class="thc-meta">{meta}</dl></div>
     <p class="thc-past-b" data-reveal>{e(b)}</p>
-    <div class="thc-grid">{tiles}</div>
+    <div class="thc-grid{' f1g' if photos else ''}">{tiles}</div>
   </article>"""
     return out
 

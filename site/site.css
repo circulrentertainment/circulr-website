@@ -676,3 +676,7 @@ a.ig:hover,a.ig:focus-visible{background-size:100% 1.5px}
 [data-theme="light"] .f1c-vis img.d,[data-theme="light"] .f1c-logo-h1 img.d{display:none}
 [data-theme="light"] .f1c-vis img.l,[data-theme="light"] .f1c-logo-h1 img.l{display:block}
 .f1c-logo-h1{max-width:760px}
+.thc-grid.f1g{grid-template-columns:repeat(5,1fr);grid-auto-flow:dense}
+.thc-grid.f1g .thc-ph{aspect-ratio:3/4;grid-column:auto;grid-row:auto}
+.thc-grid.f1g .thc-ph.w{grid-column:span 2;aspect-ratio:auto}
+@media (max-width:900px){.thc-grid.f1g{grid-template-columns:1fr 1fr}.thc-grid.f1g .thc-ph.w{aspect-ratio:3/2}.thc-grid.f1g .thc-ph:last-child{grid-column:1/-1;aspect-ratio:4/3}}
