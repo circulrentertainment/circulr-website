@@ -254,7 +254,8 @@ for _n, _c in __import__('re').findall(r'\["([^"]+)", "([^"]+)"', _src): _roster
 FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'gaurav-kapoor-mumbai.jpg'),
         ('Anirban Dasgupta', 'anirban-dasgupta-pune.jpg'), ('Varun Grover', 'varun-grover-mumbai.jpg'),
         ('Gurleen Pannu', 'gurleen-pannu-pune.jpg'), ('Raunaq Rajani', 'raunaq-rajani-starbucks.jpg'),
-        ('Shamik Chakrabarti', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg')]
+        ('Shamik Chakrabarti', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg'), ('Inder Sahani', 'inder-sahani-noida.jpg'),
+        ('Joel Dsouza', 'joel-dsouza-pune.jpg')]
 def featured():
     c = ''.join(f"""<div role="button" tabindex="0" class="fc" data-book data-artist="{e(n)}" data-city="{e(_roster.get(n, ''))}" data-role="Stand-up comedian" data-cursor="Book">
 <div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{ig(n)}</b><span class="mono">{e(_roster.get(n, ''))}</span></span>{arrow()}</div></div>""" for n, img in FEAT)
@@ -263,6 +264,7 @@ def featured():
 """
 WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show', 'Mumbai'), ('Anirban Dasgupta', 'Live show', 'Pune'),
         ('Varun Grover', 'Live show', 'Mumbai'), ('Gurleen Pannu', 'Live show', 'Pune'),
+        ('Inder Sahani', 'Live show', 'Noida'), ('Joel Dsouza', 'Live show', 'Pune'),
         ('Raunaq Rajani', 'Brand collaboration · Starbucks', 'Content'), ('Gurleen Pannu', 'Brand collaboration · Swiggy Servd', 'Content'),
         ('Shamik Chakrabarti', 'Brand collaboration · Pretoria Capitals (SA20)', 'Content')]
 def worklog():
