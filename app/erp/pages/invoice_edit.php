@@ -149,7 +149,7 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
         <td><select name="l[product_id][]" data-prod aria-label="Artist or product"><option value="">—</option>
           <?php foreach ($prods as $p): ?><option value="<?= (int)$p['id'] ?>" data-name="<?= h($p['name']) ?>" data-sac="<?= h($p['sac']) ?>" data-gst="<?= h(rtrim(rtrim((string)$p['gst_rate'], '0'), '.')) ?>"<?= (int)$p['id'] === (int)($l['product_id'] ?? 0) ? ' selected' : '' ?>><?= h($p['name']) ?></option><?php endforeach; ?>
         </select></td>
-        <td><input name="l[description][]" value="<?= h($l['description']) ?>" maxlength="500" aria-label="Description" placeholder="e.g. Trisha Pathak - Corporate Show - Mumbai"></td>
+        <td><input name="l[description][]" value="<?= h($l['description']) ?>" maxlength="500" aria-label="Description" placeholder="e.g. Artist name - Corporate Show - City"></td>
         <td><input name="l[sac][]" value="<?= h($l['sac']) ?>" maxlength="10" inputmode="numeric" aria-label="HSN or SAC code"></td>
         <td><input name="l[qty][]" value="<?= h(rtrim(rtrim((string)$l['qty'], '0'), '.') ?: '1') ?>" inputmode="decimal" aria-label="Quantity" data-qty></td>
         <td><input name="l[rate][]" value="<?= (float)$l['rate'] ? h(rtrim(rtrim((string)$l['rate'], '0'), '.')) : '' ?>" inputmode="decimal" aria-label="Rate" class="rate" data-rate></td>
