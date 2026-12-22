@@ -16,7 +16,7 @@ require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/party.php';
 require_once __DIR__ . '/lib/invoice_doc.php';
 
-const ERP_ASSET_VER = '6';
+const ERP_ASSET_VER = '7';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -56,7 +56,7 @@ function erp_headers(): void
     header('Referrer-Policy: same-origin');
     header('X-Robots-Tag: noindex, nofollow, noarchive');
     header('Cache-Control: no-store, private');
-    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
     header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 }
 

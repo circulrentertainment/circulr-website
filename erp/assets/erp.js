@@ -95,18 +95,110 @@
     lines.push(city + (pin ? ' - ' + pin : ''));
     return { lines: lines.filter(Boolean), city: city };
   }
+  // A GSTIN read from a photo can have O for 0, I for 1 and so on. Try the likely fixes and keep one whose check digit works.
+  var TO_DIGIT = { O: '0', D: '0', Q: '0', U: '0', I: '1', L: '1', '|': '1', T: '1', Z: '2', S: '5', B: '8', G: '6' };
+  var TO_LETTER = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '6': 'G', '4': 'A' };
+  function fixGstin(w) {
+    var out = '';
+    for (var i = 0; i < 15; i++) {
+      var c = w[i];
+      if ([0, 1, 7, 8, 9, 10].indexOf(i) >= 0) c = TO_DIGIT[c] || c;
+      else if ([2, 3, 4, 5, 6, 11].indexOf(i) >= 0) c = TO_LETTER[c] || c;
+      else if (i === 13 && (c === '2' || c === '7')) c = 'Z';
+      out += c;
+    }
+    return gstinOk(out) ? out : '';
+  }
+  function findGstin(text) {
+    var up = text.toUpperCase();
+    var reg = up.match(/REGISTRATION\s*NUMBER\s*[:.]?\s*([0-9A-Z]{15})/);
+    if (reg && gstinOk(reg[1])) return reg[1];
+    var exact = up.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]\b/g) || [];
+    for (var i = 0; i < exact.length; i++) if (gstinOk(exact[i])) return exact[i];
+    var compact = up.replace(/[^0-9A-Z|]/g, '');
+    var at = compact.indexOf('REGISTRATIONNUMBER');
+    var order = at >= 0 ? [compact.slice(at + 18, at + 60), compact] : [compact];
+    for (var k = 0; k < order.length; k++) {
+      for (var j = 0; j + 15 <= order[k].length; j++) { var g = fixGstin(order[k].substr(j, 15)); if (g) return g; }
+    }
+    return '';
+  }
+
+  // ---------- reading photos and scans (Tesseract OCR, served from this site) ----------
+  var tessLoading = null;
+  function loadTesseract() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (!tessLoading) tessLoading = new Promise(function (ok, bad) {
+      var sc = document.createElement('script');
+      sc.src = '/erp/assets/ocr/tesseract.min.js';
+      sc.onload = function () { ok(window.Tesseract); };
+      sc.onerror = function () { tessLoading = null; bad(new Error('OCR did not load')); };
+      document.head.appendChild(sc);
+    });
+    return tessLoading;
+  }
+  function ocr(canvas, progress) {
+    return loadTesseract().then(function (T) {
+      return T.createWorker('eng', 1, {
+        workerPath: '/erp/assets/ocr/worker.min.js', corePath: '/erp/assets/ocr', langPath: '/erp/assets/ocr',
+        workerBlobURL: false, gzip: false,
+        logger: function (m) { if (m.status === 'recognizing text' && progress) progress(Math.round(m.progress * 100)); }
+      });
+    }).then(function (w) {
+      return w.recognize(canvas).then(function (res) { w.terminate(); return res.data.text || ''; }, function (e) { w.terminate(); throw e; });
+    });
+  }
+  function imageToCanvas(file, maxSide) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); bad(new Error('not an image')); };
+      img.src = url;
+    });
+  }
+  function pdfPageCanvas(file) {
+    return import('/erp/assets/pdfjs/pdf.min.js').then(function (pdfjs) {
+      pdfjs.GlobalWorkerOptions.workerSrc = '/erp/assets/pdfjs/pdf.worker.min.js';
+      return file.arrayBuffer().then(function (buf) {
+        return pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, enableXfa: false }).promise;
+      }).then(function (doc) { return doc.getPage(1); }).then(function (pg) {
+        var v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 2400 / Math.max(v1.width, v1.height) });
+        var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        return pg.render({ canvasContext: g, viewport: vp }).promise.then(function () { return c; });
+      });
+    });
+  }
+  /** Swaps a large photo for a smaller JPEG copy, so it fits the server's upload limit. */
+  function shrinkUpload(input, canvas, file) {
+    return new Promise(function (ok) {
+      if (file.size < 1500000 || !window.DataTransfer || !canvas.toBlob) return ok();
+      var k = Math.min(1, 2000 / Math.max(canvas.width, canvas.height)), c = canvas;
+      if (k < 1) { c = document.createElement('canvas'); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); }
+      c.toBlob(function (blob) {
+        try {
+          if (blob) { var dt = new DataTransfer(); dt.items.add(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })); input.files = dt.files; }
+        } catch (e) { /* keep the original file */ }
+        ok();
+      }, 'image/jpeg', 0.85);
+    });
+  }
   function parseCertificate(text) {
     var flat = text.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
     function grab(re) { var m = flat.match(re); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; }
-    var r = { gstin: '' };
-    var reg = flat.match(/Registration Number\s*:?\s*([0-9A-Z]{15})/i);
-    if (reg && gstinOk(reg[1].toUpperCase())) r.gstin = reg[1].toUpperCase();
-    if (!r.gstin) {
-      var all = flat.toUpperCase().match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]\b/g) || [];
-      r.gstin = all.filter(gstinOk)[0] || '';
-    }
-    r.legal = smartCase(grab(/Legal Name\s*(?:of Business)?\s*:?\s*(.+?)\s*(?:\d+\s*\.\s*)?Trade Name/i));
+    var r = { gstin: findGstin(flat) };
+    flat = flat.replace(/(^|\s)[|\[\]]+(?=\s|$)/g, ' ').replace(/\s+/g, ' '); // table lines a photo reads as | or [ ]
+    r.legal = smartCase(grab(/Legal Name\s*(?:of Business)?\s*:?\s*(.+?)\s*(?:\d+\s*\.\s*)?(?:Trade Name|Constitution of Business|Address of Principal)/i));
     r.trade = smartCase(grab(/Trade Name,?\s*(?:if any)?\s*:?\s*(.*?)\s*(?:\d+\s*\.\s*)?(?:Additional trade|Constitution of Business)/i));
+    // Photos can leave specks like "[4 |" at the end of a line.
+    var tidy = function (n) { return (n || '').replace(/(\s+[^A-Za-z\s]{1,3})+$/, '').replace(/^[^A-Za-z0-9(]+/, '').trim(); };
+    r.legal = tidy(r.legal); r.trade = tidy(r.trade);
     var addr = grab(/Address of Principal Place of\s*Business\s*:?\s*(.+?)\s*(?:\d+\s*\.\s*)?(?:Date of Liability|Date of Validity|Period of Validity|Type of Registration)/i);
     var a = addr ? addressLines(addr) : { lines: [], city: '' };
     r.address = a.lines.join('\n');
@@ -135,14 +227,33 @@
       if (!v) return;
       $$('[data-f="' + f + '"]', scope).forEach(function (el) { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); });
     }
+    var busy = false;
     input.addEventListener('change', function () {
       var file = input.files && input.files[0];
-      if (!file) return;
-      if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { say('Choose the certificate as a PDF.', 'bad'); input.value = ''; return; }
-      say('Reading ' + file.name + '…');
-      readPdfText(file).then(function (text) {
+      if (!file || busy) return;
+      var isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+      var isImg = /\.(jpe?g|png)$/i.test(file.name) || /^image\/(jpeg|png)$/.test(file.type);
+      if (!isPdf && !isImg) { say('Choose the certificate as a PDF, JPG or PNG.', 'bad'); input.value = ''; return; }
+      busy = true;
+      var progress = function (pc) { say('Reading the ' + (isImg ? 'photo' : 'scan') + '… ' + pc + '%'); };
+      var job;
+      if (isImg) {
+        say('Reading the photo… this can take up to a minute the first time.');
+        job = imageToCanvas(file, 2400).then(function (c) {
+          return ocr(c, progress).then(function (t) { return shrinkUpload(input, c, file).then(function () { return t; }); });
+        });
+      } else {
+        say('Reading ' + file.name + '…');
+        job = readPdfText(file).then(function (t) {
+          if (findGstin(t)) return t;
+          say('This PDF looks like a scan. Reading it… this can take up to a minute the first time.');
+          return pdfPageCanvas(file).then(function (c) { return ocr(c, progress); });
+        });
+      }
+      job.then(function (text) {
+        busy = false;
         var r = parseCertificate(text);
-        if (!r.gstin) { say('Couldn’t find a GSTIN in this PDF (it may be a scanned copy). Type the details in; the certificate is still saved with the client.', 'bad'); openNew(); return; }
+        if (!r.gstin) { say('Couldn’t find a GSTIN in this file. Try a clearer, straight-on photo, or type the details in; the certificate is still saved with the client.', 'bad'); openNew(); return; }
         var sel = scope.querySelector('[data-party]');
         if (sel) {
           var match = $$('option[data-gstin]', sel).filter(function (o) { return o.getAttribute('data-gstin') === r.gstin; })[0];
@@ -152,9 +263,11 @@
         set('name', r.legal || r.trade); set('trade', r.trade || r.legal);
         set('gstin', r.gstin); set('pan', r.gstin.slice(2, 12)); set('state', r.gstin.slice(0, 2));
         set('address', r.address); set('city', r.city);
-        say('Read: ' + (r.legal || r.trade || 'name not found') + ' · GSTIN ' + r.gstin + ' · PAN ' + r.gstin.slice(2, 12) + (r.trade && r.legal && r.trade !== r.legal ? ' · Trade name: ' + r.trade : '') + '. Check the details before saving.', 'good');
+        say('Read: ' + (r.legal || r.trade || 'name not found') + ' · GSTIN ' + r.gstin + ' · PAN ' + r.gstin.slice(2, 12) + (r.trade && r.legal && r.trade !== r.legal ? ' · Trade name: ' + r.trade : '') + '. ' + (isImg ? 'Read from a photo, so check every detail before saving.' : 'Check the details before saving.'), 'good');
       }).catch(function (e) {
-        say('Couldn’t read this PDF. Type the details in instead.', 'bad');
+        busy = false;
+        say('Couldn’t read this file. Type the details in instead; the certificate is still saved with the client.', 'bad');
+        openNew();
         if (window.console) console.warn(e);
       });
     });

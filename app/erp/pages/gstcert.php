@@ -5,8 +5,9 @@ $file = $p && $p['cert_file'] !== '' ? CIRCULR_PRIVATE . '/gst-certs/' . basenam
 if ($file === '' || !is_file($file)) { http_response_code(404); exit('Not found'); }
 header_remove('Content-Security-Policy');
 header('Content-Security-Policy: sandbox');
-header('Content-Type: application/pdf');
+$ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+header('Content-Type: ' . (['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png'][$ext] ?? 'application/octet-stream'));
 header('Content-Length: ' . filesize($file));
-header('Content-Disposition: inline; filename="GST certificate - ' . preg_replace('/[^A-Za-z0-9 .-]/', '', $p['name']) . '.pdf"');
+header('Content-Disposition: inline; filename="GST certificate - ' . preg_replace('/[^A-Za-z0-9 .-]/', '', $p['name']) . '.' . $ext . '"');
 readfile($file);
 exit;

@@ -43,14 +43,25 @@ function party_save(array $v, int $id = 0): int
     return (int)db()->lastInsertId();
 }
 
-/** Checks an uploaded GST certificate (PDF, up to 5 MB). Returns '' if there is none or it is fine. */
+/** What an uploaded GST certificate is: 'pdf', 'jpg' or 'png', or '' if it is none of these. */
+function cert_type(string $tmp): string
+{
+    if ((string)file_get_contents($tmp, false, null, 0, 5) === '%PDF-') return 'pdf';
+    $info = @getimagesize($tmp);
+    if ($info && $info['mime'] === 'image/jpeg') return 'jpg';
+    if ($info && $info['mime'] === 'image/png') return 'png';
+    return '';
+}
+
+/** Checks an uploaded GST certificate (PDF, JPG or PNG, up to 8 MB). Returns '' if there is none or it is fine. */
 function party_cert_error(string $field): string
 {
     $f = $_FILES[$field] ?? null;
     if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return '';
+    if (in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) return 'The GST certificate is too large for the server. Use a file under 8 MB.';
     if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'The GST certificate didn’t upload. Try again.';
-    if ($f['size'] > 5 * 1048576) return 'The GST certificate must be under 5 MB.';
-    if ((string)file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') return 'The GST certificate must be a PDF.';
+    if ($f['size'] > 8 * 1048576) return 'The GST certificate must be under 8 MB.';
+    if (cert_type($f['tmp_name']) === '') return 'The GST certificate must be a PDF, JPG or PNG.';
     return '';
 }
 
@@ -58,9 +69,10 @@ function party_cert_error(string $field): string
 function party_cert_store(int $id, string $field): void
 {
     if (party_cert_error($field) !== '' || empty($_FILES[$field]['tmp_name']) || !is_uploaded_file($_FILES[$field]['tmp_name'])) return;
+    $ext = cert_type($_FILES[$field]['tmp_name']);
     $dir = CIRCULR_PRIVATE . '/gst-certs';
     if (!is_dir($dir)) mkdir($dir, 0700, true);
-    $name = 'party-' . $id . '.pdf';
+    $name = 'party-' . $id . '.' . $ext;
     if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . '/' . $name)) {
         @chmod($dir . '/' . $name, 0600);
         q('UPDATE erp_parties SET cert_file = ? WHERE id = ?', [$name, $id]);
@@ -85,7 +97,7 @@ function party_fields(array $v, string $prefix = ''): string
 function cert_reader(string $field): string
 {
     return '<div class="span2 certbox" data-cert>'
-        . '<label class="certpick"><span class="btn sm">Upload GST certificate (PDF)</span>'
-        . '<input type="file" name="' . h($field) . '" accept="application/pdf,.pdf" class="sr" data-cert-file></label>'
-        . '<span class="hint" data-cert-msg>The ERP reads the GSTIN, PAN, name and address from it. Check them before saving.</span></div>';
+        . '<label class="certpick"><span class="btn sm">Upload GST certificate (PDF, JPG or PNG)</span>'
+        . '<input type="file" name="' . h($field) . '" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" class="sr" data-cert-file></label>'
+        . '<span class="hint" data-cert-msg>The ERP reads the GSTIN, PAN, name and address from it. A photo or scan takes a little longer. Check the details before saving.</span></div>';
 }
