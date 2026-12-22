@@ -14,12 +14,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         q("UPDATE erp_invoices SET status = 'cancelled', updated_at = NOW() WHERE id = ?", [$id]);
         erp_log('invoice_cancelled', invoice_label($inv));
         flash(($isSale ? 'Invoice ' : 'Bill ') . invoice_label($inv) . ' cancelled. Its number stays used, as GST rules expect.');
-    } elseif ($act === 'discard' && $inv['status'] === 'draft') {
-        q('DELETE FROM erp_invoice_lines WHERE invoice_id = ?', [$id]);
-        q('DELETE FROM erp_invoices WHERE id = ? AND status = ?', [$id, 'draft']);
-        erp_log('draft_discarded', 'Draft #' . $id);
-        flash('Draft discarded.');
+    } elseif ($act === 'delete') {
+        delete_invoice($id);
+        erp_log($isSale ? 'invoice_deleted' : 'bill_deleted', invoice_label($inv) . ' ' . $inv['total']);
+        flash(($inv['status'] === 'draft' ? 'Draft ' : ($isSale ? 'Invoice ' : 'Bill ')) . invoice_label($inv) . ' deleted.');
         redirect($isSale ? 'invoices' : 'bills');
+    } elseif ($act === 'renumber' && $isSale) {
+        $n = post('number', 40);
+        if ($inv['status'] === 'draft') {
+            $e = $n === '' ? '' : number_error($n, $id);
+            if ($e) flash($e, 'err');
+            else { q('UPDATE erp_invoices SET want_number = ? WHERE id = ?', [$n, $id]); flash($n === '' ? 'This draft will get the next number in order.' : 'This draft will be issued as ' . $n . '.'); }
+        } elseif ($n !== $inv['number']) {
+            $e = number_error($n, $id);
+            if ($e) flash($e, 'err');
+            else {
+                $fy = fy_of($inv['inv_date']);
+                q('UPDATE erp_invoices SET number = ?, fy = ?, seq = ?, updated_at = NOW() WHERE id = ?', [$n, $fy, free_seq(seq_from_number($n, $fy), $fy, $id), $id]);
+                erp_log('invoice_renumbered', $inv['number'] . ' -> ' . $n);
+                flash('Invoice number changed from ' . $inv['number'] . ' to ' . $n . '.');
+            }
+        }
     } elseif ($act === 'pay' && in_array($inv['status'], ['issued', 'paid'], true)) {
         $amt = round(to_num($_POST['amount'] ?? 0), 2);
         $on = post('paid_on', 10);
@@ -44,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('invoice', ['id' => $id]);
 }
 
-$p = $inv['party'];
+$p = $isSale ? array_merge($inv['party'], bill_to($inv)) : $inv['party'];
 $actions = '';
 if ($isSale && $inv['status'] === 'draft') $actions .= btn(url('invoice_edit', ['id' => $id]), 'Edit draft');
 if (!$isSale && $inv['status'] !== 'cancelled') $actions .= btn(url('invoice_edit', ['id' => $id]), 'Edit bill');
@@ -113,17 +128,29 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
   <p class="why"><?= h(amount_in_words((float)$inv['total'])) ?></p>
   <?php if ($isSale && $inv['status'] === 'draft'): ?>
     <form method="post" data-confirm="Issue this invoice? It gets the next invoice number and can’t be edited afterwards."><?= csrf_field() ?><input type="hidden" name="act" value="issue"><button class="btn pri wide" type="submit">Issue invoice</button></form>
-    <form method="post" data-confirm="Discard this draft?"><?= csrf_field() ?><input type="hidden" name="act" value="discard"><button class="linkbtn small" type="submit">Discard draft</button></form>
   <?php elseif ($inv['status'] !== 'cancelled' && $inv['status'] !== 'draft'): ?>
-    <form method="post" data-confirm="Cancel <?= h(invoice_label($inv)) ?>? It stays on record as cancelled."><?= csrf_field() ?><input type="hidden" name="act" value="cancel"><button class="linkbtn small" type="submit">Cancel this <?= $isSale ? 'invoice' : 'bill' ?></button></form>
+    <form method="post" data-confirm="Cancel <?= h(invoice_label($inv)) ?>? It stays on record as cancelled."><?= csrf_field() ?><input type="hidden" name="act" value="cancel"><button class="linkbtn small" type="submit">Cancel this <?= $isSale ? 'invoice' : 'bill' ?> (keeps it on record)</button></form>
   <?php endif; ?>
+  <?php if ($isSale): ?>
+  <form method="post" class="stack renum">
+    <?= csrf_field() ?><input type="hidden" name="act" value="renumber">
+    <label><?= $inv['status'] === 'draft' ? 'Invoice number when issued' : 'Invoice number' ?>
+      <input name="number" value="<?= h($inv['status'] === 'draft' ? (string)$inv['want_number'] : $inv['number']) ?>" maxlength="40" class="mono"<?= $inv['status'] === 'draft' ? ' placeholder="Automatic: ' . h(next_invoice_number_preview()) . '"' : ' required' ?>></label>
+    <button class="btn sm" type="submit">Save number</button>
+  </form>
+  <?php endif; ?>
+  <form method="post" data-confirm="<?= h($inv['status'] === 'draft'
+      ? 'Delete this draft for good?'
+      : 'Delete ' . invoice_label($inv) . ' for good? Its lines and payments go too, and this can’t be undone. If it was already sent to the client, cancelling is usually better for GST records.') ?>">
+    <?= csrf_field() ?><input type="hidden" name="act" value="delete"><button class="linkbtn small del" type="submit">Delete this <?= $inv['status'] === 'draft' ? 'draft' : ($isSale ? 'invoice' : 'bill') ?></button></form>
 </aside>
 </div>
 <?php if ($isSale): ?>
 <section class="stack" aria-label="Invoice as your client will see it">
-  <div class="card-h" style="padding:0"><h2>As your client will see it</h2><?= btn(url('invoice_print', ['id' => $id]), 'Print / save PDF') ?></div>
+  <div class="card-h" style="padding:0"><h2>As your client will see it</h2><div class="actions"><?= $inv['status'] === 'draft' ? btn(url('invoice_edit', ['id' => $id]), 'Edit everything', true) : '' ?><?= btn(url('invoice_print', ['id' => $id]), 'Print / save PDF') ?></div></div>
+  <?php if ($inv['status'] === 'draft'): ?><p class="hint">Click any orange “Edit” label on the invoice to change that part.</p><?php endif; ?>
   <?= invoice_missing_note() ?>
-  <div class="docwrap"><?= invoice_doc($inv) ?></div>
+  <div class="docwrap<?= $inv['status'] === 'draft' ? ' editing' : '' ?>"><?= invoice_doc($inv, $inv['status'] === 'draft') ?></div>
 </section>
 <?php endif;
 page_end();

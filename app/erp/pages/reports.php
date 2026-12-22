@@ -3,7 +3,7 @@ $m = preg_match('/^\d{4}-\d{2}$/', (string)($_GET['m'] ?? '')) ? $_GET['m'] : da
 $from = $m . '-01';
 $to = date('Y-m-t', strtotime($from));
 $reg = function (string $kind) use ($from, $to): array {
-    return q("SELECT i.*, p.name party_name, p.gstin party_gstin FROM erp_invoices i LEFT JOIN erp_parties p ON p.id = i.party_id
+    return q("SELECT i.*, COALESCE(NULLIF(i.bill_name, ''), p.name) party_name, IF(i.bill_name <> '', i.bill_gstin, p.gstin) party_gstin FROM erp_invoices i LEFT JOIN erp_parties p ON p.id = i.party_id
               WHERE i.kind = ? AND i.status IN ('issued','paid') AND i.inv_date BETWEEN ? AND ? ORDER BY i.inv_date, i.id", [$kind, $from, $to])->fetchAll();
 };
 $byRate = function (string $kind) use ($from, $to): array {

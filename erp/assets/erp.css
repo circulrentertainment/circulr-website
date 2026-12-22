@@ -151,3 +151,11 @@ h3{margin:0;font-size:15px;font-weight:700;text-transform:uppercase}
 .l-prints b{color:var(--ink)}
 .line .rate{border:2px solid var(--o);background:#fff8f3;font-weight:600;text-align:right}
 @media (max-width:640px){.l-art,.l-work{grid-column:1/-1}.l-city,.l-sac{grid-column:span 6}.l-qty{grid-column:span 3}.l-rate{grid-column:span 5}.l-gst{grid-column:span 3}}
+.l-art,.l-work{display:flex;flex-direction:column;gap:8px}
+.l-art input[hidden],.l-work input[hidden],.l-work select[hidden]{display:none}
+.billbox{padding:16px;border:1px solid var(--line);border-radius:14px;background:#faf8f5}
+.billbox[hidden]{display:none}
+label.check{flex-direction:row;align-items:center;gap:10px;font-weight:500}
+label.check input{width:20px;min-height:20px;height:20px;accent-color:var(--o)}
+.danger{border-color:#e7b4ae;color:#8f1d14}
+.linkbtn.del{color:#8f1d14}.renum{gap:8px;padding-top:6px;border-top:1px solid #333}.renum label{color:#ddd}

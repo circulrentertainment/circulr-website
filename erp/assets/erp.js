@@ -169,8 +169,19 @@
   var newBox = form.querySelector('[data-newparty]'), npState = newBox && newBox.querySelector('[data-f="state"]');
   var out = {}; $$('[data-o]', form).forEach(function (o) { out[o.getAttribute('data-o')] = o; });
 
+  var billBox = form.querySelector('[data-billbox]'), lastParty = party.value;
   function partyChanged() {
     var isNew = party.value === 'new';
+    if (billBox) {
+      billBox.hidden = isNew || !party.value;
+      var o = party.options[party.selectedIndex];
+      if (o && o.hasAttribute('data-pname') && party.value !== lastParty) {
+        var b = function (k) { return billBox.querySelector('[data-b="' + k + '"]'); };
+        b('name').value = o.getAttribute('data-pname'); b('address').value = o.getAttribute('data-address') || '';
+        b('gstin').value = o.getAttribute('data-gstin') || ''; b('pan').value = o.getAttribute('data-pan') || '';
+      }
+    }
+    lastParty = party.value;
     if (newBox) {
       newBox.hidden = !isNew;
       var nm = newBox.querySelector('[data-f="name"]'), st = newBox.querySelector('[data-f="state"]');
@@ -186,7 +197,8 @@
   }
   function printsAs(tb) {
     var sel = tb.querySelector('[data-prod]'), o = sel.options[sel.selectedIndex];
-    var bits = [o && o.value ? o.getAttribute('data-name') : '', tb.querySelector('[data-work]').value.trim(), tb.querySelector('[data-city]').value.trim()].filter(Boolean);
+    var artist = !o || !o.value ? '' : (o.value === 'new' ? tb.querySelector('[data-newart]').value.trim() : o.getAttribute('data-name'));
+    var bits = [artist, tb.querySelector('[data-work]').value.trim(), tb.querySelector('[data-city]').value.trim()].filter(Boolean);
     tb.querySelector('[data-prints]').textContent = bits.length ? bits.join(' - ') : '—';
   }
   function recalc() {
@@ -206,10 +218,29 @@
     var why = form.querySelector('[data-why]');
     if (why) why.textContent = party.value ? (intra ? 'Same state as you, so GST is split into CGST and SGST.' : 'Different state from you, so the whole GST is IGST.') : 'Choose who this is for to work out the GST.';
   }
+  function wireWork(tb) {
+    var sel = tb.querySelector('[data-worksel]'), inp = tb.querySelector('[data-work]');
+    sel.hidden = false;
+    inp.removeAttribute('list');
+    var known = $$('option', sel).map(function (o) { return o.value; }).filter(function (v) { return v && v !== '__other'; });
+    var v = inp.value.trim();
+    if (!v) { sel.value = ''; inp.hidden = true; }
+    else if (known.indexOf(v) >= 0) { sel.value = v; inp.hidden = true; }
+    else { sel.value = '__other'; inp.hidden = false; }
+    sel.addEventListener('change', function () {
+      if (sel.value === '__other') { inp.hidden = false; inp.value = ''; inp.focus(); }
+      else { inp.hidden = true; inp.value = sel.value; }
+      recalc();
+    });
+  }
   function wire(tb) {
-    var prod = tb.querySelector('[data-prod]');
+    var prod = tb.querySelector('[data-prod]'), newArt = tb.querySelector('[data-newart]');
+    wireWork(tb);
     prod.addEventListener('change', function () {
       var o = prod.options[prod.selectedIndex];
+      newArt.hidden = prod.value !== 'new';
+      newArt.required = prod.value === 'new';
+      if (prod.value === 'new') { newArt.focus(); recalc(); return; }
       if (!o || !o.value) return;
       if (o.getAttribute('data-sac')) tb.querySelector('input[name="l[sac][]"]').value = o.getAttribute('data-sac');
       tb.querySelector('[data-gstsel]').value = o.getAttribute('data-gst') || '18';
@@ -219,7 +250,7 @@
     });
     tb.querySelector('[data-remove]').addEventListener('click', function () {
       if ($$('.line', table).length > 1) tb.parentNode.removeChild(tb);
-      else { $$('input', tb).forEach(function (i) { if (i.name !== 'l[sac][]') i.value = i.hasAttribute('data-qty') ? '1' : ''; }); prod.value = ''; }
+      else { $$('input', tb).forEach(function (i) { if (i.name !== 'l[sac][]') i.value = i.hasAttribute('data-qty') ? '1' : ''; }); prod.value = ''; newArt.hidden = true; tb.querySelector('[data-worksel]').value = ''; tb.querySelector('[data-work]').hidden = true; }
       recalc();
     });
   }
@@ -228,6 +259,9 @@
     var src = table.querySelector('.line'), tb = src.cloneNode(true);
     $$('input', tb).forEach(function (i) { i.value = i.hasAttribute('data-qty') ? '1' : (i.name === 'l[sac][]' ? src.querySelector('input[name="l[sac][]"]').value : ''); });
     tb.querySelector('[data-prod]').value = '';
+    tb.querySelector('[data-newart]').hidden = true;
+    tb.querySelector('[data-newart]').required = false;
+    tb.querySelector('[data-work]').hidden = true;
     tb.querySelector('[data-gstsel]').value = '18';
     table.appendChild(tb); wire(tb); tb.querySelector('[data-prod]').focus(); recalc();
   });

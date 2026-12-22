@@ -23,8 +23,15 @@ $v = [
     'party_id' => $inv['party_id'] ?? 0, 'inv_date' => $inv['inv_date'] ?? date('Y-m-d'),
     'due_date' => $inv['due_date'] ?? '', 'pos' => $inv['pos'] ?? '', 'event_ref' => $inv['event_ref'] ?? '',
     'notes' => $inv['notes'] ?? '', 'number' => $isSale ? '' : ($inv['number'] ?? ''), 'linked_id' => $inv['linked_id'] ?? 0,
+    'want_number' => $inv['want_number'] ?? '',
+    'bill_name' => $inv['bill_name'] ?? '', 'bill_address' => (string)($inv['bill_address'] ?? ''), 'bill_gstin' => $inv['bill_gstin'] ?? '', 'bill_pan' => $inv['bill_pan'] ?? '',
+    'update_client' => '1',
     'tds_rate' => isset($inv['tds_rate']) ? rtrim(rtrim((string)$inv['tds_rate'], '0'), '.') : '0', 'booking_id' => $inv['booking_id'] ?? 0,
 ];
+if ($inv && $v['bill_name'] === '' && $inv['party']) {
+    $v['bill_name'] = $inv['party']['name']; $v['bill_address'] = (string)$inv['party']['address'];
+    $v['bill_gstin'] = $inv['party']['gstin']; $v['bill_pan'] = $inv['party']['pan'];
+}
 $lines = [];
 foreach ($inv['lines'] ?? [] as $l) {
     $pr = $prodById[(int)$l['product_id']] ?? null;
@@ -43,7 +50,7 @@ if (!$inv && ($b = get_int('booking'))) {
         if ($pm) $v['party_id'] = (int)$pm;
     }
 }
-if (!$lines) $lines[] = ['product_id' => null, 'work' => '', 'city' => '', 'sac' => setting('default_sac', '999629'), 'qty' => 1, 'rate' => 0, 'gst_rate' => 18];
+if (!$lines) $lines[] = ['product_id' => null, 'new_artist' => null, 'work' => '', 'city' => '', 'sac' => setting('default_sac', '999629'), 'qty' => 1, 'rate' => 0, 'gst_rate' => 18];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (['inv_date', 'due_date', 'pos'] as $k) $v[$k] = post($k, 10);
@@ -53,16 +60,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v['event_ref'] = post('event_ref', 200);
     $v['notes'] = post('notes', 2000);
     $v['number'] = post('number', 40);
+    $v['want_number'] = $isSale ? post('want_number', 40) : '';
+    foreach (['bill_name' => 200, 'bill_gstin' => 20, 'bill_pan' => 12] as $k => $mx) $v[$k] = post($k, $mx);
+    $v['bill_gstin'] = strtoupper(str_replace(' ', '', $v['bill_gstin']));
+    $v['bill_pan'] = strtoupper(str_replace(' ', '', $v['bill_pan']));
+    $v['bill_address'] = post('bill_address', 1000);
+    $v['update_client'] = isset($_POST['update_client']) ? '1' : '';
     $v['linked_id'] = (int)($_POST['linked_id'] ?? 0);
     $v['tds_rate'] = isset($TDS_RATES[$_POST['tds_rate'] ?? '']) ? (string)$_POST['tds_rate'] : '0';
     $v['booking_id'] = (int)($_POST['booking_id'] ?? 0);
     $L = $_POST['l'] ?? [];
     $lines = [];
     foreach ((array)($L['work'] ?? []) as $i => $w) {
+        $isNewArtist = ($L['product_id'][$i] ?? '') === 'new';
         $pid = (int)($L['product_id'][$i] ?? 0);
-        $pr = $prodById[$pid] ?? null;
+        $pr = $isNewArtist ? null : ($prodById[$pid] ?? null);
+        $newArtist = $isNewArtist ? clean_text($L['new_artist'][$i] ?? '', 200) : '';
+        if ($isNewArtist && $newArtist !== '') $pr = ['name' => $newArtist];
         $row = [
-            'product_id' => $pr ? $pid : null,
+            'product_id' => ($pr && !$isNewArtist) ? $pid : null,
+            'new_artist' => $isNewArtist ? $newArtist : null,
             'work' => clean_text($w, 200),
             'city' => clean_text($L['city'][$i] ?? '', 80),
             'sac' => preg_replace('/[^0-9]/', '', clean_text($L['sac'][$i] ?? '', 10)),
@@ -77,6 +94,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $party = $newParty ? $np : party((int)$v['party_id']);
     if ($newParty) $err = party_error($np) ?: party_cert_error('np_cert');
     elseif (!$party) $err = $isSale ? 'Choose who the invoice is for, or upload their GST certificate.' : 'Choose who the bill is from.';
+    if (!$err && $isSale && $v['want_number'] !== '') $err = number_error($v['want_number'], (int)$id);
+    if (!$err && array_filter($lines, function ($l) { return $l['new_artist'] === ''; })) $err = 'Type the new artist’s name, or pick one from the list.';
+    if (!$err && !$newParty && $party) {
+        if ($v['bill_name'] === '') $v['bill_name'] = $party['name'];
+        if ($v['bill_gstin'] !== '' && !gstin_valid($v['bill_gstin'])) $err = 'The client’s GSTIN doesn’t look right: it should be 15 characters, like 27AAAAA0000A1Z5.';
+        elseif ($v['bill_pan'] !== '' && !pan_valid($v['bill_pan'])) $err = 'The client’s PAN doesn’t look right: it should be like AAAAA0000A.';
+    }
     if ($err) {}
     elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $v['inv_date'])) $err = 'Add the date.';
     elseif (!$lines) $err = 'Add at least one line.';
@@ -84,13 +108,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif (array_sum(array_map(function ($l) { return $l['qty'] * $l['rate']; }, $lines)) <= 0) $err = 'Type the rate for at least one line.';
     if ($v['pos'] === '' || !isset(GST_STATES[$v['pos']])) $v['pos'] = $party['state_code'] ?? $home;
     if (!$err) {
+        foreach ($lines as &$ln) {
+            if ($ln['new_artist'] === null) continue;
+            $found = q('SELECT id FROM erp_products WHERE LOWER(name) = LOWER(?) LIMIT 1', [$ln['new_artist']])->fetchColumn();
+            if (!$found) {
+                q("INSERT INTO erp_products (code, name, category, city, sac, gst_rate, active, source, created_at) VALUES (?, ?, 'Added in ERP', ?, ?, ?, 1, 'erp', NOW())",
+                  [next_product_code(), $ln['new_artist'], $ln['city'], $ln['sac'], $ln['gst_rate']]);
+                $found = db()->lastInsertId();
+                erp_log('artist_added', $ln['new_artist']);
+            }
+            $ln['product_id'] = (int)$found;
+        }
+        unset($ln);
         if ($newParty) {
+            foreach (['name', 'address', 'gstin', 'pan'] as $k) $v['bill_' . $k] = $np[$k];
             $v['party_id'] = party_save($np);
             party_cert_store((int)$v['party_id'], 'np_cert');
             erp_log('party_added', $np['name']);
-        } elseif (empty($party['cert_file'])) {
-            party_cert_store((int)$v['party_id'], 'np_cert');
+        } else {
+            if (empty($party['cert_file'])) party_cert_store((int)$v['party_id'], 'np_cert');
+            if ($v['update_client']) {
+                $st = $v['bill_gstin'] !== '' ? substr($v['bill_gstin'], 0, 2) : $party['state_code'];
+                q('UPDATE erp_parties SET name = ?, address = ?, gstin = ?, pan = ?, state_code = ? WHERE id = ?',
+                  [$v['bill_name'], $v['bill_address'], $v['bill_gstin'], $v['bill_pan'] ?: ($v['bill_gstin'] !== '' ? substr($v['bill_gstin'], 2, 10) : ''), isset(GST_STATES[$st]) ? $st : $party['state_code'], $v['party_id']]);
+            }
         }
+        if ($v['bill_pan'] === '' && $v['bill_gstin'] !== '') $v['bill_pan'] = substr($v['bill_gstin'], 2, 10);
         $intra = $v['pos'] === $home;
         $t = gst_totals($lines, $intra, (float)$v['tds_rate']);
         $due = preg_match('/^\d{4}-\d{2}-\d{2}$/', $v['due_date']) ? $v['due_date'] : null;
@@ -112,6 +155,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                (float)$v['tds_rate'], $t['tds'], fy_of($v['inv_date'])]);
             $id = (int)$pdo->lastInsertId();
         }
+        q('UPDATE erp_invoices SET want_number = ?, bill_name = ?, bill_address = ?, bill_gstin = ?, bill_pan = ? WHERE id = ?',
+          [$v['want_number'], $v['bill_name'], $v['bill_address'], $v['bill_gstin'], $v['bill_pan'], $id]);
         foreach ($t['lines'] as $n => $l) {
             q('INSERT INTO erp_invoice_lines (invoice_id, pos_no, product_id, description, work, city, sac, qty, rate, gst_rate, amount, tax) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
               [$id, $n + 1, $l['product_id'], $l['description'], $l['work'], $l['city'], $l['sac'], $l['qty'], $l['rate'], $l['gst_rate'], $l['amount'], $l['tax']]);
@@ -145,12 +190,12 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 <?= csrf_field() ?><input type="hidden" name="booking_id" value="<?= (int)$v['booking_id'] ?>">
 <div class="grid-main">
 <div class="stack">
-  <section class="card fields" data-party-form>
+  <section class="card fields" data-party-form id="sec-client">
     <label class="span2"><?= $isSale ? 'Bill to (client)' : 'Vendor (who you pay)' ?>
       <select name="party_id" required data-party>
         <option value="">Choose…</option>
         <option value="new"<?= $showNew ? ' selected' : '' ?>>+ New <?= $isSale ? 'client' : 'vendor' ?> (type in or upload their GST certificate)</option>
-        <?php foreach ($plist as $p): ?><option value="<?= (int)$p['id'] ?>" data-state="<?= h($p['state_code']) ?>" data-gstin="<?= h($p['gstin']) ?>"<?= !$showNew && (int)$p['id'] === (int)$v['party_id'] ? ' selected' : '' ?>><?= h($p['name']) ?><?= $p['gstin'] ? ' · ' . h($p['gstin']) : '' ?></option><?php endforeach; ?>
+        <?php foreach ($plist as $p): ?><option value="<?= (int)$p['id'] ?>" data-state="<?= h($p['state_code']) ?>" data-gstin="<?= h($p['gstin']) ?>" data-pname="<?= h($p['name']) ?>" data-pan="<?= h($p['pan']) ?>" data-address="<?= h($p['address']) ?>"<?= !$showNew && (int)$p['id'] === (int)$v['party_id'] ? ' selected' : '' ?>><?= h($p['name']) ?><?= $p['gstin'] ? ' · ' . h($p['gstin']) : '' ?></option><?php endforeach; ?>
       </select>
     </label>
     <?= cert_reader('np_cert') ?>
@@ -158,7 +203,19 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
       <h3 class="span2">New <?= $isSale ? 'client' : 'vendor' ?></h3>
       <?= party_fields($np, 'np_') ?>
     </div>
+    <?php if ($isSale): ?>
+    <div class="span2 billbox fields" data-billbox<?= $showNew || !$v['party_id'] ? ' hidden' : '' ?>>
+      <h3 class="span2">Bill to, as printed on this invoice</h3>
+      <label class="span2">Name<input name="bill_name" value="<?= h($v['bill_name']) ?>" maxlength="200" data-b="name"></label>
+      <label class="span2">Address (each line as it should print)<textarea name="bill_address" rows="3" data-b="address"><?= h($v['bill_address']) ?></textarea></label>
+      <label>GSTIN<input name="bill_gstin" value="<?= h($v['bill_gstin']) ?>" maxlength="15" class="mono up" data-b="gstin"></label>
+      <label>PAN<input name="bill_pan" value="<?= h($v['bill_pan']) ?>" maxlength="10" class="mono up" data-b="pan"></label>
+      <label class="span2 check"><input type="checkbox" name="update_client" value="1"<?= $v['update_client'] ? ' checked' : '' ?>> Save these changes to the client too, for future invoices</label>
+    </div>
+    <?php endif; ?>
     <?php if (!$isSale): ?><label>Their bill no.<input name="number" value="<?= h($v['number']) ?>" maxlength="40"></label><?php endif; ?>
+    <?php if ($isSale): ?><label class="span2" id="sec-details">Invoice number<input name="want_number" value="<?= h($v['want_number']) ?>" maxlength="40" class="mono" placeholder="Automatic: <?= h(next_invoice_number_preview()) ?>">
+      <span class="hint">Leave empty for the next number in order, or type your own. It is given when you issue the invoice.</span></label><?php endif; ?>
     <label><?= $isSale ? 'Invoice date' : 'Bill date' ?><input type="date" name="inv_date" value="<?= h($v['inv_date']) ?>" required></label>
     <label>Payment due<input type="date" name="due_date" value="<?= h((string)$v['due_date']) ?>"></label>
     <label class="span2">Place of supply (client’s state)
@@ -175,16 +232,19 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
     <?php endif; ?>
   </section>
 
-  <section class="card flush">
+  <section class="card flush" id="sec-lines">
     <div class="card-h"><h2>Lines</h2><span class="muted small">Pick the artist, say what it was, type the rate</span></div>
     <datalist id="works"><?php foreach ($works as $w) echo '<option value="' . h($w) . '">'; ?></datalist>
     <div class="lines" data-lines>
     <?php foreach ($lines as $l): ?>
       <div class="line">
-        <label class="l-art">Artist<select name="l[product_id][]" data-prod><option value="">— Not an artist (type in “What”) —</option>
+        <div class="l-art"><label>Artist<select name="l[product_id][]" data-prod><option value="">— Not an artist (type in “What”) —</option>
+          <option value="new"<?= ($l['new_artist'] ?? null) !== null ? ' selected' : '' ?>>+ Someone new (type the name)</option>
           <?php foreach ($groups as $cat => $ps): ?><optgroup label="<?= h($cat) ?>"><?php foreach ($ps as $p): ?><option value="<?= (int)$p['id'] ?>" data-name="<?= h($p['name']) ?>" data-sac="<?= h($p['sac']) ?>" data-gst="<?= h(rtrim(rtrim((string)$p['gst_rate'], '0'), '.')) ?>"<?= (int)$p['id'] === (int)($l['product_id'] ?? 0) ? ' selected' : '' ?>><?= h($p['name']) ?></option><?php endforeach; ?></optgroup><?php endforeach; ?>
         </select></label>
-        <label class="l-work">What<input name="l[work][]" value="<?= h($l['work'] ?? '') ?>" maxlength="200" list="works" placeholder="Corporate Show" data-work></label>
+          <input name="l[new_artist][]" value="<?= h((string)($l['new_artist'] ?? '')) ?>" maxlength="200" placeholder="New artist’s name" aria-label="New artist’s name" data-newart<?= ($l['new_artist'] ?? null) !== null ? '' : ' hidden' ?>></div>
+        <div class="l-work"><label>What<select data-worksel hidden><option value="">Choose…</option><?php foreach ($works as $w) echo '<option>' . h($w) . '</option>'; ?><option value="__other">+ Something else (type it)</option></select>
+          <input name="l[work][]" value="<?= h($l['work'] ?? '') ?>" maxlength="200" list="works" placeholder="Corporate Show" aria-label="What it was" data-work></label></div>
         <label class="l-city">City<input name="l[city][]" value="<?= h($l['city'] ?? '') ?>" maxlength="80" placeholder="Mumbai" data-city></label>
         <label class="l-sac">HSN/SAC<input name="l[sac][]" value="<?= h($l['sac']) ?>" maxlength="10" inputmode="numeric"></label>
         <label class="l-qty">Qty<input name="l[qty][]" value="<?= h(rtrim(rtrim((string)$l['qty'], '0'), '.') ?: '1') ?>" inputmode="decimal" data-qty></label>

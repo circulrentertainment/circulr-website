@@ -54,7 +54,7 @@ function shown_status(array $inv): string
 /** Invoice list rows with amount paid. */
 function invoice_rows(string $kind, string $where = '', array $args = [], int $limit = 500): array
 {
-    $sql = 'SELECT i.*, p.name AS party_name, COALESCE((SELECT SUM(amount) FROM erp_payments WHERE invoice_id = i.id), 0) AS paid
+    $sql = 'SELECT i.*, COALESCE(NULLIF(i.bill_name, \'\'), p.name) AS party_name, COALESCE((SELECT SUM(amount) FROM erp_payments WHERE invoice_id = i.id), 0) AS paid
             FROM erp_invoices i LEFT JOIN erp_parties p ON p.id = i.party_id WHERE i.kind = ?' . ($where !== '' ? ' AND ' . $where : '')
          . ' ORDER BY i.inv_date DESC, i.id DESC LIMIT ' . (int)$limit;
     $rows = q($sql, array_merge([$kind], $args))->fetchAll();
@@ -72,7 +72,7 @@ function invoice_label(array $inv): string
     return $inv['number'] !== '' ? $inv['number'] : 'Bill #' . $inv['id'];
 }
 
-/** Gives a draft sales invoice the next number for its financial year: CE/26-27/001. */
+/** Gives a draft sales invoice its number: the one you chose for it, or the next in its financial year. */
 function assign_number(int $id): string
 {
     $pdo = db();
@@ -81,17 +81,59 @@ function assign_number(int $id): string
         $inv = q('SELECT * FROM erp_invoices WHERE id = ? FOR UPDATE', [$id])->fetch();
         if (!$inv || $inv['kind'] !== 'sale' || $inv['status'] !== 'draft') { $pdo->rollBack(); return ''; }
         $fy = fy_of($inv['inv_date']);
-        $max = (int)q("SELECT COALESCE(MAX(seq), 0) FROM erp_invoices WHERE kind = 'sale' AND fy = ? FOR UPDATE", [$fy])->fetchColumn();
-        $start = (int)setting('seq_start_' . $fy, '1');
-        $seq = max($max + 1, $start);
-        $number = format_invoice_number($fy, $seq);
-        q("UPDATE erp_invoices SET fy = ?, seq = ?, number = ?, status = 'issued', issued_at = NOW(), updated_at = NOW() WHERE id = ?", [$fy, $seq, $number, $id]);
+        $want = trim((string)($inv['want_number'] ?? ''));
+        if ($want !== '' && number_error($want, $id) === '') {
+            $number = $want;
+            $seq = free_seq(seq_from_number($want, $fy), $fy, $id);
+        } else {
+            $seq = next_free_seq($fy, true);
+            $number = format_invoice_number($fy, $seq);
+        }
+        q("UPDATE erp_invoices SET fy = ?, seq = ?, number = ?, want_number = '', status = 'issued', issued_at = NOW(), updated_at = NOW() WHERE id = ?", [$fy, $seq, $number, $id]);
         $pdo->commit();
         return $number;
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
     }
+}
+
+/** '' if this sales invoice number can be used, otherwise why not. */
+function number_error(string $n, int $exceptId = 0): string
+{
+    if ($n === '') return 'Type the invoice number.';
+    if (mb_strlen($n) > 40 || !preg_match('~^[A-Za-z0-9][A-Za-z0-9/_. -]*$~', $n)) return 'Invoice numbers can use letters, numbers, / - _ and dots, up to 40 characters.';
+    $dupe = q("SELECT id FROM erp_invoices WHERE kind = 'sale' AND id <> ? AND (number = ? OR (status = 'draft' AND want_number = ?)) LIMIT 1", [$exceptId, $n, $n])->fetchColumn();
+    return $dupe ? $n . ' is already used by another invoice.' : '';
+}
+
+/** CE/202627/TI/007 → 7, when the number follows your format. Keeps automatic numbering after it. */
+function seq_from_number(string $n, string $fy): ?int
+{
+    $pattern = setting('number_format', 'CE/{FY}/TI/{N}');
+    if (strpos($pattern, '{N}') === false) $pattern .= '/{N}';
+    $fyLong = '20' . substr($fy, 0, 2) . substr($fy, 3, 2);
+    $re = '~^' . str_replace(['\\{FY\\}', '\\{N\\}'], [preg_quote($fyLong, '~'), '(\\d+)'], preg_quote($pattern, '~')) . '$~i';
+    return preg_match($re, $n, $m) ? (int)$m[1] : null;
+}
+
+function free_seq(?int $seq, string $fy, int $id): ?int
+{
+    if ($seq === null) return null;
+    $taken = q("SELECT id FROM erp_invoices WHERE kind = 'sale' AND fy = ? AND seq = ? AND id <> ?", [$fy, $seq, $id])->fetchColumn();
+    return $taken ? null : $seq;
+}
+
+/** Removes an invoice or bill for good, with its lines and payments. */
+function delete_invoice(int $id): void
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    q('DELETE FROM erp_payments WHERE invoice_id = ?', [$id]);
+    q('DELETE FROM erp_invoice_lines WHERE invoice_id = ?', [$id]);
+    q('UPDATE erp_invoices SET linked_id = NULL WHERE linked_id = ?', [$id]);
+    q('DELETE FROM erp_invoices WHERE id = ?', [$id]);
+    $pdo->commit();
 }
 
 /** "CE/{FY}/TI/{N}" → CE/202627/TI/004. {FY} is the year pair 202627, {N} the 3-digit number. */
@@ -107,8 +149,19 @@ function format_invoice_number(string $fy, int $seq): string
 function next_invoice_number_preview(): string
 {
     $fy = fy_of(date('Y-m-d'));
-    $max = (int)q("SELECT COALESCE(MAX(seq), 0) FROM erp_invoices WHERE kind = 'sale' AND fy = ?", [$fy])->fetchColumn();
-    return format_invoice_number($fy, max($max + 1, (int)setting('seq_start_' . $fy, '1')));
+    return format_invoice_number($fy, next_free_seq($fy));
+}
+
+/** The lowest number from this year's starting number that no invoice uses (numbers you typed in are skipped). */
+function next_free_seq(string $fy, bool $lock = false): int
+{
+    $used = q("SELECT seq FROM erp_invoices WHERE kind = 'sale' AND fy = ? AND seq IS NOT NULL" . ($lock ? ' FOR UPDATE' : ''), [$fy])->fetchAll(PDO::FETCH_COLUMN);
+    $used = array_flip(array_map('intval', $used));
+    $taken = [];
+    foreach (q("SELECT number FROM erp_invoices WHERE kind = 'sale' AND number <> ''")->fetchAll(PDO::FETCH_COLUMN) as $n) $taken[$n] = 1;
+    $seq = max(1, (int)setting('seq_start_' . $fy, '1'));
+    while (isset($used[$seq]) || isset($taken[format_invoice_number($fy, $seq)])) $seq++;
+    return $seq;
 }
 
 function next_product_code(): string
