@@ -8,3 +8,4 @@ deployment:
     - /bin/cp index.html $DEPLOYPATH/
     - /bin/cp -R img site artists sponsorships events ips formula-1-community $DEPLOYPATH/
     - /bin/bash tools/deploy-hangout.sh
+    - /bin/bash tools/deploy-app.sh

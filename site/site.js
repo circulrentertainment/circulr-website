@@ -3,9 +3,10 @@
 'use strict';
 
 /* ===== Settings =====
-   SHEET_URL: paste the Google Apps Script web-app URL here (see tools/google-apps-script.gs).
-   While it is empty, requests are handed to WhatsApp / email only. */
+   API_URL: the PHP booking endpoint. If it can't be reached, the form falls back to SHEET_URL,
+   the Google Apps Script web app (see tools/google-apps-script.gs), then to WhatsApp / email. */
 var CFG = {
+  API_URL: '/api/booking.php', // our own PHP endpoint (stores the request, emails it, copies it to the Sheet)
   SHEET_URL: 'https://script.google.com/macros/s/AKfycbw1rDtmOsSKFSZ7FLi1X12IGVaQzyMwnr9A9o8rdPVS4rItKx-ehe2NVkifVrQAbe4nnw/exec',
   WHATSAPP: '919282041414',
   EMAIL: 'circulrentertainment@gmail.com'
@@ -406,7 +407,11 @@ function submit(form){
     phone: d.phone, email: d.email, extra: extra, details: d.details || '', page: location.pathname };
   var btn = $('.sbtn', form); btn.classList.add('loading');
   var minWait = new Promise(function(r){ setTimeout(r, 1300); });
-  var send = CFG.SHEET_URL ? fetch(CFG.SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(p)}).then(function(){ return true; }, function(){ return false; }) : Promise.resolve(false);
+  function viaSheet(){ return CFG.SHEET_URL ? fetch(CFG.SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(p)}).then(function(){ return true; }, function(){ return false; }) : Promise.resolve(false); }
+  var payload = JSON.stringify(Object.assign({ website: d.website || '', elapsed: Date.now() - (state.opened || 0) }, p));
+  var send = fetch(CFG.API_URL, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: payload})
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { status: r.status, ok: !!j.ok }; }); })
+    .then(function(r){ return r.ok ? true : (r.status === 429 || r.status === 422 ? false : viaSheet()); }, viaSheet);
   Promise.all([send, minWait]).then(function(r){ done(p, r[0]); });
 }
 function done(p, logged){
@@ -421,7 +426,7 @@ function done(p, logged){
 }
 function openBooking(o){
   o = o || {};
-  state = { artist: o.artist || '', city: o.city || '', role: o.role || '', preset: o.type && !ARTIST_TYPES.includes(o.type) ? o.type : '', title: o.title || '' };
+  state = { artist: o.artist || '', city: o.city || '', role: o.role || '', preset: o.type && !ARTIST_TYPES.includes(o.type) ? o.type : '', title: o.title || '', opened: Date.now() };
   lastFocus = document.activeElement;
   if(state.preset) step2(state.preset); else if(o.type) step2(o.type); else step1();
   bk.classList.add('open'); bk.setAttribute('aria-hidden','false'); body.classList.add('bk-open');

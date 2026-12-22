@@ -1,0 +1,8 @@
+# CIRCULR-API: only booking.php answers here; no folder listings.
+Options -Indexes
+<FilesMatch ".*">
+  Require all denied
+</FilesMatch>
+<Files "booking.php">
+  Require all granted
+</Files>
