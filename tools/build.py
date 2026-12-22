@@ -284,7 +284,7 @@ WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show
         ('Shamik Chakrabarti', 'Brand collaboration · Pretoria Capitals (SA20)', 'Content')]
 def worklog(rows=None, what='comedians'):
     r = ''.join(f'<div class="logr"><b class="nmr">{avatar(a)}{ig(a)}</b><span>{e(w)}</span><span class="mono">{e(c)}</span></div>' for a, w, c in (rows or WORK))
-    return f"""<section class="sec"><div class="sec-h"><div><p class="mono label" data-reveal>Our work</p><h2 class="disp" data-split>Recent<br>bookings</h2></div><p data-reveal>Shows we’ve produced and brand work we’ve delivered with {what}.</p></div>
+    return f"""<section class="sec"><div class="sec-h"><div><p class="mono label" data-reveal>Our work</p><h2 class="disp" data-split>Previous<br>work</h2></div><p data-reveal>Shows we’ve produced and brand work we’ve delivered with {what}.</p></div>
 <div class="logc" data-reveal><div class="logr hd"><span>Artist</span><span>What</span><span>Where</span></div>{r}</div></section>
 """
 
