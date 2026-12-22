@@ -263,6 +263,8 @@ def featured(items=None, role='Stand-up comedian', blurb='A few of the comedians
 <div class="cfeat" data-reveal>{c}</div></section>
 """
 FEAT_MUSIC = [('Arjun Kanungo', 'arjun-kanungo-nm-umang.jpg'), ('Zaeden', 'zaeden-nm-umang.jpg')]
+FEAT_OTHERS = [('Ranveer Singh', 'ranveer-singh-nm-umang.jpg')]
+WORK_OTHERS = [('Ranveer Singh', 'Appearance · NM Umang', 'Mumbai')]
 WORK_MUSIC = [('Arjun Kanungo', 'Live show · NM Umang', 'Mumbai'), ('Zaeden', 'Live show · NM Umang', 'Mumbai')]
 WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show', 'Mumbai'), ('Anirban Dasgupta', 'Live show', 'Pune'),
         ('Varun Grover', 'Live show', 'Mumbai'), ('Gurleen Pannu', 'Live show', 'Pune'),
@@ -285,7 +287,8 @@ page('/artists/others/', 'Mentalists, Magicians & More | Circulr Entertainment',
      'Book mentalists, magicians and unique acts for your event through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Others', '')], 'Others',
                       'Mind-readers, magicians and acts that make a room lean in.') +
-     catalogue('others', 'Artist') + cta('Looking for<br>something else?', 'Tell us', ''), scripts=['/site/artists.js'])
+     featured(FEAT_OTHERS, 'Actor', 'A few of the names we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
+     catalogue('others', 'Artist') + worklog(WORK_OTHERS, 'artists') + cta('Looking for<br>something else?', 'Tell us', ''), scripts=['/site/artists.js'])
 
 page('/artists/musicians/', 'Book Singers & Musicians | Circulr Entertainment',
      'Book singers and live acts for concerts, college fests, corporate nights and weddings through Circulr Entertainment.',

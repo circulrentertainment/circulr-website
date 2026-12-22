@@ -146,7 +146,8 @@ window.CIRCULR_ARTISTS = {
   "others": [
     ["Suhani Shah", "Mumbai", "Mentalist"],
     ["Karan Singh Magic", "New Delhi", "Magician"],
-    ["KY Collective", "New Delhi", "Act"]
+    ["KY Collective", "New Delhi", "Act"],
+    ["Ranveer Singh", "Mumbai", "Actor"]
   ]
 };
 
