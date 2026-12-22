@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270104'
+VER = '20270105'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -258,7 +258,7 @@ FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'g
         ('Joel Dsouza', 'joel-dsouza-pune.jpg'), ('Daniel Fernandes', 'daniel-fernandes-mumbai.jpg'),
         ('Inder Sahani', 'inder-sahani-mumbai.jpg'), ('Varun Grover', 'varun-grover-mumbai-2.jpg'), ('Joel Dsouza', 'joel-dsouza-karjat.jpg'), ('Piyush Sharma', 'piyush-sharma-mumbai.jpg'), ('Relationshit Advice', 'relationshit-advice-mumbai-wide.jpg', 'Comedy talk show · Mumbai'),
         ('Nation Wants To Guess', 'nation-wants-to-guess-mumbai-wide.jpg', 'Comedy quiz show · Mumbai')]
-def featured(items=None, role='Stand-up comedian', blurb='A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.'):
+def featured(items=None, role='Stand-up comedian', loop=False, blurb='A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.'):
     def card(n, img, show=None, city=None):
         # A show (one of Circulr's IPs) opens an IP enquiry; an artist opens a booking for that artist.
         if show:
@@ -269,8 +269,13 @@ def featured(items=None, role='Stand-up comedian', blurb='A few of the comedians
         return f"""<div role="button" tabindex="0" class="fc" {attrs} data-cursor="Book">
 <div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{name}</b><span class="mono">{e(sub)}</span></span>{arrow()}</div></div>"""
     c = ''.join(card(*it) for it in (items or FEAT))
+    n = len(items or FEAT)
+    # loop: the cards run twice in a moving track. The copy stays clickable but is hidden from screen readers and skipped by Tab.
+    c2 = c.replace('tabindex="0"', 'tabindex="-1"').replace('<a ', '<a tabindex="-1" ')
+    strip = (f'<div class="cfeat loop" data-reveal><div class="ltrack" style="--dur:{n * 5}s">{c}<div class="lcopy" aria-hidden="true">{c2}</div></div></div>'
+             if loop else f'<div class="cfeat" data-reveal>{c}</div>')
     return f"""<section class="seclite"><div class="sec-h"><div><p class="mono label" data-reveal>Featured</p><h2 class="disp" data-split>On stage<br>with Circulr</h2></div><p data-reveal>{blurb}</p></div>
-<div class="cfeat" data-reveal>{c}</div></section>
+{strip}</section>
 """
 FEAT_MUSIC = [('Arjun Kanungo', 'arjun-kanungo-nm-umang.jpg', None, 'Mumbai'), ('Zaeden', 'zaeden-nm-umang-live.jpg', None, 'Mumbai'),
               ('Zaeden', 'zaeden-shor-sharaaba.jpg', None, 'Mumbai')]
@@ -292,19 +297,19 @@ page('/artists/stand-up-comedians/', 'Book Stand-Up Comedians | Circulr Entertai
      'Book India’s best stand-up comedians for corporate shows, college fests, brand collaborations and private events through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Stand-Up Comedians', '')], 'Stand-Up<br>Comedians',
                       'Search the roster, tap a name and tell us about your event. We handle the rest.') +
-     featured() + catalogue('comedians', 'Stand-up comedian') + worklog() + cta('Don’t see<br>your pick?', 'Tell us who', ''), scripts=['/site/artists.js'])
+     featured(loop=True) + catalogue('comedians', 'Stand-up comedian') + worklog() + cta('Don’t see<br>your pick?', 'Tell us who', ''), scripts=['/site/artists.js'])
 page('/artists/others/', 'Mentalists, Magicians & More | Circulr Entertainment',
      'Book mentalists, magicians and unique acts for your event through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Others', '')], 'Others',
                       'Mind-readers, magicians and acts that make a room lean in.') +
-     featured(FEAT_OTHERS, 'Actor', 'A few of the names we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
+     featured(FEAT_OTHERS, 'Actor', blurb='A few of the names we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
      catalogue('others', 'Artist') + cta('Looking for<br>something else?', 'Tell us', ''), scripts=['/site/artists.js'])
 
 page('/artists/musicians/', 'Book Singers & Musicians | Circulr Entertainment',
      'Book singers and live acts for concerts, college fests, corporate nights and weddings through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Musicians', '')], 'Musicians',
                       'Singers and live acts for stages of every size. Tap a name and tell us about your event.') +
-     featured(FEAT_MUSIC, 'Singer', 'A few of the singers we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
+     featured(FEAT_MUSIC, 'Singer', blurb='A few of the singers we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
      catalogue('musicians', 'Singer') + cta('Looking for<br>a different sound?', 'Tell us', ''), scripts=['/site/artists.js'])
 page('/artists/content-creators/', 'Book Content Creators | Circulr Entertainment',
      'Book content creators for brand campaigns, collaborations and appearances through Circulr Entertainment.',

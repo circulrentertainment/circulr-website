@@ -616,3 +616,10 @@ a.ig:hover,a.ig:focus-visible{background-size:100% 1.5px}
 [data-theme="light"] .av{background:#eee}
 .who .bav.pic{background:#1a1a1a;border:2px solid var(--o)}
 .who .bav img{width:100%;height:100%;object-fit:cover;display:block}
+/* On stage strip as an endless loop (comedians page) */
+.cfeat.loop{display:block;overflow:hidden;padding:0 0 8px;scroll-snap-type:none;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.cfeat.loop .ltrack{display:flex;width:max-content;animation:marq var(--dur,90s) linear infinite}
+.cfeat.loop .ltrack:hover,.cfeat.loop .ltrack:focus-within{animation-play-state:paused}
+.cfeat.loop .lcopy{display:flex}
+.cfeat.loop .fc{flex:none;width:clamp(220px,22vw,300px);margin-right:14px}
+@media (prefers-reduced-motion:reduce){.cfeat.loop{overflow-x:auto;-webkit-mask:none;mask:none}.cfeat.loop .ltrack{animation:none}.cfeat.loop .lcopy{display:none}}
