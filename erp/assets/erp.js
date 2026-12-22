@@ -328,6 +328,45 @@
     function openNew() { var sel = scope.querySelector('[data-party]'); if (sel) { sel.value = 'new'; sel.dispatchEvent(new Event('change', { bubbles: true })); } }
   });
 
+  // ---------- Signature upload: crop to the ink and drop the white background ----------
+  $$('input[type=file][name=signature]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file || !/^image\/(png|jpeg)$/.test(file.type) || !window.DataTransfer) return;
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var k = Math.min(1, 1600 / img.naturalWidth), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+        var d = g.getImageData(0, 0, w, h), px = d.data, x0 = w, x1 = -1, y0 = h, y1 = -1, colInk = new Array(w).fill(0), rowInk = new Array(h).fill(0);
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+          var i = (y * w + x) * 4, v = (px[i] + px[i + 1] + px[i + 2]) / 3;
+          if (v < 110) { colInk[x]++; rowInk[y]++; }
+          // white paper becomes transparent, ink stays
+          px[i + 3] = v > 200 ? 0 : (v < 90 ? 255 : Math.round((200 - v) * 255 / 110));
+          if (px[i + 3]) { px[i] = px[i + 1] = px[i + 2] = Math.min(v, 40); }
+        }
+        for (x = 0; x < w; x++) if (colInk[x] > 2) { if (x < x0) x0 = x; x1 = x; }
+        for (y = 0; y < h; y++) if (rowInk[y] > 2) { if (y < y0) y0 = y; y1 = y; }
+        if (x1 < 0 || y1 < 0) return;
+        var pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.01) + 2;
+        x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+        g.putImageData(d, 0, 0);
+        var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+        o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        o.toBlob(function (blob) {
+          if (!blob) return;
+          try { var dt = new DataTransfer(); dt.items.add(new File([blob], 'signature.png', { type: 'image/png' })); input.files = dt.files; } catch (e) { return; }
+          var prev = input.parentNode.querySelector('.sig-new') || document.createElement('img');
+          prev.className = 'sig-prev sig-new'; prev.alt = 'New signature, as it will print'; prev.src = o.toDataURL('image/png');
+          input.parentNode.appendChild(prev);
+        }, 'image/png');
+      };
+      img.src = url;
+    });
+  });
+
   // ---------- Invoice / bill form ----------
   var form = document.querySelector('.inv-form');
   if (!form) return;
