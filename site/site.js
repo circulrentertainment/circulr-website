@@ -243,7 +243,7 @@ if(cat && window.CIRCULR_ARTISTS){
     grid.innerHTML = rows.length ? order.map(function(L){
       return '<section class="grp" id="l-' + L + '"><div class="L disp">' + L + '</div><div class="cells">' + groups[L].map(function(a){
         var d = animate ? ' style="animation-delay:' + Math.min(n++ * 0.012, .6) + 's"' : '';
-        var h = IG[a[0]], nm = h ? '<a class="ig" href="https://www.instagram.com/' + esc(h) + '/" target="_blank" rel="noopener" title="' + esc(a[0]) + ' on Instagram">' + esc(a[0]) + '</a>' : esc(a[0]);
+        var h = IG[a[0]], url = h && (/^https?:/.test(h) ? h : 'https://www.instagram.com/' + h + '/'), nm = h ? '<a class="ig" href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(a[0]) + (/youtu/.test(url) ? ' on YouTube' : ' on Instagram') + '">' + esc(a[0]) + '</a>' : esc(a[0]);
         return '<div role="button" tabindex="0" class="cell' + (animate ? ' enter' : '') + '"' + d + ' data-cursor="Book" data-artist="' + esc(a[0]) + '" data-city="' + esc(a[1]) + '"><b>' + nm + '</b><span class="mono">' + esc(a[2] || a[1]) + (a[2] ? ' · ' + esc(a[1]) : '') + '</span><em>Book →</em></div>';
       }).join('') + '</div></section>';
     }).join('') : '<p class="empty">No match. Try another name or city, or <button type="button" class="chip" data-book>tell us who you\'re looking for</button></p>';

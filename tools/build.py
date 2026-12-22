@@ -9,14 +9,17 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20261228'
+VER = '20261229'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
 _ig.update(__import__('re').findall(r'^  "([^"]+)": "([^"]+)"', open(os.path.join(ROOT, 'site', 'artists.js')).read().split('CIRCULR_IG', 1)[-1], __import__('re').M))
 def ig(n, cls='ig'):
     h = _ig.get(n)
-    return f'<a class="{cls}" href="https://www.instagram.com/{e(h)}/" target="_blank" rel="noopener" title="{e(n)} on Instagram">{e(n)}</a>' if h else e(n)
+    if not h: return e(n)
+    url = h if h.startswith('http') else f'https://www.instagram.com/{h}/'
+    where = 'YouTube' if 'youtu' in url else 'Instagram'
+    return f'<a class="{cls}" href="{e(url)}" target="_blank" rel="noopener" title="{e(n)} on {where}">{e(n)}</a>'
 
 NAV = [('Artists', '/artists/'), ('Sponsorships', '/sponsorships/'), ('Events', '/events/'), ('IPs', '/ips/'), ('About', '/#about'), ('Contact', '#contact')]
 OP_URL = 'https://onepartnr.com/'
