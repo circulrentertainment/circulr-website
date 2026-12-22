@@ -2,7 +2,7 @@
    Format: ["Name", "City"] or ["Name", "City", "Role"] */
 window.CIRCULR_ARTISTS = {
   "comedians": [
-    ["Aakash Gupta", "Mumbai"],
+    ["Aakash Gupta", "New Delhi"],
     ["Aanchal Agrawal", "Mumbai"],
     ["Aashish Solanki", "New Delhi"],
     ["Abhijeet Deshpande", "Hyderabad"],
