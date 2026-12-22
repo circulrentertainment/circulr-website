@@ -127,6 +127,7 @@ window.CIRCULR_ARTISTS = {
     ["Tonakshi Kalra", "Mumbai"],
     ["Urjita Wani", "Mumbai"],
     ["Urooj Ashfaq Dingankar", "Mumbai"],
+    ["Varun Grover", "Mumbai"],
     ["Vikram Arul Vidyapathi", "Chennai"],
     ["Vinay Sharma", "Mumbai"],
     ["Vishal Sivakumar", "Bengaluru"],
