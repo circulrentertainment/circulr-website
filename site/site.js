@@ -311,7 +311,9 @@ function progress(n){ bProg.forEach(function(i, k){ i.classList.toggle('on', k <
 function whoHTML(){
   if(state.artist){
     var ini = state.artist.split(/\s+/).map(function(w){ return w.charAt(0); }).join('').slice(0,2).toUpperCase();
-    return '<div class="who"><div class="av">' + esc(ini) + '</div><div><b>' + esc(state.artist) + '</b><span class="mono">' + esc(state.role || 'Artist') + (state.city ? ' · ' + esc(state.city) : '') + '</span></div></div>';
+    var slug = state.artist.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    var pic = (window.CIRCULR_AV || []).indexOf(slug) > -1 ? '<img src="/img/avatars/' + slug + '.jpg" alt="">' : esc(ini);
+    return '<div class="who"><div class="bav' + (pic.charAt(0) === '<' ? ' pic' : '') + '">' + pic + '</div><div><b>' + esc(state.artist) + '</b><span class="mono">' + esc(state.role || 'Artist') + (state.city ? ' · ' + esc(state.city) : '') + '</span></div></div>';
   }
   return '<div class="who"><div class="av">✺</div><div><b>' + esc(state.title || 'Book with Circulr') + '</b><span class="mono">We reply within one working day</span></div></div>';
 }
