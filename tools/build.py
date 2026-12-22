@@ -255,7 +255,7 @@ FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'g
         ('Anirban Dasgupta', 'anirban-dasgupta-pune.jpg'), ('Varun Grover', 'varun-grover-mumbai.jpg'),
         ('Gurleen Pannu', 'gurleen-pannu-pune.jpg'), ('Raunaq Rajani', 'raunaq-rajani-starbucks.jpg'),
         ('Shamik Chakrabarti', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg'), ('Inder Sahani', 'inder-sahani-noida.jpg'),
-        ('Joel Dsouza', 'joel-dsouza-pune.jpg')]
+        ('Joel Dsouza', 'joel-dsouza-pune.jpg'), ('Daniel Fernandes', 'daniel-fernandes-mumbai.jpg')]
 def featured(items=None, role='Stand-up comedian', blurb='A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.'):
     c = ''.join(f"""<div role="button" tabindex="0" class="fc" data-book data-artist="{e(n)}" data-city="{e(_roster.get(n, ''))}" data-role="{e(role)}" data-cursor="Book">
 <div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{ig(n)}</b><span class="mono">{e(_roster.get(n, ''))}</span></span>{arrow()}</div></div>""" for n, img in (items or FEAT))
@@ -267,6 +267,7 @@ WORK_MUSIC = [('Arjun Kanungo', 'Live show · NM Umang', 'Mumbai'), ('Zaeden', '
 WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show', 'Mumbai'), ('Anirban Dasgupta', 'Live show', 'Pune'),
         ('Varun Grover', 'Live show', 'Mumbai'), ('Gurleen Pannu', 'Live show', 'Pune'),
         ('Inder Sahani', 'Live show', 'Noida'), ('Joel Dsouza', 'Live show', 'Pune'),
+        ('Daniel Fernandes', 'Live show', 'Mumbai'),
         ('Raunaq Rajani', 'Brand collaboration · Starbucks', 'Content'), ('Gurleen Pannu', 'Brand collaboration · Swiggy Servd', 'Content'),
         ('Shamik Chakrabarti', 'Brand collaboration · Pretoria Capitals (SA20)', 'Content')]
 def worklog(rows=None, what='comedians'):
