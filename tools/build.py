@@ -256,7 +256,7 @@ FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'g
         ('Gurleen Pannu', 'gurleen-pannu-pune.jpg'), ('Raunaq Rajani', 'raunaq-rajani-starbucks.jpg'),
         ('Shamik Chakrabarti', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg'), ('Inder Sahani', 'inder-sahani-noida.jpg'),
         ('Joel Dsouza', 'joel-dsouza-pune.jpg'), ('Daniel Fernandes', 'daniel-fernandes-mumbai.jpg'),
-        ('Inder Sahani', 'inder-sahani-mumbai.jpg'), ('Varun Grover', 'varun-grover-mumbai-2.jpg'), ('Joel Dsouza', 'joel-dsouza-karjat.jpg'), ('Relationshit Advice', 'relationshit-advice-mumbai-wide.jpg', 'Comedy talk show · Mumbai'),
+        ('Inder Sahani', 'inder-sahani-mumbai.jpg'), ('Varun Grover', 'varun-grover-mumbai-2.jpg'), ('Joel Dsouza', 'joel-dsouza-karjat.jpg'), ('Piyush Sharma', 'piyush-sharma-mumbai.jpg'), ('Relationshit Advice', 'relationshit-advice-mumbai-wide.jpg', 'Comedy talk show · Mumbai'),
         ('Nation Wants To Guess', 'nation-wants-to-guess-mumbai-wide.jpg', 'Comedy quiz show · Mumbai')]
 def featured(items=None, role='Stand-up comedian', blurb='A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.'):
     def card(n, img, show=None, city=None):
@@ -279,7 +279,7 @@ WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show
         ('Varun Grover', 'Live show', 'Mumbai'), ('Gurleen Pannu', 'Live show', 'Pune'),
         ('Inder Sahani', 'Live show', 'Noida'), ('Joel Dsouza', 'Live show', 'Pune'),
         ('Daniel Fernandes', 'Live show', 'Mumbai'),
-        ('Joel Dsouza', 'Live show', 'Karjat'), ('Inder Sahani', 'Live show', 'Mumbai'), ('Raunaq Rajani', 'Relationshit Advice · Live show', 'Mumbai'),
+        ('Joel Dsouza', 'Live show', 'Karjat'), ('Piyush Sharma', 'Live show', 'Mumbai'), ('Inder Sahani', 'Live show', 'Mumbai'), ('Raunaq Rajani', 'Relationshit Advice · Live show', 'Mumbai'),
         ('Raunaq Rajani', 'Brand collaboration · Starbucks', 'Content'), ('Gurleen Pannu', 'Brand collaboration · Swiggy Servd', 'Content'),
         ('Shamik Chakrabarti', 'Brand collaboration · Pretoria Capitals (SA20)', 'Content')]
 def worklog(rows=None, what='comedians'):
