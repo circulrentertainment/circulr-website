@@ -10,7 +10,7 @@ function send_security_headers(): void
     header('Cache-Control: no-store');
 }
 
-function json_out(array $data, int $status = 200): never
+function json_out(array $data, int $status = 200): void
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');

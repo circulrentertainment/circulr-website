@@ -101,7 +101,6 @@ function booking_to_sheet(array $d): bool
     ]);
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
     if ($body === false || $code >= 400) { error_log("sheet: HTTP $code"); return false; }
     $j = json_decode((string)$body, true);
     return !is_array($j) || !empty($j['ok']);
