@@ -13,8 +13,10 @@ require_once __DIR__ . '/lib/gst.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/ui.php';
 require_once __DIR__ . '/lib/data.php';
+require_once __DIR__ . '/lib/party.php';
+require_once __DIR__ . '/lib/invoice_doc.php';
 
-const ERP_ASSET_VER = '4';
+const ERP_ASSET_VER = '5';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -25,7 +27,7 @@ const ERP_PAGES = [
     'products' => ['products', true], 'product_edit' => ['product_edit', true],
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true],
-    'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true],
+    'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true], 'gstcert' => ['gstcert', true],
 ];
 
 function erp_main(): void

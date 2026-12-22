@@ -54,7 +54,8 @@ function page_start(string $title, string $active): void
     }
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
-        . '<link rel="icon" href="/img/favicon-32.png"><link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '"></head><body>'
+        . '<link rel="icon" href="/img/favicon-32.png"><link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '">'
+        . '<link rel="stylesheet" href="/erp/assets/invoice.css?v=' . ERP_ASSET_VER . '"></head><body>'
         . '<div class="shell"><nav class="side" aria-label="ERP"><a class="brand" href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP · PRIVATE</span></a>'
         . '<div class="links">' . $nav . '</div>'
         . '<div class="who"><a href="' . h(url('security')) . '">Password &amp; sign-in</a>'

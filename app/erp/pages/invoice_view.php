@@ -119,5 +119,11 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
   <?php endif; ?>
 </aside>
 </div>
-<?php
+<?php if ($isSale): ?>
+<section class="stack" aria-label="Invoice as your client will see it">
+  <div class="card-h" style="padding:0"><h2>As your client will see it</h2><?= btn(url('invoice_print', ['id' => $id]), 'Print / save PDF') ?></div>
+  <?= invoice_missing_note() ?>
+  <div class="docwrap"><?= invoice_doc($inv) ?></div>
+</section>
+<?php endif;
 page_end();

@@ -140,9 +140,11 @@ function roster_from_site(): array
 function import_roster(): int
 {
     $added = 0;
-    $sac = setting('default_sac');
+    $sac = setting('default_sac', '999629');
+    $have = array_flip(array_map('mb_strtolower', q('SELECT name FROM erp_products')->fetchAll(PDO::FETCH_COLUMN)));
     foreach (roster_from_site() as $a) {
-        if (q('SELECT id FROM erp_products WHERE name = ?', [$a['name']])->fetch()) continue;
+        if (isset($have[mb_strtolower($a['name'])])) continue;
+        $have[mb_strtolower($a['name'])] = 1;
         q("INSERT INTO erp_products (code, name, category, city, sac, gst_rate, active, source, created_at) VALUES (?, ?, ?, ?, ?, 18, 1, 'roster', NOW())",
             [next_product_code(), $a['name'], $a['category'], $a['city'], $sac]);
         $added++;
@@ -155,4 +157,20 @@ function csv_cell($v): string
     $v = (string)$v;
     if ($v !== '' && strpos('=+-@', $v[0]) !== false && !is_numeric($v)) $v = "'" . $v;
     return '"' . str_replace('"', '""', $v) . '"';
+}
+
+/** "Trisha Pathak - Corporate Show - Mumbai": artist, then what it was, then the city. */
+function line_description(?array $product, string $work, string $city): string
+{
+    return implode(' - ', array_filter([$product['name'] ?? '', $work, $city], 'strlen'));
+}
+
+/** For lines saved before artist / work / city were kept apart. */
+function line_parts(array $l, ?array $product): array
+{
+    if (($l['work'] ?? '') !== '' || ($l['city'] ?? '') !== '') return [$l['work'], $l['city']];
+    $d = (string)($l['description'] ?? '');
+    if ($product && stripos($d, $product['name'] . ' - ') === 0) $d = substr($d, strlen($product['name']) + 3);
+    elseif ($product && strcasecmp($d, $product['name']) === 0) $d = '';
+    return [$d, ''];
 }

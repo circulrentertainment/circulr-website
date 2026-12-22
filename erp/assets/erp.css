@@ -131,3 +131,23 @@ body.bare{background:var(--dark);min-height:100vh}
 .key{display:block;margin-top:8px;padding:10px;background:#f4f1ec;border-radius:8px;word-break:break-all}
 @media print{.side,.actions,.filters,form .btn{display:none!important}.main{padding:0}.warn-card{border:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* GST certificate reader, new client box, invoice lines */
+.certbox{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border:1px dashed #cfc7bd;border-radius:12px;background:#faf8f5}
+.certpick{flex-direction:row;cursor:pointer}
+.certpick .btn{pointer-events:none}
+.certpick:focus-within .btn{outline:3px solid var(--o);outline-offset:2px}
+.hint.good{color:#1a5a2a}.hint.bad{color:#8f1d14}
+.newparty{padding:16px;border:2px solid var(--o);border-radius:14px;background:#fffaf6}
+.newparty[hidden]{display:none}
+h3{margin:0;font-size:15px;font-weight:700;text-transform:uppercase}
+.lines{display:flex;flex-direction:column}
+.line{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px 12px;padding:16px 20px;border-top:1px solid #eee9e2;align-items:end}
+.line:first-child{border-top:0}
+.l-art{grid-column:span 5}.l-work{grid-column:span 4}.l-city{grid-column:span 3}
+.l-sac{grid-column:span 2}.l-qty{grid-column:span 2}.l-rate{grid-column:span 4}.l-gst{grid-column:span 3}
+.l-x{grid-column:span 1;justify-self:end;width:44px;height:44px}
+.l-prints{grid-column:1/-1;margin:0;font-size:13px;color:var(--mut)}
+.l-prints b{color:var(--ink)}
+.line .rate{border:2px solid var(--o);background:#fff8f3;font-weight:600;text-align:right}
+@media (max-width:640px){.l-art,.l-work{grid-column:1/-1}.l-city,.l-sac{grid-column:span 6}.l-qty{grid-column:span 3}.l-rate{grid-column:span 5}.l-gst{grid-column:span 3}}
