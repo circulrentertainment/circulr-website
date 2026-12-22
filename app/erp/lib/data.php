@@ -159,7 +159,7 @@ function csv_cell($v): string
     return '"' . str_replace('"', '""', $v) . '"';
 }
 
-/** "Trisha Pathak - Corporate Show - Mumbai": artist, then what it was, then the city. */
+/** "Artist Name - Corporate Show - City": artist, then what it was, then the city. */
 function line_description(?array $product, string $work, string $city): string
 {
     return implode(' - ', array_filter([$product['name'] ?? '', $work, $city], 'strlen'));
