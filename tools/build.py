@@ -256,20 +256,22 @@ FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'g
         ('Gurleen Pannu', 'gurleen-pannu-pune.jpg'), ('Raunaq Rajani', 'raunaq-rajani-starbucks.jpg'),
         ('Shamik Chakrabarti', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg'), ('Inder Sahani', 'inder-sahani-noida.jpg'),
         ('Joel Dsouza', 'joel-dsouza-pune.jpg')]
-def featured():
-    c = ''.join(f"""<div role="button" tabindex="0" class="fc" data-book data-artist="{e(n)}" data-city="{e(_roster.get(n, ''))}" data-role="Stand-up comedian" data-cursor="Book">
-<div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{ig(n)}</b><span class="mono">{e(_roster.get(n, ''))}</span></span>{arrow()}</div></div>""" for n, img in FEAT)
-    return f"""<section class="seclite"><div class="sec-h"><div><p class="mono label" data-reveal>Featured</p><h2 class="disp" data-split>On stage<br>with Circulr</h2></div><p data-reveal>A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.</p></div>
+def featured(items=None, role='Stand-up comedian', blurb='A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.'):
+    c = ''.join(f"""<div role="button" tabindex="0" class="fc" data-book data-artist="{e(n)}" data-city="{e(_roster.get(n, ''))}" data-role="{e(role)}" data-cursor="Book">
+<div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{ig(n)}</b><span class="mono">{e(_roster.get(n, ''))}</span></span>{arrow()}</div></div>""" for n, img in (items or FEAT))
+    return f"""<section class="seclite"><div class="sec-h"><div><p class="mono label" data-reveal>Featured</p><h2 class="disp" data-split>On stage<br>with Circulr</h2></div><p data-reveal>{blurb}</p></div>
 <div class="cfeat" data-reveal>{c}</div></section>
 """
+FEAT_MUSIC = [('Arjun Kanungo', 'arjun-kanungo-nm-umang.jpg'), ('Zaeden', 'zaeden-nm-umang.jpg')]
+WORK_MUSIC = [('Arjun Kanungo', 'Live show · NM Umang', 'Mumbai'), ('Zaeden', 'Live show · NM Umang', 'Mumbai')]
 WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show', 'Mumbai'), ('Anirban Dasgupta', 'Live show', 'Pune'),
         ('Varun Grover', 'Live show', 'Mumbai'), ('Gurleen Pannu', 'Live show', 'Pune'),
         ('Inder Sahani', 'Live show', 'Noida'), ('Joel Dsouza', 'Live show', 'Pune'),
         ('Raunaq Rajani', 'Brand collaboration · Starbucks', 'Content'), ('Gurleen Pannu', 'Brand collaboration · Swiggy Servd', 'Content'),
         ('Shamik Chakrabarti', 'Brand collaboration · Pretoria Capitals (SA20)', 'Content')]
-def worklog():
-    r = ''.join(f'<div class="logr"><b class="nmr">{avatar(a)}{ig(a)}</b><span>{e(w)}</span><span class="mono">{e(c)}</span></div>' for a, w, c in WORK)
-    return f"""<section class="sec"><div class="sec-h"><div><p class="mono label" data-reveal>Our work</p><h2 class="disp" data-split>Recent<br>bookings</h2></div><p data-reveal>Shows we’ve produced and brand work we’ve delivered with comedians.</p></div>
+def worklog(rows=None, what='comedians'):
+    r = ''.join(f'<div class="logr"><b class="nmr">{avatar(a)}{ig(a)}</b><span>{e(w)}</span><span class="mono">{e(c)}</span></div>' for a, w, c in (rows or WORK))
+    return f"""<section class="sec"><div class="sec-h"><div><p class="mono label" data-reveal>Our work</p><h2 class="disp" data-split>Recent<br>bookings</h2></div><p data-reveal>Shows we’ve produced and brand work we’ve delivered with {what}.</p></div>
 <div class="logc" data-reveal><div class="logr hd"><span>Artist</span><span>What</span><span>Where</span></div>{r}</div></section>
 """
 
@@ -288,7 +290,8 @@ page('/artists/musicians/', 'Book Singers & Musicians | Circulr Entertainment',
      'Book singers and live acts for concerts, college fests, corporate nights and weddings through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Musicians', '')], 'Musicians',
                       'Singers and live acts for stages of every size. Tap a name and tell us about your event.') +
-     catalogue('musicians', 'Singer') + cta('Looking for<br>a different sound?', 'Tell us', ''), scripts=['/site/artists.js'])
+     featured(FEAT_MUSIC, 'Singer', 'A few of the singers we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
+     catalogue('musicians', 'Singer') + worklog(WORK_MUSIC, 'musicians') + cta('Looking for<br>a different sound?', 'Tell us', ''), scripts=['/site/artists.js'])
 page('/artists/content-creators/', 'Book Content Creators | Circulr Entertainment',
      'Book content creators for brand campaigns, collaborations and appearances through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Content Creators', '')], 'Content<br>Creators',

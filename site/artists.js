@@ -136,7 +136,9 @@ window.CIRCULR_ARTISTS = {
   ],
   "musicians": [
     ["Anjana Padmanabhan", "Mumbai", "Singer"],
-    ["Yashasvi Bhardwaj", "New Delhi", "Singer"]
+    ["Arjun Kanungo", "Mumbai", "Singer"],
+    ["Yashasvi Bhardwaj", "New Delhi", "Singer"],
+    ["Zaeden", "Mumbai", "Singer"]
   ],
   "creators": [
     ["Abhilasha Jain", "Guwahati", "Content creator"]
