@@ -256,8 +256,8 @@ FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'g
         ('Gurleen Pannu', 'gurleen-pannu-pune.jpg'), ('Raunaq Rajani', 'raunaq-rajani-starbucks.jpg'),
         ('Shamik Chakrabarti', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg'), ('Inder Sahani', 'inder-sahani-noida.jpg'),
         ('Joel Dsouza', 'joel-dsouza-pune.jpg'), ('Daniel Fernandes', 'daniel-fernandes-mumbai.jpg'),
-        ('Inder Sahani', 'inder-sahani-mumbai.jpg'), ('Varun Grover', 'varun-grover-mumbai-2.jpg'), ('Relationshit Advice', 'relationshit-advice-mumbai.jpg', 'Comedy talk show · Mumbai'),
-        ('Nation Wants To Guess', 'nation-wants-to-guess-mumbai.jpg', 'Comedy quiz show · Mumbai')]
+        ('Inder Sahani', 'inder-sahani-mumbai.jpg'), ('Varun Grover', 'varun-grover-mumbai-2.jpg'), ('Relationshit Advice', 'relationshit-advice-mumbai-wide.jpg', 'Comedy talk show · Mumbai'),
+        ('Nation Wants To Guess', 'nation-wants-to-guess-mumbai-wide.jpg', 'Comedy quiz show · Mumbai')]
 def featured(items=None, role='Stand-up comedian', blurb='A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.'):
     def card(n, img, show=None, city=None):
         # A show (one of Circulr's IPs) opens an IP enquiry; an artist opens a booking for that artist.
