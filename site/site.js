@@ -226,7 +226,7 @@ if(rt.length && !reduce){
 /* ===== Catalogue ===== */
 var cat = $('[data-catalogue]');
 if(cat && window.CIRCULR_ARTISTS){
-  var list = window.CIRCULR_ARTISTS[cat.dataset.catalogue] || [], role = cat.dataset.role || 'Artist';
+  var IG = window.CIRCULR_IG || {}, list = window.CIRCULR_ARTISTS[cat.dataset.catalogue] || [], role = cat.dataset.role || 'Artist';
   var grid = $('.cat-list', cat), q = $('.search input', cat), chipsEl = $('.cat-chips', cat), azEl = $('.az', cat);
   var city = 'All';
   var counts = {}; list.forEach(function(a){ counts[a[1]] = (counts[a[1]] || 0) + 1; });
@@ -243,7 +243,8 @@ if(cat && window.CIRCULR_ARTISTS){
     grid.innerHTML = rows.length ? order.map(function(L){
       return '<section class="grp" id="l-' + L + '"><div class="L disp">' + L + '</div><div class="cells">' + groups[L].map(function(a){
         var d = animate ? ' style="animation-delay:' + Math.min(n++ * 0.012, .6) + 's"' : '';
-        return '<button type="button" class="cell' + (animate ? ' enter' : '') + '"' + d + ' data-cursor="Book" data-artist="' + esc(a[0]) + '" data-city="' + esc(a[1]) + '"><b>' + esc(a[0]) + '</b><span class="mono">' + esc(a[2] || a[1]) + (a[2] ? ' · ' + esc(a[1]) : '') + '</span><em>Book →</em></button>';
+        var h = IG[a[0]], nm = h ? '<a class="ig" href="https://www.instagram.com/' + esc(h) + '/" target="_blank" rel="noopener" title="' + esc(a[0]) + ' on Instagram">' + esc(a[0]) + '</a>' : esc(a[0]);
+        return '<div role="button" tabindex="0" class="cell' + (animate ? ' enter' : '') + '"' + d + ' data-cursor="Book" data-artist="' + esc(a[0]) + '" data-city="' + esc(a[1]) + '"><b>' + nm + '</b><span class="mono">' + esc(a[2] || a[1]) + (a[2] ? ' · ' + esc(a[1]) : '') + '</span><em>Book →</em></div>';
       }).join('') + '</div></section>';
     }).join('') : '<p class="empty">No match. Try another name or city, or <button type="button" class="chip" data-book>tell us who you\'re looking for</button></p>';
     azEl.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(function(L){ return groups[L] ? '<a href="#l-' + L + '">' + L + '</a>' : '<span>' + L + '</span>'; }).join('');
@@ -262,7 +263,7 @@ if(cat && window.CIRCULR_ARTISTS){
     c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
   });
   grid.addEventListener('click', function(e){
-    var c = e.target.closest('.cell'); if(!c) return;
+    var c = e.target.closest('.cell'); if(!c || e.target.closest('a.ig')) return;
     openBooking({artist: c.dataset.artist, city: c.dataset.city, role: role});
   });
 }
@@ -426,6 +427,8 @@ bk.addEventListener('click', function(e){
 bk.addEventListener('submit', function(e){ e.preventDefault(); submit(e.target); });
 bk.addEventListener('input', function(e){ var f = e.target.closest('.f'); if(f) f.classList.remove('err'); });
 addEventListener('keydown', function(e){
+  var rb = e.target.closest && e.target.closest('[role="button"]');
+  if(rb && e.target === rb && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); rb.click(); return; }
   if(e.key === 'Escape'){ if(bk.classList.contains('open')) closeBooking(); else if(body.classList.contains('menu-open') && burger) burger.click(); }
   if(e.key === 'Tab' && bk.classList.contains('open')){
     var f = $$('button,a[href],input:not([tabindex="-1"]),select,textarea', $('.panel', bk)).filter(function(el){ return el.offsetParent !== null; });
@@ -435,7 +438,7 @@ addEventListener('keydown', function(e){
   }
 });
 document.addEventListener('click', function(e){
-  var b = e.target.closest('[data-book]'); if(!b) return;
+  var b = e.target.closest('[data-book]'); if(!b || e.target.closest('a.ig')) return;
   e.preventDefault();
   if(body.classList.contains('menu-open') && burger) burger.click();
   openBooking({ type: b.dataset.book || '', title: b.dataset.title || '', artist: b.dataset.artist || '', city: b.dataset.city || '', role: b.dataset.role || '' });

@@ -595,3 +595,8 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 .wipe.cover .wcap{opacity:1;transform:none}
 .wipe.out .wcap{opacity:0;transition-delay:0s}
 .loader .lcap{font-weight:700;font-size:clamp(14px,1.5vw,18px)}
+/* Instagram name links */
+a.ig{color:inherit;text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1.5px no-repeat;transition:background-size .35s var(--ease),color .3s;position:relative;z-index:1}
+a.ig:hover,a.ig:focus-visible{background-size:100% 1.5px}
+.marquee a.ig:hover{color:var(--o);background-size:0 0}
+.cell[role="button"]:focus-visible,.cfeat .fc[role="button"]:focus-visible{outline:2px solid var(--o);outline-offset:-2px}

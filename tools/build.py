@@ -9,8 +9,14 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20261227'
+VER = '20261228'
 e = html.escape
+# Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
+_ig = {'Varun Grover': 'vidushak'}
+_ig.update(__import__('re').findall(r'^  "([^"]+)": "([^"]+)"', open(os.path.join(ROOT, 'site', 'artists.js')).read().split('CIRCULR_IG', 1)[-1], __import__('re').M))
+def ig(n, cls='ig'):
+    h = _ig.get(n)
+    return f'<a class="{cls}" href="https://www.instagram.com/{e(h)}/" target="_blank" rel="noopener" title="{e(n)} on Instagram">{e(n)}</a>' if h else e(n)
 
 NAV = [('Artists', '/artists/'), ('Sponsorships', '/sponsorships/'), ('Events', '/events/'), ('IPs', '/ips/'), ('About', '/#about'), ('Contact', '#contact')]
 OP_URL = 'https://onepartnr.com/'
@@ -163,7 +169,7 @@ ring = f'''<div class="ringwrap" aria-hidden="true">
   <div class="ring">{qis}<i class="cross1"></i><i class="cross2"></i><div class="core"><img src="/img/circulr-wordmark.png" alt=""></div></div>
 </div>'''
 names = ['Abhishek Upmanyu', 'Gaurav Kapoor', 'Varun Grover', 'Anirban Dasgupta', 'Gurleen Pannu', 'Raunaq Rajani', 'Shamik Chakrabarti', 'Suhani Shah']
-mq = ''.join(f'<span>{n}</span><span class="st">✺</span>' for n in names)
+mq = ''.join(f'<span>{ig(n, "ig mq")}</span><span class="st">✺</span>' for n in names)
 home = f'''<section class="hero">
   <h1 class="skip">Circulr Entertainment: artists, sponsorships, events and IPs</h1>
   <div class="quad">{quad}</div>
@@ -235,13 +241,14 @@ def catalogue(key, role):
 _roster = {}
 _src = open(os.path.join(ROOT, 'site', 'artists.js')).read()
 for _n, _c in __import__('re').findall(r'\["([^"]+)", "([^"]+)"', _src): _roster.setdefault(_n, _c)
+
 FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'gaurav-kapoor-mumbai.jpg'),
         ('Anirban Dasgupta', 'anirban-dasgupta-pune.jpg'), ('Varun Grover', 'varun-grover-mumbai.jpg'),
         ('Gurleen Pannu', 'gurleen-pannu-pune.jpg'), ('Raunaq Rajani', 'raunaq-rajani-starbucks.jpg'),
         ('Shamik Chakrabarti', 'shamik-chakrabarti-pretoria-capitals-sa20.jpg')]
 def featured():
-    c = ''.join(f"""<button type="button" class="fc" data-book data-artist="{e(n)}" data-city="{e(_roster.get(n, ''))}" data-role="Stand-up comedian" data-cursor="Book">
-<div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{e(n)}</b><span class="mono">{e(_roster.get(n, ''))}</span></span>{arrow()}</div></button>""" for n, img in FEAT)
+    c = ''.join(f"""<div role="button" tabindex="0" class="fc" data-book data-artist="{e(n)}" data-city="{e(_roster.get(n, ''))}" data-role="Stand-up comedian" data-cursor="Book">
+<div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{ig(n)}</b><span class="mono">{e(_roster.get(n, ''))}</span></span>{arrow()}</div></div>""" for n, img in FEAT)
     return f"""<section class="seclite"><div class="sec-h"><div><p class="mono label" data-reveal>Featured</p><h2 class="disp" data-split>On stage<br>with Circulr</h2></div><p data-reveal>A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.</p></div>
 <div class="cfeat" data-reveal>{c}</div></section>
 """
@@ -250,7 +257,7 @@ WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show
         ('Raunaq Rajani', 'Brand collaboration · Starbucks', 'Content'), ('Gurleen Pannu', 'Brand collaboration · Swiggy Servd', 'Content'),
         ('Shamik Chakrabarti', 'Brand collaboration · Pretoria Capitals (SA20)', 'Content')]
 def worklog():
-    r = ''.join(f'<div class="logr"><b>{e(a)}</b><span>{e(w)}</span><span class="mono">{e(c)}</span></div>' for a, w, c in WORK)
+    r = ''.join(f'<div class="logr"><b>{ig(a)}</b><span>{e(w)}</span><span class="mono">{e(c)}</span></div>' for a, w, c in WORK)
     return f"""<section class="sec"><div class="sec-h"><div><p class="mono label" data-reveal>Our work</p><h2 class="disp" data-split>Recent<br>bookings</h2></div><p data-reveal>Shows we’ve produced and brand work we’ve delivered with comedians.</p></div>
 <div class="logc" data-reveal><div class="logr hd"><span>Artist</span><span>What</span><span>Where</span></div>{r}</div></section>
 """
