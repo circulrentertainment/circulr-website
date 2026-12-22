@@ -6,7 +6,7 @@ $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $r && ($_POST['act'] ?? '') === 'delete') {
     delete_party($id);
     erp_log('party_deleted', $r['name'] . ($r['gstin'] ? ' ' . $r['gstin'] : ''));
-    flash($r['name'] . ' deleted.' . (party_use_count($id) ? ' Their invoices and bills are kept, with the details they were made with.' : ''));
+    flash($r['name'] . ' moved to the Bin. You can restore them from there for ' . BIN_DAYS . ' days.' . (party_use_count($id) ? ' Their invoices and bills are kept as they are.' : ''));
     redirect('parties');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -32,7 +32,7 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
   <div class="span2 actions"><button class="btn pri" type="submit">Save</button><a class="btn" href="<?= h(url('parties')) ?>">Cancel</a></div>
 </form>
 <?php if ($r): $uses = party_use_count($id); $who = $r['kind'] === 'vendor' ? 'vendor' : 'client'; ?>
-<form method="post" class="narrow-form del-party" data-confirm="<?= h('Delete ' . $r['name'] . ' for good?' . ($uses ? ' Their ' . $uses . ' invoice' . ($uses > 1 ? 's and bills stay' : ' or bill stays') . ', keeping the name, address, GSTIN and PAN on ' . ($uses > 1 ? 'them' : 'it') . '.' : '') . ($r['cert_file'] ? ' Their saved GST certificate is deleted too.' : '') . ' This can’t be undone.') ?>">
+<form method="post" class="narrow-form del-party" data-confirm="<?= h('Move ' . $r['name'] . ($r['cert_file'] ? ' and their GST certificate' : '') . ' to the Bin? You can restore them for ' . BIN_DAYS . ' days.' . ($uses ? ' Their ' . $uses . ' invoice' . ($uses > 1 ? 's and bills stay' : ' or bill stays') . ', keeping the name, address, GSTIN and PAN on ' . ($uses > 1 ? 'them' : 'it') . '.' : '')) ?>">
   <?= csrf_field() ?><input type="hidden" name="act" value="delete">
   <button class="linkbtn small del" type="submit">Delete this <?= $who ?></button>
   <span class="hint"><?= $uses ? 'Their ' . $uses . ' invoice' . ($uses > 1 ? 's and bills are' : ' or bill is') . ' kept as they are.' : 'They aren’t on any invoice or bill.' ?></span>

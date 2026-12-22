@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($newParty) $err = party_error($np) ?: party_cert_error('np_cert');
     elseif (!$party) $err = $isSale ? 'Choose who the invoice is for, or upload their GST certificate.' : 'Choose who the bill is from.';
     if (!$err && $isSale && $v['want_number'] !== '') $err = number_error($v['want_number'], (int)$id);
-    if (!$err && array_filter($lines, function ($l) { return $l['new_artist'] === ''; })) $err = 'Type the new artist’s name, or pick one from the list.';
+    if (!$err && array_filter($lines, function ($l) { return $l['new_artist'] === ''; })) $err = 'Type the name of the new artist or service, or pick one from the list.';
     if (!$err && !$newParty && $party) {
         if ($v['bill_name'] === '') $v['bill_name'] = $party['name'];
         if ($v['bill_gstin'] !== '' && !gstin_valid($v['bill_gstin'])) $err = 'The client’s GSTIN doesn’t look right: it should be 15 characters, like 27AAAAA0000A1Z5.';
@@ -177,6 +177,7 @@ $plist = parties($isSale ? 'client' : 'vendor');
 $groups = [];
 foreach (products() as $p) $groups[$p['category'] ?: 'Other'][] = $p;
 ksort($groups);
+if (isset($groups['Services'])) $groups = ['Services' => $groups['Services']] + $groups; // services first, then artists
 $works = ['Corporate Show', 'Brand Work', 'College Fest', 'Wedding', 'Private Party', 'Club Gig', 'Concert', 'Content Collaboration', 'Hosting', 'Travel & Stay'];
 foreach (q("SELECT DISTINCT work FROM erp_invoice_lines WHERE work <> '' ORDER BY work LIMIT 100")->fetchAll(PDO::FETCH_COLUMN) as $w) if (!in_array($w, $works, true)) $works[] = $w;
 $showNew = $v['party_id'] === 'new';
@@ -239,11 +240,11 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
     <div class="lines" data-lines>
     <?php foreach ($lines as $l): ?>
       <div class="line">
-        <div class="l-art"><label>Artist<select name="l[product_id][]" data-prod><option value="">— Not an artist (type in “What”) —</option>
-          <option value="new"<?= ($l['new_artist'] ?? null) !== null ? ' selected' : '' ?>>+ Someone new (type the name)</option>
+        <div class="l-art"><label>Artist or service<select name="l[product_id][]" data-prod><option value="">— Neither (type it in “What”) —</option>
+          <option value="new"<?= ($l['new_artist'] ?? null) !== null ? ' selected' : '' ?>>+ New artist or service (type the name)</option>
           <?php foreach ($groups as $cat => $ps): ?><optgroup label="<?= h($cat) ?>"><?php foreach ($ps as $p): ?><option value="<?= (int)$p['id'] ?>" data-name="<?= h($p['name']) ?>" data-sac="<?= h($p['sac']) ?>" data-gst="<?= h(rtrim(rtrim((string)$p['gst_rate'], '0'), '.')) ?>"<?= (int)$p['id'] === (int)($l['product_id'] ?? 0) ? ' selected' : '' ?>><?= h($p['name']) ?></option><?php endforeach; ?></optgroup><?php endforeach; ?>
         </select></label>
-          <input name="l[new_artist][]" value="<?= h((string)($l['new_artist'] ?? '')) ?>" maxlength="200" placeholder="New artist’s name" aria-label="New artist’s name" data-newart<?= ($l['new_artist'] ?? null) !== null ? '' : ' hidden' ?>></div>
+          <input name="l[new_artist][]" value="<?= h((string)($l['new_artist'] ?? '')) ?>" maxlength="200" placeholder="Name of the artist or service" aria-label="New artist or service" data-newart<?= ($l['new_artist'] ?? null) !== null ? '' : ' hidden' ?>></div>
         <div class="l-work"><label>What<select data-worksel hidden><option value="">Choose…</option><?php foreach ($works as $w) echo '<option>' . h($w) . '</option>'; ?><option value="__other">+ Something else (type it)</option></select>
           <input name="l[work][]" value="<?= h($l['work'] ?? '') ?>" maxlength="200" list="works" placeholder="Corporate Show" aria-label="What it was" data-work></label></div>
         <label class="l-city">City<input name="l[city][]" value="<?= h($l['city'] ?? '') ?>" maxlength="80" placeholder="Mumbai" data-city></label>

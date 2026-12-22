@@ -42,12 +42,13 @@ function get_int(string $k): int
 
 const ERP_NAV = [
     'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills',
-    'products' => 'Artists (products)', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings',
-    'reports' => 'GST reports', 'settings' => 'Settings',
+    'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings',
+    'reports' => 'GST reports', 'settings' => 'Settings', 'bin' => 'Bin',
 ];
 
 function page_start(string $title, string $active): void
 {
+    bin_purge(); // anything in the Bin longer than 30 days is deleted for good
     $nav = '';
     foreach (ERP_NAV as $r => $label) {
         $nav .= '<a href="' . h(url($r)) . '"' . ($r === $active ? ' class="on" aria-current="page"' : '') . '>' . h($label) . '</a>';

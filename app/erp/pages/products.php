@@ -25,12 +25,12 @@ $cats = q("SELECT category, COUNT(*) n FROM erp_products GROUP BY category ORDER
 $noSac = (int)q("SELECT COUNT(*) FROM erp_products WHERE sac = ''")->fetchColumn();
 $total = (int)q('SELECT COUNT(*) FROM erp_products')->fetchColumn();
 
-page_start('Artists (products)', 'products');
-echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Artists as products',
+page_start('Artists & services', 'products');
+echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Artists & services',
     '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="import"><button class="btn" type="submit">Import from website roster</button></form>'
-    . btn(url('product_edit'), '+ Add product', true));
+    . btn(url('product_edit'), '+ Add artist or service', true));
 ?>
-<p class="lead">Every artist is a product you can put on an invoice. Products have no fixed price: you type the rate on each invoice, because every show is negotiated.</p>
+<p class="lead">Every artist and service (sponsorship, event planning, consulting, brand activations and more) can go on an invoice. None has a fixed price: you type the rate on each invoice. Check each service’s HSN/SAC code with your CA and change it here if needed.</p>
 <?php if ($noSac && $total): ?>
 <form method="post" class="flash warn inline-form"><?= csrf_field() ?><input type="hidden" name="act" value="fill_sac">
   <span><?= $noSac ?> product<?= $noSac === 1 ? ' has' : 's have' ?> no HSN/SAC code.</span>

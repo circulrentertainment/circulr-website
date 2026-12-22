@@ -165,3 +165,4 @@ label.check input{width:20px;min-height:20px;height:20px;accent-color:var(--o)}
 .inv-print .print-edit{padding-right:180px}
 @media (max-width:1100px){.inv-print .print-edit{padding-right:0}.inv-print .print-edit .edit-pill{display:none}}
 @media print{.inv-print .print-edit{padding:0}}
+.row-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.btn.danger{background:#fff;border-color:#e7b4ae;color:#8f1d14}

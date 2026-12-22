@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($act === 'delete') {
         delete_invoice($id);
         erp_log($isSale ? 'invoice_deleted' : 'bill_deleted', invoice_label($inv) . ' ' . $inv['total']);
-        flash(($inv['status'] === 'draft' ? 'Draft ' : ($isSale ? 'Invoice ' : 'Bill ')) . invoice_label($inv) . ' deleted.');
+        flash(($inv['number'] === '' ? '' : ($isSale ? 'Invoice ' : 'Bill ')) . invoice_label($inv) . ' moved to the Bin. You can restore it from there for ' . BIN_DAYS . ' days.');
         redirect($isSale ? 'invoices' : 'bills');
     } elseif ($act === 'renumber' && $isSale) {
         $n = post('number', 40);
@@ -49,12 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Payment of ' . money($amt) . ' recorded.');
         }
     } elseif ($act === 'unpay') {
-        $pid = (int)($_POST['payment_id'] ?? 0);
-        q('DELETE FROM erp_payments WHERE id = ? AND invoice_id = ?', [$pid, $id]);
-        $fresh = invoice($id);
-        if ($fresh['status'] !== 'cancelled') q('UPDATE erp_invoices SET status = ? WHERE id = ?', [$fresh['balance'] <= 0.005 ? 'paid' : 'issued', $id]);
+        delete_payment($id, (int)($_POST['payment_id'] ?? 0));
         erp_log('payment_removed', invoice_label($inv));
-        flash('Payment removed.');
+        flash('Payment moved to the Bin. You can restore it from there for ' . BIN_DAYS . ' days.');
     }
     redirect('invoice', ['id' => $id]);
 }
@@ -94,7 +91,7 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
       <div class="tw"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">Reference</th><th scope="col" class="r">Amount</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>
       <?php foreach ($inv['payments'] as $pay): ?>
         <tr><td><?= h(nice_date($pay['paid_on'])) ?></td><td><?= h($pay['mode']) ?></td><td><?= h($pay['reference']) ?></td><td class="r"><?= money((float)$pay['amount']) ?></td>
-        <td><form method="post" data-confirm="Remove this payment?"><?= csrf_field() ?><input type="hidden" name="act" value="unpay"><input type="hidden" name="payment_id" value="<?= (int)$pay['id'] ?>"><button class="linkbtn small" type="submit">Remove</button></form></td></tr>
+        <td><form method="post" data-confirm="Move this payment to the Bin? You can restore it for 30 days."><?= csrf_field() ?><input type="hidden" name="act" value="unpay"><input type="hidden" name="payment_id" value="<?= (int)$pay['id'] ?>"><button class="linkbtn small" type="submit">Remove</button></form></td></tr>
       <?php endforeach; ?></tbody></table></div>
     <?php else: ?><p class="muted">None yet.</p><?php endif; ?>
     <?php if ($inv['status'] !== 'cancelled' && $inv['balance'] > 0.005): ?>
@@ -140,8 +137,8 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
   </form>
   <?php endif; ?>
   <form method="post" data-confirm="<?= h($inv['status'] === 'draft'
-      ? 'Delete this draft for good?'
-      : 'Delete ' . invoice_label($inv) . ' for good? Its lines and payments go too, and this can’t be undone. If it was already sent to the client, cancelling is usually better for GST records.') ?>">
+      ? 'Move this draft to the Bin? You can restore it for ' . BIN_DAYS . ' days.'
+      : 'Move ' . invoice_label($inv) . ' to the Bin, with its lines and payments? You can restore it for ' . BIN_DAYS . ' days. If it was already sent to the client, cancelling is usually better for GST records.') ?>">
     <?= csrf_field() ?><input type="hidden" name="act" value="delete"><button class="linkbtn small del" type="submit">Delete this <?= $inv['status'] === 'draft' ? 'draft' : ($isSale ? 'invoice' : 'bill') ?></button></form>
 </aside>
 </div>

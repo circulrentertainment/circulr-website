@@ -127,17 +127,6 @@ function free_seq(?int $seq, string $fy, int $id): ?int
     return $taken ? null : $seq;
 }
 
-/** Removes an invoice or bill for good, with its lines and payments. */
-function delete_invoice(int $id): void
-{
-    $pdo = db();
-    $pdo->beginTransaction();
-    q('DELETE FROM erp_payments WHERE invoice_id = ?', [$id]);
-    q('DELETE FROM erp_invoice_lines WHERE invoice_id = ?', [$id]);
-    q('UPDATE erp_invoices SET linked_id = NULL WHERE linked_id = ?', [$id]);
-    q('DELETE FROM erp_invoices WHERE id = ?', [$id]);
-    $pdo->commit();
-}
 
 /** "CE/{FY}/TI/{N}" → CE/202627/TI/004. {FY} is the year pair 202627, {N} the 3-digit number. */
 function format_invoice_number(string $fy, int $seq): string
@@ -235,22 +224,4 @@ function line_parts(array $l, ?array $product): array
 function party_use_count(int $id): int
 {
     return (int)q('SELECT COUNT(*) FROM erp_invoices WHERE party_id = ?', [$id])->fetchColumn();
-}
-
-/**
- * Deletes a client or vendor and their GST certificate. Their invoices and bills stay,
- * each keeping the name, address, GSTIN and PAN it was made with.
- */
-function delete_party(int $id): void
-{
-    $p = party($id);
-    if (!$p) return;
-    $pdo = db();
-    $pdo->beginTransaction();
-    q("UPDATE erp_invoices SET bill_name = ?, bill_address = ?, bill_gstin = ?, bill_pan = ? WHERE party_id = ? AND bill_name = ''",
-      [$p['name'], (string)$p['address'], (string)$p['gstin'], (string)$p['pan'], $id]);
-    q('DELETE FROM erp_parties WHERE id = ?', [$id]);
-    $pdo->commit();
-    $f = (string)($p['cert_file'] ?? '');
-    if ($f !== '' && preg_match('/^party-\d+\.(pdf|jpg|png)$/', $f) && is_file(CIRCULR_PRIVATE . '/gst-certs/' . $f)) unlink(CIRCULR_PRIVATE . '/gst-certs/' . $f);
 }
