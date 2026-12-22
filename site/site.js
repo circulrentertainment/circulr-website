@@ -301,6 +301,8 @@ var TYPES = {
   ip:{label:'IP enquiry', multi:true, what:'Which IP? (pick all that apply)', opts:['The Hangout Club','F1 Community & Watch Parties','Relationshit Advice','Nation Wants To Guess'], extra:[['interest','I would like to','chips',true,['Attend','Partner as a brand','Host at my venue','Other'],true]], org:'Brand / organisation (optional)', dates:'Preferred date', city:true, aud:false}
 };
 var ARTIST_TYPES = ['brand','corporate','college','private','other'];
+/* Content creators are booked for brand work, not shows. */
+function typesFor(){ return (/creator/i.test(state.role || '') || /^\/artists\/content-creators\//.test(location.pathname)) ? ['brand','other'] : ARTIST_TYPES; }
 
 var bk = document.createElement('div'); bk.className = 'bk'; bk.setAttribute('aria-hidden','true');
 bk.innerHTML = '<div class="dim" data-close></div><div class="panel" role="dialog" aria-modal="true" aria-label="Booking request"><div class="ph"><span class="mono">Booking request</span><button class="x" type="button" data-close aria-label="Close">✕</button></div><div class="prog"><i></i><i></i><i></i></div><div class="body"></div></div>';
@@ -320,7 +322,7 @@ function whoHTML(){
 function step1(){
   progress(1);
   bBody.innerHTML = '<div class="stepv">' + whoHTML() + '<div class="bq">What would you like to book?</div>' +
-    ARTIST_TYPES.map(function(k, i){ var t = TYPES[k];
+    typesFor().map(function(k, i){ var t = TYPES[k];
       return '<button type="button" class="opt" data-type="' + k + '"><span class="n mono">0' + (i+1) + '</span><span><b>' + t.label + '</b><small>' + t.hint + '</small></span><span class="arrowc">→</span></button>';
     }).join('') + '<p class="mono" style="color:var(--g);margin-top:18px">Step 1 of 2 · takes under a minute</p></div>';
 }
