@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site/site.css?v=20270109">
+<link rel="stylesheet" href="/site/site.css?v=20270111">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -36,13 +36,13 @@
   <div class="mct"><a class="tel" href="tel:+919282041414">+91 92820 41414</a><span class="ics"><a href="https://wa.me/919282041414" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><i><svg viewBox="0 0 24 24"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.5c.5 2.5 2.5 4.5 5 5l1.2-1.2 2 .8-.5 1.6c-3.6.4-8.4-4.4-8-8l1.6-.5.8 2z"/></svg></i></a><a href="mailto:circulrentertainment@gmail.com" aria-label="Email" title="Email"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></i></a><a href="https://instagram.com/circulrentertainment" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><i><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></svg></i></a></span></div>
 </div>
 <main id="main">
-<section class="phead">
+<section class="phead thc-head">
   <div class="crumb mono"><span><a href="/">Home</a> / <a href="/ips/">IP<span class="lc">s</span></a> / <b>The Hangout Club</b></span><span>Circulr Entertainment</span></div>
-  <div class="title"><h1 class="disp" style="font-size:min(190px,12.4vw,calc((100vw - 2 * var(--pad)) / 6.30))" data-split>The Hangout<br>Club</h1><p class="lede" data-reveal>Trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati. Come solo, bring a friend, or bring the whole team.</p></div>
+  <div class="title"><h1 class="thc-logo-h1" data-reveal><img src="/img/thc-logo-1600.png" alt="The Hangout Club" width="1600" height="533"></h1><p class="lede" data-reveal>Trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati. Come solo, bring a friend, or bring the whole team.</p></div>
 </section>
 <section class="sec thc-top"><article class="ccard thc-intro" data-reveal>
-    <div class="vis"><i class="r spin"></i><img src="/img/thc-logo.png" alt="The Hangout Club" loading="lazy"></div>
-    <div class="txt"><p class="mono label">A community space by Circulr</p><h3>Strangers in,<br>regulars out.</h3>
+    <div class="vis photo"><img src="/img/thc/friends-trivia-room.jpg" alt="A Hangout Club trivia night in full swing" loading="lazy"></div>
+    <div class="txt"><p class="mono label">A community space by Circulr</p><h3>Come for the game.<br>Stay for the people.</h3>
       <p>The Hangout Club is Circulr Entertainment’s community in Guwahati: easy-going nights out built around a game, a quiz or a mic, where you can come alone and leave with a crew.</p>
       <div class="tags"><span>Trivia nights</span><span>Karaoke</span><span>Game nights</span><span>Sports screenings</span><span>Pub quizzes</span></div>
       <div class="acts"><a class="btn" href="https://chat.whatsapp.com/FZE2sFg0kLG0MPNhZTaiVO" target="_blank" rel="noopener" data-cursor="Join">Join the community <span class="arw">→</span></a><a class="btn ghost" href="#upcoming">Upcoming events</a></div></div>
@@ -91,6 +91,6 @@
   </div>
 </footer>
 <div class="mbar"><a href="tel:+919282041414">Call</a><a href="https://wa.me/919282041414" target="_blank" rel="noopener">WhatsApp</a><button class="bkb" type="button" data-book>Book now</button></div>
-<script src="/site/site.js?v=20270109" defer></script>
+<script src="/site/site.js?v=20270111" defer></script>
 </body>
 </html>

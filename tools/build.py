@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270109'
+VER = '20270111'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -468,13 +468,17 @@ def thc_past():
     return out
 
 thc_intro = f"""<article class="ccard thc-intro" data-reveal>
-    <div class="vis"><i class="r spin"></i><img src="/img/thc-logo.png" alt="The Hangout Club" loading="lazy"></div>
-    <div class="txt"><p class="mono label">A community space by Circulr</p><h3>Strangers in,<br>regulars out.</h3>
+    <div class="vis photo"><img src="/img/thc/friends-trivia-room.jpg" alt="A Hangout Club trivia night in full swing" loading="lazy"></div>
+    <div class="txt"><p class="mono label">A community space by Circulr</p><h3>Come for the game.<br>Stay for the people.</h3>
       <p>The Hangout Club is Circulr Entertainment’s community in Guwahati: easy-going nights out built around a game, a quiz or a mic, where you can come alone and leave with a crew.</p>
       <div class="tags"><span>Trivia nights</span><span>Karaoke</span><span>Game nights</span><span>Sports screenings</span><span>Pub quizzes</span></div>
       <div class="acts"><a class="btn" href="{THC_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the community <span class="arw">→</span></a><a class="btn ghost" href="#upcoming">Upcoming events</a></div></div>
   </article>"""
-thc = phead([('Home', '/'), ('IPs', '/ips/'), ('The Hangout Club', '')], 'The Hangout<br>Club', 'Trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati. Come solo, bring a friend, or bring the whole team.') + \
+thc = '''<section class="phead thc-head">
+  <div class="crumb mono"><span><a href="/">Home</a> / <a href="/ips/">IPs</a> / <b>The Hangout Club</b></span><span>Circulr Entertainment</span></div>
+  <div class="title"><h1 class="thc-logo-h1" data-reveal><img src="/img/thc-logo-1600.png" alt="The Hangout Club" width="1600" height="533"></h1><p class="lede" data-reveal>Trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati. Come solo, bring a friend, or bring the whole team.</p></div>
+</section>
+''' + \
     '<section class="sec thc-top">' + thc_intro + '</section>\n' + \
     sec('Formats', 'What happens<br>at the club', 'Every night is built around one simple idea that gets a room talking.', rows([
         ('Trivia nights', 'Themed quizzes on shows, films, music and more. Play as a team, or come solo and we’ll find you one.'),
