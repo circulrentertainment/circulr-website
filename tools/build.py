@@ -226,8 +226,8 @@ page('/', 'Circulr Entertainment | Artists, Sponsorships, Events & IPs',
 # ------------------------------------------------------------------ ARTISTS
 TILES = [
     ('stand-up-comedians', 'Stand-Up<br>Comedians', 'Our full roster of comedians, searchable by name and city.', 'tiles/comedians.svg', 'Roster'),
-    ('musicians', 'Musicians', 'Singers, bands and live acts for stages of every size.', 'tiles/musicians.svg', 'Coming soon'),
-    ('content-creators', 'Content<br>Creators', 'Creators for campaigns, collaborations and appearances.', 'tiles/creators.svg', 'Coming soon'),
+    ('musicians', 'Musicians', 'Singers, bands and live acts for stages of every size.', 'tiles/musicians.svg', 'Roster'),
+    ('content-creators', 'Content<br>Creators', 'Creators for campaigns, collaborations and appearances.', 'tiles/creators.svg', 'Roster'),
     ('others', 'Others', 'Mentalists, magicians and acts that don’t fit a box.', 'tiles/others.svg', 'Roster'),
 ]
 tiles = ''.join(f'''<a class="tile" href="/artists/{s}/" data-cursor="Open" data-reveal style="transition-delay:{(i%2)*0.1:.1f}s">
@@ -282,20 +282,16 @@ page('/artists/others/', 'Mentalists, Magicians & More | Circulr Entertainment',
                       'Mind-readers, magicians and acts that make a room lean in.') +
      catalogue('others', 'Artist') + cta('Looking for<br>something else?', 'Tell us', ''), scripts=['/site/artists.js'])
 
-def soon(path, h1, crumb, title, desc, h2, p, book_title):
-    body = phead([('Home', '/'), ('Artists', '/artists/'), (crumb, '')], h1, desc) + f'''<section class="soon">
-  <div><p class="mono label" data-reveal>Roster coming soon</p><h2 class="disp" data-split>{h2}</h2>
-  <p data-reveal>{p}</p><button class="btn" type="button" data-book data-title="{e(book_title)}" data-magnetic=".3" data-cursor="Book" data-reveal>Send an enquiry <span class="arw">→</span></button></div>
-  <div class="bigring" aria-hidden="true"><i class="r"></i><i class="r r2"></i><i class="r r3"></i><div class="orbit spin"><i class="dot"></i></div></div>
-</section>
-'''
-    page(path, title, desc, 'Artists', body)
-soon('/artists/musicians/', 'Musicians', 'Musicians', 'Book Musicians | Circulr Entertainment',
-     'Singers, bands and live acts for concerts, college fests, corporate nights and weddings.', 'The line-up<br>is loading.',
-     'We are putting the musician roster online. Tell us your date, city and the sound you want, and we’ll come back with options.', 'Musician enquiry')
-soon('/artists/content-creators/', 'Content<br>Creators', 'Content Creators', 'Book Content Creators | Circulr Entertainment',
-     'Creators for brand campaigns, collaborations and appearances.', 'Creators,<br>on their way.',
-     'The creator roster goes live soon. Share your brief and we’ll suggest creators that fit your brand and budget.', 'Content creator enquiry')
+page('/artists/musicians/', 'Book Singers & Musicians | Circulr Entertainment',
+     'Book singers and live acts for concerts, college fests, corporate nights and weddings through Circulr Entertainment.',
+     'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Musicians', '')], 'Musicians',
+                      'Singers and live acts for stages of every size. Tap a name and tell us about your event.') +
+     catalogue('musicians', 'Singer') + cta('Looking for<br>a different sound?', 'Tell us', ''), scripts=['/site/artists.js'])
+page('/artists/content-creators/', 'Book Content Creators | Circulr Entertainment',
+     'Book content creators for brand campaigns, collaborations and appearances through Circulr Entertainment.',
+     'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Content Creators', '')], 'Content<br>Creators',
+                      'Creators for campaigns, collaborations and appearances. Tap a name and share your brief.') +
+     catalogue('creators', 'Content creator') + cta('Need a different<br>creator?', 'Tell us', ''), scripts=['/site/artists.js'])
 
 # ------------------------------------------------------------------ SPONSORSHIPS
 # Sponsorships are run together with our partner agency OnePartnr (onepartnr.com).

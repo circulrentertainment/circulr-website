@@ -132,11 +132,15 @@ window.CIRCULR_ARTISTS = {
     ["Vinay Sharma", "Mumbai"],
     ["Vishal Sivakumar", "Bengaluru"],
     ["Vivek Muralidharan", "Hyderabad"],
-    ["Vivek Samtani", "New Delhi"],
-    ["Yashasvi Bhardwaj", "New Delhi"]
+    ["Vivek Samtani", "New Delhi"]
   ],
-  "musicians": [],
-  "creators": [],
+  "musicians": [
+    ["Anjana Padmanabhan", "Mumbai", "Singer"],
+    ["Yashasvi Bhardwaj", "New Delhi", "Singer"]
+  ],
+  "creators": [
+    ["Abhilasha Jain", "Guwahati", "Content creator"]
+  ],
   "others": [
     ["Suhani Shah", "Mumbai", "Mentalist"],
     ["Karan Singh Magic", "New Delhi", "Magician"],
@@ -279,8 +283,10 @@ window.CIRCULR_IG = {
   "Vishal Sivakumar": "https://youtu.be/UBaAi7w42Oo",
   "Vivek Muralidharan": "mightbevivek",
   "Vivek Samtani": "viveksamtani",
-  "Yashasvi Bhardwaj": "yashasvi_bhardwaj21"
+  "Yashasvi Bhardwaj": "yashasvi_bhardwaj21",
+  "Anjana Padmanabhan": "anjanapadmanabhanofficial",
+  "Abhilasha Jain": "abhilasha_jain25"
 };
 
 /* Profile pictures available in /img/avatars/<slug>.jpg (slug = lowercase name, hyphenated). Others show initials. */
-window.CIRCULR_AV = ["aakash-gupta", "aanchal-agrawal", "aashish-solanki", "abhijeet-deshpande", "abhishek-upmanyu", "abish-mathew", "abishek-kumar", "aditya-gundeti", "advit-mohunta", "aiyyo-shraddha", "akhil-nair", "amit-tandon", "amit-tiwari", "amrita-sethi", "amruta-bendre", "anand-rathnam", "angad-singh-ranyal", "anirban-dasgupta", "ankita-shrivastav", "anmol-garg", "anubhav-singh-bassi", "arvind-sunder", "ashwin-srinivas", "azeem-banatwalla", "badel-sharma", "balraj-singh", "banti-banerjee", "bhavya-shah", "biswa-kalyan-rath", "chirag-panjwani", "daahab-chishti", "daniel-fernandes", "danish-sait", "devesh-dixit", "gaurav-gupta", "gaurav-kapoor", "gaurav-madaan", "gautam-ahuja", "gautham-govindan", "govind-menon", "gurleen-pannu", "gursimran-khamba", "harpriya-bains", "harsh-gujral", "haseeb-khan", "himanshu-bharadhwaj", "hoezaay", "inder-sahani", "jackie-thakkar", "jagan-krishnan", "jaspreet-singh", "jeeya-sethi", "joel-dsouza", "kanan-gill", "karan-singh-magic", "kartik-sadvij", "karunesh-talwar", "kaustubh-agarwal", "kenny-sebastian", "keshav-jha", "kunal-grover", "kushal-bhanushali", "madhavendra-singh", "madhur-virli", "maheep-singh", "mallika-dua", "manhar-seth", "manoj-prabhakar", "mariyam-kazi", "mitesh-manuja", "mohd-suhel", "munawar-faruqui", "naman-anand", "naman-arora", "nesan-david", "nirmal-pillai", "nishant-suri", "nitin-jai-singh", "onkar-yadav", "pavitra-shetty", "pawan-singh", "piyush-sharma", "prajwal-raj", "pranav-sharma", "pranit-more", "prashasti-singh", "praveena-venugopal", "pritish-narula", "priya-mishra", "pulkit-mani", "rahul-dua", "rahul-subramanian", "raja-sekhar-mamidanna", "rajat-chauhan", "rajat-sood", "rakesh-addlakha", "ramkumar-natarajan", "ramya-ramapriya", "raunaq-rajani", "ravi-gupta", "ravi-rao", "rivu-ganguly", "rohit-singh", "rohit-swain", "rupali-tyagi", "saikiran", "sapan-verma", "sejal-bhat", "shamik-chakrabarti", "sharon-verma", "shashi-dhiman", "shreeja-chaturvedi", "shreya-priyam-roy", "siddharth-dudeja", "siddhartha-shetty", "somesh-sharma", "sonu-venugopal", "sorabh-pant", "suhani-shah", "sumaira-shaikh", "sundeep-sawat", "sundeep-sharma", "suryansh-tiwari", "swati-sachdeva", "tonakshi-kalra", "urjita-wani", "urooj-ashfaq-dingankar", "varun-grover", "vikram-arul-vidyapathi", "vinay-sharma", "vishal-sivakumar", "vivek-muralidharan", "vivek-samtani", "yashasvi-bhardwaj"];
+window.CIRCULR_AV = ["aakash-gupta", "aanchal-agrawal", "aashish-solanki", "abhijeet-deshpande", "abhilasha-jain", "abhishek-upmanyu", "abish-mathew", "abishek-kumar", "aditya-gundeti", "advit-mohunta", "aiyyo-shraddha", "akhil-nair", "amit-tandon", "amit-tiwari", "amrita-sethi", "amruta-bendre", "anand-rathnam", "angad-singh-ranyal", "anirban-dasgupta", "anjana-padmanabhan", "ankita-shrivastav", "anmol-garg", "anubhav-singh-bassi", "arvind-sunder", "ashwin-srinivas", "azeem-banatwalla", "badel-sharma", "balraj-singh", "banti-banerjee", "bhavya-shah", "biswa-kalyan-rath", "chirag-panjwani", "daahab-chishti", "daniel-fernandes", "danish-sait", "devesh-dixit", "gaurav-gupta", "gaurav-kapoor", "gaurav-madaan", "gautam-ahuja", "gautham-govindan", "govind-menon", "gurleen-pannu", "gursimran-khamba", "harpriya-bains", "harsh-gujral", "haseeb-khan", "himanshu-bharadhwaj", "hoezaay", "inder-sahani", "jackie-thakkar", "jagan-krishnan", "jaspreet-singh", "jeeya-sethi", "joel-dsouza", "kanan-gill", "karan-singh-magic", "kartik-sadvij", "karunesh-talwar", "kaustubh-agarwal", "kenny-sebastian", "keshav-jha", "kunal-grover", "kushal-bhanushali", "madhavendra-singh", "madhur-virli", "maheep-singh", "mallika-dua", "manhar-seth", "manoj-prabhakar", "mariyam-kazi", "mitesh-manuja", "mohd-suhel", "munawar-faruqui", "naman-anand", "naman-arora", "nesan-david", "nirmal-pillai", "nishant-suri", "nitin-jai-singh", "onkar-yadav", "pavitra-shetty", "pawan-singh", "piyush-sharma", "prajwal-raj", "pranav-sharma", "pranit-more", "prashasti-singh", "praveena-venugopal", "pritish-narula", "priya-mishra", "pulkit-mani", "rahul-dua", "rahul-subramanian", "raja-sekhar-mamidanna", "rajat-chauhan", "rajat-sood", "rakesh-addlakha", "ramkumar-natarajan", "ramya-ramapriya", "raunaq-rajani", "ravi-gupta", "ravi-rao", "rivu-ganguly", "rohit-singh", "rohit-swain", "rupali-tyagi", "saikiran", "sapan-verma", "sejal-bhat", "shamik-chakrabarti", "sharon-verma", "shashi-dhiman", "shreeja-chaturvedi", "shreya-priyam-roy", "siddharth-dudeja", "siddhartha-shetty", "somesh-sharma", "sonu-venugopal", "sorabh-pant", "suhani-shah", "sumaira-shaikh", "sundeep-sawat", "sundeep-sharma", "suryansh-tiwari", "swati-sachdeva", "tonakshi-kalra", "urjita-wani", "urooj-ashfaq-dingankar", "varun-grover", "vikram-arul-vidyapathi", "vinay-sharma", "vishal-sivakumar", "vivek-muralidharan", "vivek-samtani", "yashasvi-bhardwaj"];
