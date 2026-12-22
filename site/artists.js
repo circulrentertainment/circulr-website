@@ -202,11 +202,13 @@ window.CIRCULR_IG = {
   "Kaustubh Agarwal": "kaustubh_agarwal3",
   "Kenny Sebastian": "kennethseb",
   "Keshav Jha": "keshavashishjha",
+  "Kunal Grover": "kunal_bbx",
   "Kushal Bhanushali": "kushal.bhanushali",
   "Maheep Singh": "maheep.singhh",
   "Mallika Dua": "mallikadua",
   "Manoj Prabhakar": "pmanojprabakar",
   "Mariyam Kazi": "comickazishots",
+  "Mitesh Manuja": "mitesh_manuja",
   "Mohd Suhel": "mohdsuhelkohli",
   "Munawar Faruqui": "munawar.faruqui",
   "Naman Anand": "namananandmagic",
@@ -215,6 +217,7 @@ window.CIRCULR_IG = {
   "Nirmal Pillai": "mahlyf_mahrulez",
   "Nitin Jai Singh": "jaisinghkaun",
   "Onkar Yadav": "boi_onkar",
+  "Pavitra Shetty": "pavi212",
   "Piyush Sharma": "misterpiyush",
   "Pranav Sharma": "pranavsharm_a",
   "Pranit More": "rj_pranit",
@@ -250,6 +253,8 @@ window.CIRCULR_IG = {
   "Sonu Venugopal": "sonuvenugopaal",
   "Sorabh Pant": "sorabhpant",
   "Suhani Shah": "thesuhanishah",
+  "Sundeep Sawat": "thesundeeprawat",
+  "Sundeep Sharma": "sundeep.sharma",
   "Suryansh Tiwari": "suryanshitis",
   "Swati Sachdeva": "swati.sachdeva95",
   "Tonakshi Kalra": "itonakshikalra",
@@ -258,5 +263,6 @@ window.CIRCULR_IG = {
   "Varun Grover": "vidushak",
   "Vikram Arul Vidyapathi": "vikkals_vikram",
   "Vivek Muralidharan": "mightbevivek",
-  "Vivek Samtani": "viveksamtani"
+  "Vivek Samtani": "viveksamtani",
+  "Yashasvi Bhardwaj": "yashasvi_bhardwaj21"
 };
