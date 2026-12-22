@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270114'
+VER = '20270115'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -406,8 +406,8 @@ ipcards = f"""<div class="ips2">
   <article class="ccard" data-reveal style="transition-delay:.1s">
     <div class="vis f1c-vis"><i class="r spin"></i><img class="d" src="/img/f1c/f1c-stacked-dark.png" alt="The Formula 1 Community" loading="lazy"><img class="l" src="/img/f1c/f1c-stacked-light.png" alt="" loading="lazy"></div>
     <div class="txt"><p class="mono label">Motorsport community</p><h3>The Formula 1 Community</h3>
-      <p>Race weekends, together. Guwahati’s first F1 screenings, hosted with our venue partner Knox: a big screen, a room full of racing audiences and the full race-day atmosphere.</p>
-      <div class="tags"><span>Race-day screenings</span><span>Race-day audience</span><span>Venue partner: Knox</span></div>
+      <p>Race weekends, together. Guwahati’s first F1 screenings, hosted with our venue partner Knox: 7 sold-out watch parties in the 2026 season, and more coming in 2027.</p>
+      <div class="tags"><span>Race-day screenings</span><span>Venue partner: Knox</span><span>Media partner: Gplus</span></div>
       <div class="acts"><a class="btn" href="/formula-1-community/" data-cursor="Visit">Visit the community <span class="arw">→</span></a><a class="btn ghost" href="{F1_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the community</a></div></div>
   </article>
 </div>"""
@@ -497,8 +497,8 @@ page('/the-hangout-club/', 'The Hangout Club | Circulr Entertainment', 'The Hang
 F1_UPCOMING = []
 # Previous screenings: (name, kind, date or '', venue, blurb, [photo files in /img/f1c/], placeholder count)
 F1_PAST = [
-    ('Race-day screenings', 'Screenings', '', 'Knox, Guwahati',
-     'Grand Prix weekends on the big screen with our venue partner Knox: a room full of racing fans, every overtake, every pit stop and every finish, watched together.',
+    ('The 2026 season', 'Watch parties', '7 sold-out watch parties', 'Knox, Guwahati',
+     'Seven sold-out Grand Prix watch parties on the big screen with our venue partner Knox: a room full of racing fans, every overtake, every pit stop and every finish, watched together.',
      [('screening-04.jpg', '50% 55%', 'Fans at a race-day screening at Knox', 1),
       ('screening-01.jpg', '50% 45%', 'Two fans showing off their team jerseys', 0),
       ('screening-02.jpg', '50% 55%', 'Friends at a screening, one in a team shirt', 0),
@@ -534,7 +534,7 @@ def f1_past():
     for n, k, d, v, b, photos, ph in F1_PAST:
         tiles = ''.join(f'<figure class="thc-ph has{" w" if wide else ""}" data-reveal style="transition-delay:{(j%5)*0.06:.2f}s"><img src="/img/f1c/{f}" alt="{e(alt)}" loading="lazy" style="object-position:{pos}"></figure>' for j, (f, pos, alt, wide) in enumerate(photos))
         tiles += ''.join(f'<figure class="thc-ph" data-reveal style="transition-delay:{(j%3)*0.06:.2f}s" aria-label="Photo coming soon"><i class="r" aria-hidden="true"></i><span class="mono">Photo coming soon</span></figure>' for j in range(max(0, ph - len(photos))))
-        meta = (f'<div><dt class="mono">Date</dt><dd>{e(d)}</dd></div>' if d else '') + f'<div><dt class="mono">Venue</dt><dd>{e(v)}</dd></div>'
+        meta = (f'<div><dt class="mono">Season</dt><dd>{e(d)}</dd></div>' if d else '') + f'<div><dt class="mono">Venue</dt><dd>{e(v)}</dd></div>'
         out += f"""<article class="thc-past">
     <div class="thc-past-h" data-reveal><div><p class="mono label">{e(k)} · Previous</p><h3>{e(n)}</h3></div>
       <dl class="thc-meta">{meta}</dl></div>
@@ -543,11 +543,24 @@ def f1_past():
   </article>"""
     return out
 
+F1_PARTNERS = [  # (role, name, logo file in /img/f1c/partners/, tile background)
+    ('Venue partner', 'Knox', 'knox.png', '#fff'),
+    ('Promotional media partner', 'Gplus', 'gplus.png', '#fff'),
+    ('Ticketing partner', 'SortMyScene', 'sortmyscene.png', '#fff'),
+    ('Previous sponsor', 'Red Bull', 'red-bull.svg', '#fff'),
+    ('Previous sponsor', 'Monster Energy', 'monster-energy.png', '#fff'),
+    ('Previous sponsor', 'Heineken', 'heineken.png', '#008349'),
+]
+f1_partners = '<div class="f1p">' + ''.join(f'''<figure class="f1p-i" data-reveal style="transition-delay:{(i%3)*0.08:.2f}s">
+    <div class="lg" style="background:{bg}"><img src="/img/f1c/partners/{f}" alt="{e(n)}" loading="lazy"></div>
+    <figcaption><span class="mono">{e(r)}</span><b>{e(n)}</b></figcaption></figure>''' for i, (r, n, f, bg) in enumerate(F1_PARTNERS)) + '</div>'
+
 f1_intro = f"""<article class="ccard thc-intro" data-reveal>
     <div class="vis f1c-vis"><i class="r spin"></i><img class="d" src="/img/f1c/f1c-stacked-dark.png" alt="The Formula 1 Community logo" loading="lazy"><img class="l" src="/img/f1c/f1c-stacked-light.png" alt="" loading="lazy"></div>
     <div class="txt"><p class="mono label">A motorsport community by Circulr</p><h3>Race weekends,<br>together.</h3>
       <p>The Formula 1 Community is Circulr Entertainment’s home for racing fans in Guwahati: Grand Prix screenings on a big screen with our venue partner Knox, and a room full of people who care about the race as much as you do.</p>
-      <div class="tags"><span>Race-day screenings</span><span>Race-day audience</span><span>Venue partner: Knox</span></div>
+      <p style="margin-top:12px">We hosted <b>7 sold-out watch parties</b> in the 2026 season, and we’re planning even more for 2027.</p>
+      <div class="tags"><span>Race-day screenings</span><span>Venue partner: Knox</span><span>Media partner: Gplus</span><span>Ticketing partner: SortMyScene</span></div>
       <div class="acts"><a class="btn" href="{F1_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the community <span class="arw">→</span></a><a class="btn ghost" href="#upcoming">Upcoming screenings</a></div></div>
   </article>"""
 f1 = '''<section class="phead thc-head">
@@ -562,5 +575,6 @@ f1 = '''<section class="phead thc-head">
         ('The community', 'A WhatsApp community for race chat, predictions and the first word on every screening.')])) + \
     '<div id="upcoming"></div>' + sec('Upcoming', 'Upcoming<br>screenings', 'The next races we’re screening.', f1_up()) + \
     sec('Archive', 'Previous<br>screenings', 'Race days we’ve already hosted.', f1_past()) + \
+    sec('Partners', 'Our<br>partners', 'The venue, media and ticketing partners and the brands behind our race days.', f1_partners) + \
     cta('Host a screening<br>with us.', 'Talk to us', 'ip', 'The Formula 1 Community')
 page('/formula-1-community/', 'The Formula 1 Community | Circulr Entertainment', 'The Formula 1 Community by Circulr Entertainment: Grand Prix screenings in Guwahati with venue partner Knox.', 'IPs', f1)
