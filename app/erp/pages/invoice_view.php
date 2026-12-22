@@ -1,0 +1,123 @@
+<?php
+$id = get_int('id');
+$inv = invoice($id);
+if (!$inv) { flash('That invoice doesn’t exist.', 'warn'); redirect('dashboard'); }
+$isSale = $inv['kind'] === 'sale';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $act = $_POST['act'] ?? '';
+    if ($act === 'issue' && $isSale && $inv['status'] === 'draft') {
+        $no = assign_number($id);
+        erp_log('invoice_issued', $no);
+        flash('Invoice ' . $no . ' issued.');
+    } elseif ($act === 'cancel' && $inv['status'] !== 'cancelled' && $inv['status'] !== 'draft') {
+        q("UPDATE erp_invoices SET status = 'cancelled', updated_at = NOW() WHERE id = ?", [$id]);
+        erp_log('invoice_cancelled', invoice_label($inv));
+        flash(($isSale ? 'Invoice ' : 'Bill ') . invoice_label($inv) . ' cancelled. Its number stays used, as GST rules expect.');
+    } elseif ($act === 'discard' && $inv['status'] === 'draft') {
+        q('DELETE FROM erp_invoice_lines WHERE invoice_id = ?', [$id]);
+        q('DELETE FROM erp_invoices WHERE id = ? AND status = ?', [$id, 'draft']);
+        erp_log('draft_discarded', 'Draft #' . $id);
+        flash('Draft discarded.');
+        redirect($isSale ? 'invoices' : 'bills');
+    } elseif ($act === 'pay' && in_array($inv['status'], ['issued', 'paid'], true)) {
+        $amt = round(to_num($_POST['amount'] ?? 0), 2);
+        $on = post('paid_on', 10);
+        if ($amt <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $on)) {
+            flash('Add the amount and date of the payment.', 'err');
+        } else {
+            q('INSERT INTO erp_payments (invoice_id, paid_on, amount, mode, reference, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
+              [$id, $on, $amt, post('mode', 30), post('reference', 120)]);
+            $fresh = invoice($id);
+            q('UPDATE erp_invoices SET status = ?, updated_at = NOW() WHERE id = ?', [$fresh['balance'] <= 0.005 ? 'paid' : 'issued', $id]);
+            erp_log('payment_added', invoice_label($inv) . ' ' . $amt);
+            flash('Payment of ' . money($amt) . ' recorded.');
+        }
+    } elseif ($act === 'unpay') {
+        $pid = (int)($_POST['payment_id'] ?? 0);
+        q('DELETE FROM erp_payments WHERE id = ? AND invoice_id = ?', [$pid, $id]);
+        $fresh = invoice($id);
+        if ($fresh['status'] !== 'cancelled') q('UPDATE erp_invoices SET status = ? WHERE id = ?', [$fresh['balance'] <= 0.005 ? 'paid' : 'issued', $id]);
+        erp_log('payment_removed', invoice_label($inv));
+        flash('Payment removed.');
+    }
+    redirect('invoice', ['id' => $id]);
+}
+
+$p = $inv['party'];
+$actions = '';
+if ($isSale && $inv['status'] === 'draft') $actions .= btn(url('invoice_edit', ['id' => $id]), 'Edit draft');
+if (!$isSale && $inv['status'] !== 'cancelled') $actions .= btn(url('invoice_edit', ['id' => $id]), 'Edit bill');
+if ($isSale) $actions .= btn(url('invoice_print', ['id' => $id]), $inv['status'] === 'draft' ? 'Preview' : 'Print / save PDF', $inv['status'] !== 'draft');
+
+page_start(invoice_label($inv), $isSale ? 'invoices' : 'bills');
+echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtoupper(nice_date($inv['inv_date'])), invoice_label($inv), $actions);
+?>
+<div class="grid-main">
+<div class="stack">
+  <section class="card">
+    <div class="meta">
+      <div><div class="eyebrow"><?= $isSale ? 'BILL TO' : 'FROM' ?></div><b><?= h($p['name']) ?></b><br><span class="pre"><?= h($p['address']) ?></span>
+        <?= $p['gstin'] ? '<br>GSTIN ' . h($p['gstin']) : '' ?><br><?= h(state_name($inv['pos'])) ?> (<?= h($inv['pos']) ?>)</div>
+      <div><div class="eyebrow">STATUS</div><?= status_chip($inv['shown_status']) ?>
+        <?= $inv['due_date'] ? '<br>Due ' . h(nice_date($inv['due_date'])) : '' ?>
+        <?= $inv['event_ref'] ? '<br><span class="muted">' . h($inv['event_ref']) . '</span>' : '' ?>
+        <?php if (!$isSale && $inv['linked_id']) { $li = invoice((int)$inv['linked_id']); if ($li) echo '<br>For <a href="' . h(url('invoice', ['id' => $li['id']])) . '">' . h(invoice_label($li)) . '</a>'; } ?></div>
+    </div>
+  </section>
+  <section class="card flush">
+    <div class="tw"><table class="t"><thead><tr><th scope="col">Description</th><th scope="col">HSN/SAC</th><th scope="col" class="r">Qty</th><th scope="col" class="r">Rate</th><th scope="col" class="r">GST</th><th scope="col" class="r">Amount</th></tr></thead><tbody>
+    <?php foreach ($inv['lines'] as $l): ?>
+      <tr><td><b><?= h($l['description']) ?></b></td><td class="mono"><?= h($l['sac']) ?></td><td class="r"><?= h(rtrim(rtrim((string)$l['qty'], '0'), '.')) ?></td><td class="r"><?= money((float)$l['rate']) ?></td><td class="r"><?= h(rtrim(rtrim((string)$l['gst_rate'], '0'), '.')) ?>%</td><td class="r"><?= money((float)$l['amount']) ?></td></tr>
+    <?php endforeach; ?>
+    </tbody></table></div>
+  </section>
+  <?php if (in_array($inv['status'], ['issued', 'paid'], true) || $inv['payments']): ?>
+  <section class="card stack">
+    <h2><?= $isSale ? 'Payments received' : 'Payments made' ?></h2>
+    <?php if ($inv['payments']): ?>
+      <div class="tw"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">Reference</th><th scope="col" class="r">Amount</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>
+      <?php foreach ($inv['payments'] as $pay): ?>
+        <tr><td><?= h(nice_date($pay['paid_on'])) ?></td><td><?= h($pay['mode']) ?></td><td><?= h($pay['reference']) ?></td><td class="r"><?= money((float)$pay['amount']) ?></td>
+        <td><form method="post" data-confirm="Remove this payment?"><?= csrf_field() ?><input type="hidden" name="act" value="unpay"><input type="hidden" name="payment_id" value="<?= (int)$pay['id'] ?>"><button class="linkbtn small" type="submit">Remove</button></form></td></tr>
+      <?php endforeach; ?></tbody></table></div>
+    <?php else: ?><p class="muted">None yet.</p><?php endif; ?>
+    <?php if ($inv['status'] !== 'cancelled' && $inv['balance'] > 0.005): ?>
+    <form method="post" class="fields four">
+      <?= csrf_field() ?><input type="hidden" name="act" value="pay">
+      <label>Amount<input name="amount" inputmode="decimal" value="<?= h(number_format($inv['balance'], 2, '.', '')) ?>" required></label>
+      <label>Date<input type="date" name="paid_on" value="<?= date('Y-m-d') ?>" required></label>
+      <label>Mode<select name="mode"><option>Bank transfer</option><option>UPI</option><option>Cheque</option><option>Cash</option></select></label>
+      <label>Reference<input name="reference" maxlength="120" placeholder="UTR / cheque no."></label>
+      <button class="btn pri" type="submit">Record payment</button>
+    </form>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
+</div>
+<aside class="card dark stack">
+  <div class="row"><span>Taxable value</span><b><?= money((float)$inv['taxable']) ?></b></div>
+  <?php if ($inv['intra']): ?>
+    <div class="row"><span>CGST</span><b><?= money((float)$inv['cgst']) ?></b></div>
+    <div class="row"><span>SGST</span><b><?= money((float)$inv['sgst']) ?></b></div>
+  <?php else: ?>
+    <div class="row"><span>IGST</span><b><?= money((float)$inv['igst']) ?></b></div>
+  <?php endif; ?>
+  <hr>
+  <div class="row total"><span>Total</span><b><?= money((float)$inv['total']) ?></b></div>
+  <?php if ((float)$inv['tds'] > 0): ?><div class="row"><span>TDS deducted</span><b>−<?= money((float)$inv['tds']) ?></b></div><?php endif; ?>
+  <?php if (!in_array($inv['status'], ['draft', 'cancelled'], true)): ?>
+    <div class="row"><span>Paid</span><b><?= money($inv['paid']) ?></b></div>
+    <div class="row"><span>Balance</span><b><?= money(max(0, $inv['balance'])) ?></b></div>
+  <?php endif; ?>
+  <p class="why"><?= h(amount_in_words((float)$inv['total'])) ?></p>
+  <?php if ($isSale && $inv['status'] === 'draft'): ?>
+    <form method="post" data-confirm="Issue this invoice? It gets the next invoice number and can’t be edited afterwards."><?= csrf_field() ?><input type="hidden" name="act" value="issue"><button class="btn pri wide" type="submit">Issue invoice</button></form>
+    <form method="post" data-confirm="Discard this draft?"><?= csrf_field() ?><input type="hidden" name="act" value="discard"><button class="linkbtn small" type="submit">Discard draft</button></form>
+  <?php elseif ($inv['status'] !== 'cancelled' && $inv['status'] !== 'draft'): ?>
+    <form method="post" data-confirm="Cancel <?= h(invoice_label($inv)) ?>? It stays on record as cancelled."><?= csrf_field() ?><input type="hidden" name="act" value="cancel"><button class="linkbtn small" type="submit">Cancel this <?= $isSale ? 'invoice' : 'bill' ?></button></form>
+  <?php endif; ?>
+</aside>
+</div>
+<?php
+page_end();

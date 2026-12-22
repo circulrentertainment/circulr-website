@@ -1,7 +1,9 @@
 #!/bin/bash
 # Deploys the PHP app (run by .cpanel.yml).
-# - app/  → ~/circulr-app       shared PHP code, outside public_html (the web can't reach it)
-# - api/  → ~/public_html/api   the small public entry files
+# - app/  → ~/circulr-app       shared PHP code and the ERP, outside public_html (the web can't reach it)
+# - api/  → ~/public_html/api   the booking endpoint
+# - erp/  → ~/public_html/erp   the ERP's one entry file and its styles/scripts
+# - ~/circulr-private/erp-setup-code.txt is created once: the one-time code that lets the owner set up the ERP.
 # - ~/circulr-private/config.php is created once from app/config.example.php and then
 #   never overwritten: it holds the database password, so it is not in GitHub.
 # Everything replaced is backed up to ~/site-backups/<stamp>/ first. Nothing is deleted.
@@ -14,7 +16,7 @@ BK=$HOME/site-backups/$STAMP
 
 [ -d app ] && [ -d api ] || { echo "app: no app/ or api/ folder, skipping"; exit 0; }
 
-for d in "$APP" "$WEB/api"; do
+for d in "$APP" "$WEB/api" "$WEB/erp"; do
   if [ -d "$d" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then
     mkdir -p "$BK/$(basename "$d")" && cp -R "$d/." "$BK/$(basename "$d")/"
   fi
@@ -34,6 +36,25 @@ if [ ! -s "$PRIV/config.php" ]; then
   chmod 600 "$PRIV/config.php"
   echo "app: created $PRIV/config.php (add the database details in File Manager)"
 fi
+
+if [ ! -e "$PRIV/erp-setup-code.txt" ]; then
+  head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$PRIV/erp-setup-code.txt"
+  chmod 600 "$PRIV/erp-setup-code.txt"
+  echo "app: created $PRIV/erp-setup-code.txt (the one-time ERP set-up code)"
+fi
+mkdir -p "$PRIV/sessions" && chmod 700 "$PRIV/sessions"
+
+mkdir -p "$WEB/erp/assets"
+cp erp/index.php "$WEB/erp/"
+cp erp/assets/*.css erp/assets/*.js erp/assets/*.woff2 "$WEB/erp/assets/"
+for pair in "erp/.htaccess:$WEB/erp/.htaccess:CIRCULR-ERP" "erp/assets/.htaccess:$WEB/erp/assets/.htaccess:CIRCULR-ERP-ASSETS"; do
+  src=${pair%%:*}; rest=${pair#*:}; dst=${rest%%:*}; tag=${rest#*:}
+  if [ -f "$dst" ]; then
+    grep -q "$tag" "$dst" || { printf '\n' >> "$dst"; cat "$src" >> "$dst"; }
+  else
+    cp "$src" "$dst"
+  fi
+done
 
 mkdir -p "$WEB/api"
 cp api/booking.php "$WEB/api/"

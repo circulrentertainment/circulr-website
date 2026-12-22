@@ -1,0 +1,158 @@
+<?php
+declare(strict_types=1);
+
+function q(string $sql, array $args = []): PDOStatement
+{
+    $st = db()->prepare($sql);
+    $st->execute($args);
+    return $st;
+}
+
+function party(int $id): ?array
+{
+    $r = q('SELECT * FROM erp_parties WHERE id = ?', [$id])->fetch();
+    return $r ?: null;
+}
+
+function parties(string $kind = ''): array
+{
+    if ($kind === 'client') return q("SELECT * FROM erp_parties WHERE kind IN ('client','both') ORDER BY name")->fetchAll();
+    if ($kind === 'vendor') return q("SELECT * FROM erp_parties WHERE kind IN ('vendor','both') ORDER BY name")->fetchAll();
+    return q('SELECT * FROM erp_parties ORDER BY name')->fetchAll();
+}
+
+function products(bool $activeOnly = true): array
+{
+    return q('SELECT * FROM erp_products' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY name')->fetchAll();
+}
+
+function invoice(int $id): ?array
+{
+    $inv = q('SELECT * FROM erp_invoices WHERE id = ?', [$id])->fetch();
+    if (!$inv) return null;
+    $inv['lines'] = q('SELECT * FROM erp_invoice_lines WHERE invoice_id = ? ORDER BY pos_no', [$id])->fetchAll();
+    $inv['payments'] = q('SELECT * FROM erp_payments WHERE invoice_id = ? ORDER BY paid_on, id', [$id])->fetchAll();
+    $inv['paid'] = array_sum(array_map(function ($p) { return (float)$p['amount']; }, $inv['payments']));
+    $inv['party'] = party((int)$inv['party_id']) ?: ['name' => '(deleted)', 'gstin' => '', 'address' => '', 'city' => '', 'state_code' => '', 'email' => '', 'phone' => '', 'pan' => ''];
+    $inv['payable'] = (float)$inv['total'] - (float)$inv['tds'];
+    $inv['balance'] = round($inv['payable'] - $inv['paid'], 2);
+    $inv['shown_status'] = shown_status($inv);
+    return $inv;
+}
+
+/** Status as people think of it: draft, unpaid, part paid, paid, overdue, cancelled. */
+function shown_status(array $inv): string
+{
+    if (in_array($inv['status'], ['draft', 'cancelled'], true)) return $inv['status'];
+    $paid = $inv['paid'] ?? 0;
+    $payable = (float)$inv['total'] - (float)$inv['tds'];
+    if ($paid >= $payable - 0.005) return 'paid';
+    if (!empty($inv['due_date']) && $inv['due_date'] < date('Y-m-d')) return 'overdue';
+    return $paid > 0 ? 'part' : 'issued';
+}
+
+/** Invoice list rows with amount paid. */
+function invoice_rows(string $kind, string $where = '', array $args = [], int $limit = 500): array
+{
+    $sql = 'SELECT i.*, p.name AS party_name, COALESCE((SELECT SUM(amount) FROM erp_payments WHERE invoice_id = i.id), 0) AS paid
+            FROM erp_invoices i LEFT JOIN erp_parties p ON p.id = i.party_id WHERE i.kind = ?' . ($where !== '' ? ' AND ' . $where : '')
+         . ' ORDER BY i.inv_date DESC, i.id DESC LIMIT ' . (int)$limit;
+    $rows = q($sql, array_merge([$kind], $args))->fetchAll();
+    foreach ($rows as &$r) {
+        $r['paid'] = (float)$r['paid'];
+        $r['shown_status'] = shown_status($r);
+        $r['balance'] = round((float)$r['total'] - (float)$r['tds'] - $r['paid'], 2);
+    }
+    return $rows;
+}
+
+function invoice_label(array $inv): string
+{
+    if ($inv['kind'] === 'sale') return $inv['number'] !== '' ? $inv['number'] : 'Draft #' . $inv['id'];
+    return $inv['number'] !== '' ? $inv['number'] : 'Bill #' . $inv['id'];
+}
+
+/** Gives a draft sales invoice the next number for its financial year: CE/26-27/001. */
+function assign_number(int $id): string
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $inv = q('SELECT * FROM erp_invoices WHERE id = ? FOR UPDATE', [$id])->fetch();
+        if (!$inv || $inv['kind'] !== 'sale' || $inv['status'] !== 'draft') { $pdo->rollBack(); return ''; }
+        $fy = fy_of($inv['inv_date']);
+        $max = (int)q("SELECT COALESCE(MAX(seq), 0) FROM erp_invoices WHERE kind = 'sale' AND fy = ? FOR UPDATE", [$fy])->fetchColumn();
+        $start = (int)setting('seq_start_' . $fy, '1');
+        $seq = max($max + 1, $start);
+        $number = format_invoice_number($fy, $seq);
+        q("UPDATE erp_invoices SET fy = ?, seq = ?, number = ?, status = 'issued', issued_at = NOW(), updated_at = NOW() WHERE id = ?", [$fy, $seq, $number, $id]);
+        $pdo->commit();
+        return $number;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+/** "CE/{FY}/TI/{N}" → CE/202627/TI/004. {FY} is the year pair 202627, {N} the 3-digit number. */
+function format_invoice_number(string $fy, int $seq): string
+{
+    $pattern = setting('number_format', 'CE/{FY}/TI/{N}');
+    if (strpos($pattern, '{N}') === false) $pattern .= '/{N}';
+    $fyLong = '20' . substr($fy, 0, 2) . substr($fy, 3, 2);
+    $out = str_replace(['{FY}', '{N}'], [$fyLong, str_pad((string)$seq, 3, '0', STR_PAD_LEFT)], $pattern);
+    return mb_substr(preg_replace('/[^A-Za-z0-9\/-]/', '', $out) ?? '', 0, 16);
+}
+
+function next_invoice_number_preview(): string
+{
+    $fy = fy_of(date('Y-m-d'));
+    $max = (int)q("SELECT COALESCE(MAX(seq), 0) FROM erp_invoices WHERE kind = 'sale' AND fy = ?", [$fy])->fetchColumn();
+    return format_invoice_number($fy, max($max + 1, (int)setting('seq_start_' . $fy, '1')));
+}
+
+function next_product_code(): string
+{
+    $n = (int)q("SELECT COALESCE(MAX(CAST(SUBSTRING(code, 5) AS UNSIGNED)), 0) FROM erp_products WHERE code LIKE 'ART-%'")->fetchColumn();
+    return 'ART-' . str_pad((string)($n + 1), 3, '0', STR_PAD_LEFT);
+}
+
+/** Reads the artist roster the website uses (public_html/site/artists.js). */
+function roster_from_site(): array
+{
+    $file = dirname(CIRCULR_APP) . '/public_html/site/artists.js';
+    if (!is_file($file)) $file = dirname(CIRCULR_APP) . '/site/artists.js';
+    if (!is_file($file)) return [];
+    $js = (string)file_get_contents($file);
+    $js = explode('window.CIRCULR_IG', $js)[0];
+    $cats = ['comedians' => 'Stand-up comedian', 'musicians' => 'Musician', 'creators' => 'Content creator', 'others' => 'Act'];
+    $out = [];
+    $cat = '';
+    foreach (preg_split('/\R/', $js) as $line) {
+        if (preg_match('/^\s*"(\w+)":\s*\[/', $line, $m)) { $cat = $m[1]; continue; }
+        if ($cat !== '' && preg_match('/^\s*\["([^"]+)",\s*"([^"]*)"(?:,\s*"([^"]*)")?\]/', $line, $m)) {
+            $out[] = ['name' => $m[1], 'city' => $m[2], 'category' => ($m[3] ?? '') !== '' ? $m[3] : ($cats[$cat] ?? 'Artist')];
+        }
+    }
+    return $out;
+}
+
+function import_roster(): int
+{
+    $added = 0;
+    $sac = setting('default_sac');
+    foreach (roster_from_site() as $a) {
+        if (q('SELECT id FROM erp_products WHERE name = ?', [$a['name']])->fetch()) continue;
+        q("INSERT INTO erp_products (code, name, category, city, sac, gst_rate, active, source, created_at) VALUES (?, ?, ?, ?, ?, 18, 1, 'roster', NOW())",
+            [next_product_code(), $a['name'], $a['category'], $a['city'], $sac]);
+        $added++;
+    }
+    return $added;
+}
+
+function csv_cell($v): string
+{
+    $v = (string)$v;
+    if ($v !== '' && strpos('=+-@', $v[0]) !== false && !is_numeric($v)) $v = "'" . $v;
+    return '"' . str_replace('"', '""', $v) . '"';
+}

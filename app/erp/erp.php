@@ -1,0 +1,79 @@
+<?php
+/**
+ * Circulr ERP: billing and invoicing for the owner only.
+ * Lives in ~/circulr-app/erp (outside public_html). public_html/erp/index.php only calls erp_main().
+ * Works on PHP 7.4 and 8.x.
+ */
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/bootstrap.php';
+require_once __DIR__ . '/lib/totp.php';
+require_once __DIR__ . '/lib/money.php';
+require_once __DIR__ . '/lib/gst.php';
+require_once __DIR__ . '/lib/auth.php';
+require_once __DIR__ . '/lib/ui.php';
+require_once __DIR__ . '/lib/data.php';
+
+const ERP_ASSET_VER = '4';
+
+const ERP_PAGES = [
+    // route => [file, needs sign-in]
+    'login' => ['login', false], 'setup' => ['setup', false], 'logout' => ['logout', true],
+    'dashboard' => ['dashboard', true],
+    'invoices' => ['invoices', true], 'bills' => ['invoices', true],
+    'invoice' => ['invoice_view', true], 'invoice_edit' => ['invoice_edit', true], 'invoice_print' => ['invoice_print', true],
+    'products' => ['products', true], 'product_edit' => ['product_edit', true],
+    'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
+    'reports' => ['reports', true], 'bookings' => ['bookings', true],
+    'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true],
+];
+
+function erp_main(): void
+{
+    erp_headers();
+    if (!db()) {
+        erp_plain('The database is not connected', 'Check the database details in circulr-private/config.php.');
+        return;
+    }
+    erp_session_start();
+    $route = (string)($_GET['p'] ?? 'dashboard');
+    if (!isset(ERP_PAGES[$route])) $route = 'dashboard';
+    [$file, $needsAuth] = ERP_PAGES[$route];
+
+    if (!erp_owner() && $route !== 'setup') redirect('setup');
+    if ($needsAuth && !erp_signed_in()) redirect('login');
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_check();
+
+    require __DIR__ . '/pages/' . $file . '.php';
+}
+
+function erp_headers(): void
+{
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: same-origin');
+    header('X-Robots-Tag: noindex, nofollow, noarchive');
+    header('Cache-Control: no-store, private');
+    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+}
+
+function setting(string $k, string $default = ''): string
+{
+    static $all = null;
+    if ($all === null) {
+        $all = [];
+        foreach (db()->query('SELECT k, v FROM erp_settings') as $r) $all[$r['k']] = $r['v'];
+    }
+    return array_key_exists($k, $all) ? (string)$all[$k] : $default;
+}
+
+function set_setting(string $k, string $v): void
+{
+    db()->prepare('INSERT INTO erp_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)')->execute([$k, $v]);
+}
+
+function erp_log(string $action, string $detail = ''): void
+{
+    db()->prepare('INSERT INTO erp_log (at, action, detail, ip_hash) VALUES (NOW(), ?, ?, ?)')->execute([$action, mb_substr($detail, 0, 500), client_ip_hash()]);
+}
