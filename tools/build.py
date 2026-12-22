@@ -259,22 +259,22 @@ FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'g
         ('Inder Sahani', 'inder-sahani-mumbai.jpg'), ('Varun Grover', 'varun-grover-mumbai-2.jpg'), ('Relationshit Advice', 'relationshit-advice-mumbai.jpg', 'Comedy talk show · Mumbai'),
         ('Nation Wants To Guess', 'nation-wants-to-guess-mumbai.jpg', 'Comedy quiz show · Mumbai')]
 def featured(items=None, role='Stand-up comedian', blurb='A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.'):
-    def card(n, img, show=None):
+    def card(n, img, show=None, city=None):
         # A show (one of Circulr's IPs) opens an IP enquiry; an artist opens a booking for that artist.
         if show:
             attrs, sub, name = f'data-book="ip" data-title="{e(n)}"', show, e(n)
         else:
-            attrs, sub, name = f'data-book data-artist="{e(n)}" data-city="{e(_roster.get(n, ""))}" data-role="{e(role)}"', _roster.get(n, ''), ig(n)
+            c = city or _roster.get(n, '')
+            attrs, sub, name = f'data-book data-artist="{e(n)}" data-city="{e(c)}" data-role="{e(role)}"', c, ig(n)
         return f"""<div role="button" tabindex="0" class="fc" {attrs} data-cursor="Book">
 <div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{name}</b><span class="mono">{e(sub)}</span></span>{arrow()}</div></div>"""
     c = ''.join(card(*it) for it in (items or FEAT))
     return f"""<section class="seclite"><div class="sec-h"><div><p class="mono label" data-reveal>Featured</p><h2 class="disp" data-split>On stage<br>with Circulr</h2></div><p data-reveal>{blurb}</p></div>
 <div class="cfeat" data-reveal>{c}</div></section>
 """
-FEAT_MUSIC = [('Arjun Kanungo', 'arjun-kanungo-nm-umang.jpg'), ('Zaeden', 'zaeden-nm-umang-live.jpg'), ('Zaeden', 'zaeden-shor-sharaaba.jpg')]
-FEAT_OTHERS = [('Ranveer Singh', 'ranveer-singh-nm-umang.jpg')]
-WORK_OTHERS = [('Ranveer Singh', 'Appearance · NM Umang', 'Mumbai')]
-WORK_MUSIC = [('Arjun Kanungo', 'Live show · NM Umang', 'Mumbai'), ('Zaeden', 'Live show · NM Umang', 'Mumbai'), ('Zaeden', 'Live show · Shor Sharaaba', 'Mumbai')]
+FEAT_MUSIC = [('Arjun Kanungo', 'arjun-kanungo-nm-umang.jpg', None, 'Mumbai'), ('Zaeden', 'zaeden-nm-umang-live.jpg', None, 'Mumbai'),
+              ('Zaeden', 'zaeden-shor-sharaaba.jpg', None, 'Mumbai')]
+FEAT_OTHERS = [('Ranveer Singh', 'ranveer-singh-nm-umang.jpg', None, 'Mumbai')]
 WORK = [('Abhishek Upmanyu', 'Live show', 'Thane'), ('Gaurav Kapoor', 'Live show', 'Mumbai'), ('Anirban Dasgupta', 'Live show', 'Pune'),
         ('Varun Grover', 'Live show', 'Mumbai'), ('Gurleen Pannu', 'Live show', 'Pune'),
         ('Inder Sahani', 'Live show', 'Noida'), ('Joel Dsouza', 'Live show', 'Pune'),
@@ -298,14 +298,14 @@ page('/artists/others/', 'Mentalists, Magicians & More | Circulr Entertainment',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Others', '')], 'Others',
                       'Mind-readers, magicians and acts that make a room lean in.') +
      featured(FEAT_OTHERS, 'Actor', 'A few of the names we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
-     catalogue('others', 'Artist') + worklog(WORK_OTHERS, 'artists') + cta('Looking for<br>something else?', 'Tell us', ''), scripts=['/site/artists.js'])
+     catalogue('others', 'Artist') + cta('Looking for<br>something else?', 'Tell us', ''), scripts=['/site/artists.js'])
 
 page('/artists/musicians/', 'Book Singers & Musicians | Circulr Entertainment',
      'Book singers and live acts for concerts, college fests, corporate nights and weddings through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Musicians', '')], 'Musicians',
                       'Singers and live acts for stages of every size. Tap a name and tell us about your event.') +
      featured(FEAT_MUSIC, 'Singer', 'A few of the singers we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
-     catalogue('musicians', 'Singer') + worklog(WORK_MUSIC, 'musicians') + cta('Looking for<br>a different sound?', 'Tell us', ''), scripts=['/site/artists.js'])
+     catalogue('musicians', 'Singer') + cta('Looking for<br>a different sound?', 'Tell us', ''), scripts=['/site/artists.js'])
 page('/artists/content-creators/', 'Book Content Creators | Circulr Entertainment',
      'Book content creators for brand campaigns, collaborations and appearances through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Content Creators', '')], 'Content<br>Creators',

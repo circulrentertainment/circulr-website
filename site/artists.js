@@ -136,9 +136,7 @@ window.CIRCULR_ARTISTS = {
   ],
   "musicians": [
     ["Anjana Padmanabhan", "Mumbai", "Singer"],
-    ["Arjun Kanungo", "Mumbai", "Singer"],
-    ["Yashasvi Bhardwaj", "New Delhi", "Singer"],
-    ["Zaeden", "Mumbai", "Singer"]
+    ["Yashasvi Bhardwaj", "New Delhi", "Singer"]
   ],
   "creators": [
     ["Abhilasha Jain", "Guwahati", "Content creator"]
@@ -146,8 +144,7 @@ window.CIRCULR_ARTISTS = {
   "others": [
     ["Suhani Shah", "Mumbai", "Mentalist"],
     ["Karan Singh Magic", "New Delhi", "Magician"],
-    ["KY Collective", "New Delhi", "Act"],
-    ["Ranveer Singh", "Mumbai", "Actor"]
+    ["KY Collective", "New Delhi", "Act"]
   ]
 };
 
