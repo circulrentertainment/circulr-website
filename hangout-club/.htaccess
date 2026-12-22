@@ -1,0 +1,11 @@
+# THC-PRIVACY
+# Block setup notes, the Apps Script source, data files and PHP include files.
+<FilesMatch "(\.(md|gs|json|log|lock|bak|zip)$|^(config|functions|google-sheets)\.php$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

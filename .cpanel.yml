@@ -7,3 +7,4 @@ deployment:
     - /bin/cp $DEPLOYPATH/index.html $HOME/site-backups/$STAMP/ || true
     - /bin/cp index.html $DEPLOYPATH/
     - /bin/cp -R img site artists sponsorships events ips $DEPLOYPATH/
+    - /bin/bash tools/deploy-hangout.sh
