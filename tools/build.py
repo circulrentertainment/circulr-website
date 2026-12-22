@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270111'
+VER = '20270112'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -393,20 +393,22 @@ events = phead([('Home', '/'), ('Events', '')], 'Events', 'Shows, tours and IPs,
 page('/events/', 'Events | Circulr Entertainment', 'Comedy shows, concerts, corporate events, and college fests, booked and produced end to end by Circulr Entertainment.', 'Events', events)
 
 # ------------------------------------------------------------------ IPs
+THC_COMMUNITY = 'https://chat.whatsapp.com/FZE2sFg0kLG0MPNhZTaiVO'
+F1_COMMUNITY = 'https://chat.whatsapp.com/EXBt4PJMYFrI2WowjM1lCa?mode=gi_t'
 ipcards = f"""<div class="ips2">
   <article class="ccard" data-reveal>
     <div class="vis"><i class="r spin"></i><img src="/img/thc-logo.png" alt="The Hangout Club" loading="lazy"></div>
     <div class="txt"><p class="mono label">Community</p><h3>The Hangout Club</h3>
       <p>A community space by Circulr Entertainment: regular meet-ups where strangers turn into regulars.</p>
       <div class="tags"><span>Trivia nights</span><span>Karaoke</span><span>Game nights</span><span>Sports screenings</span><span>Pub quizzes</span></div>
-      <div class="acts"><a class="btn" href="/the-hangout-club/" data-no-trans data-cursor="Visit">Visit the club <span class="arw">→</span></a><button class="btn ghost" type="button" data-book="ip" data-cursor="Book">Partner with us</button></div></div>
+      <div class="acts"><a class="btn" href="/the-hangout-club/" data-no-trans data-cursor="Visit">Visit the club <span class="arw">→</span></a><a class="btn ghost" href="{THC_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the community</a></div></div>
   </article>
   <article class="ccard" data-reveal style="transition-delay:.1s">
     <div class="vis" style="background:url(/img/ring/ips.svg) center/cover"></div>
     <div class="txt"><p class="mono label">Motorsport community</p><h3>F1 Community &amp; Watch Parties</h3>
       <p>Race weekends, together. Guwahati’s first F1 screenings, hosted with our venue partner Knox: a big screen, a room full of racing audiences and the full race-day atmosphere.</p>
       <div class="tags"><span>Race-day screenings</span><span>Race-day audience</span><span>Venue partner: Knox</span></div>
-      <div class="acts"><button class="btn" type="button" data-book="ip" data-cursor="Join">Join the next one <span class="arw">→</span></button></div></div>
+      <div class="acts"><button class="btn" type="button" data-book="ip" data-cursor="Join">Join the next one <span class="arw">→</span></button><a class="btn ghost" href="{F1_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the community</a></div></div>
   </article>
 </div>"""
 workedips = '<div class="ips2 worked">' + ''.join(f'''<article class="ccard" data-reveal style="transition-delay:{i*0.1:.1f}s">
@@ -423,7 +425,6 @@ page('/ips/', 'IPs: The Hangout Club & F1 Watch Parties | Circulr Entertainment'
 
 # ------------------------------------------------------------------ THE HANGOUT CLUB
 # Served from public_html/the-hangout-club/ (copied there by tools/deploy-hangout.sh).
-THC_COMMUNITY = 'https://chat.whatsapp.com/FZE2sFg0kLG0MPNhZTaiVO'
 # Upcoming events: (name, kind, date, time, venue, blurb, register_link or '')
 THC_UPCOMING = []
 # Past events: (name, kind, date, venue, blurb, [photo files in /img/thc/], placeholder count)
