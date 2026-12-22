@@ -50,9 +50,15 @@ body.menu-open .burger i:nth-child(2){top:22px;transform:rotate(-45deg)}
 .mmenu{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:100px var(--pad) 40px;clip-path:circle(0% at calc(100% - 44px) 44px);transition:clip-path .8s var(--ease-io);visibility:hidden}
 body.menu-open .mmenu{clip-path:circle(150% at calc(100% - 44px) 44px);visibility:visible}
 .mmenu a.big{display:block;overflow:hidden;border-bottom:1px solid var(--line);padding:10px 0}
-.mmenu a.big span{display:block;font-family:var(--display);font-weight:900;font-stretch:115%;font-size:clamp(40px,11vw,72px);letter-spacing:-.045em;line-height:1;text-transform:uppercase;transform:translateY(105%);transition:transform .7s var(--ease)}
-body.menu-open .mmenu a.big span{transform:none}
+.mmenu a.big>span{display:block;white-space:nowrap;font-family:var(--display);font-weight:900;font-stretch:115%;font-size:clamp(26px,8.4vw,72px);letter-spacing:-.045em;line-height:1;text-transform:uppercase;transform:translateY(105%);transition:transform .7s var(--ease)}
+body.menu-open .mmenu a.big>span{transform:none}
 .mmenu a.big:nth-child(2) span{transition-delay:.06s}.mmenu a.big:nth-child(3) span{transition-delay:.12s}.mmenu a.big:nth-child(4) span{transition-delay:.18s}.mmenu a.big:nth-child(5) span{transition-delay:.24s}
+.mmenu .mct{margin-top:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.mmenu .mct .tel{font-weight:700;font-size:17px;border-bottom:2px solid var(--o);padding-bottom:2px}
+.mmenu .ics{display:flex;gap:12px}
+.mmenu .ics a{width:48px;height:48px;border-radius:50%;background:var(--o);display:grid;place-items:center;transition:transform .3s var(--ease)}
+.mmenu .ics a:active{transform:scale(.92)}
+.mmenu .ics i{display:grid}.mmenu .ics svg{width:22px;height:22px;fill:none;stroke:#000;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mmenu .foot{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px 24px;color:var(--g)}
 @media (max-width:900px){.nav .l{display:none}.burger{display:block}.nav .btn{padding:12px 18px}}
 

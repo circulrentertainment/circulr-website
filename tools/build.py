@@ -9,7 +9,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270102'
+VER = '20270103'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -74,7 +74,7 @@ def header(active):
   <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></nav>
 </header>
 <div class="mmenu" aria-hidden="true">{big}
-  <div class="ctline" style="margin-top:28px"><a href="tel:{PHONE}">{PHONE_TXT}</a><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:{EMAIL}">{EMAIL}</a><a href="https://instagram.com/{IG}" target="_blank" rel="noopener">@{IG}</a></div>
+  <div class="mct"><a class="tel" href="tel:{PHONE}">{PHONE_TXT}</a><span class="ics"><a href="{WA}" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">{ic('wa')}</a><a href="mailto:{EMAIL}" aria-label="Email" title="Email">{ic('mail')}</a><a href="https://instagram.com/{IG}" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">{ic('ig')}</a></span></div>
 </div>
 '''
 
