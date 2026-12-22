@@ -575,6 +575,5 @@ f1 = '''<section class="phead thc-head">
         ('The community', 'A WhatsApp community for race chat, predictions and the first word on every screening.')])) + \
     '<div id="upcoming"></div>' + sec('Upcoming', 'Upcoming<br>screenings', 'The next races we’re screening.', f1_up()) + \
     sec('Archive', 'Previous<br>screenings', 'Race days we’ve already hosted.', f1_past()) + \
-    sec('Partners', 'Our<br>partners', 'The venue, media and ticketing partners and the brands behind our race days.', f1_partners) + \
-    cta('Host a screening<br>with us.', 'Talk to us', 'ip', 'The Formula 1 Community')
+    sec('Partners', 'Our<br>partners', 'The venue, media and ticketing partners and the brands behind our race days.', f1_partners)
 page('/formula-1-community/', 'The Formula 1 Community | Circulr Entertainment', 'The Formula 1 Community by Circulr Entertainment: Grand Prix screenings in Guwahati with venue partner Knox.', 'IPs', f1)
