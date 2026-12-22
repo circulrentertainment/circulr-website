@@ -39,10 +39,10 @@ body.inv-print{margin:0;background:#d9d4cd;-webkit-print-color-adjust:exact;prin
 .page .bank dt{font-weight:400;margin:0}
 .page .bank dd{font-weight:700;margin:0}
 .page .bh{font-weight:700}
-.page .sign{position:relative;margin:5.84mm 0 0 135.8mm;width:40mm;text-align:center;white-space:nowrap}
-/* Never stretched: the signature keeps its own shape inside a 32 x 8 mm area, sitting on its base line. */
-.page .sign img{display:block;width:32mm;height:8mm;object-fit:contain;object-position:center bottom;margin:0 auto 3.94mm}
-.page .sigspace{height:8mm;margin-bottom:3.94mm}
+.page .sign{position:relative;margin:3.84mm 0 0 135.8mm;width:40mm;text-align:center;white-space:nowrap}
+/* Never stretched: the signature keeps its own shape inside a 38 x 10 mm area, sitting on its base line. */
+.page .sign img{display:block;width:38mm;height:10mm;object-fit:contain;object-position:center bottom;margin:0 auto 3.94mm}
+.page .sigspace{height:10mm;margin-bottom:3.94mm}
 .page .foot{position:relative;margin-top:auto;text-align:center;padding-left:.7mm}
 .page .stamp{position:absolute;top:120mm;left:0;right:0;text-align:center;font-weight:800;font-size:90px;line-height:1;letter-spacing:.1em;color:rgba(236,81,0,.12);transform:rotate(-18deg);pointer-events:none}
 .page.is-cancelled .stamp{color:rgba(160,0,0,.14)}

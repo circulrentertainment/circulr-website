@@ -33,7 +33,10 @@ function invoice(int $id): ?array
     $inv['lines'] = q('SELECT * FROM erp_invoice_lines WHERE invoice_id = ? ORDER BY pos_no', [$id])->fetchAll();
     $inv['payments'] = q('SELECT * FROM erp_payments WHERE invoice_id = ? ORDER BY paid_on, id', [$id])->fetchAll();
     $inv['paid'] = array_sum(array_map(function ($p) { return (float)$p['amount']; }, $inv['payments']));
-    $inv['party'] = party((int)$inv['party_id']) ?: ['name' => '(deleted)', 'gstin' => '', 'address' => '', 'city' => '', 'state_code' => '', 'email' => '', 'phone' => '', 'pan' => ''];
+    // A deleted client or vendor: use the details kept on the invoice.
+    $inv['party'] = party((int)$inv['party_id']) ?: ['name' => ($inv['bill_name'] ?? '') !== '' ? $inv['bill_name'] : '(deleted)', 'gstin' => $inv['bill_gstin'] ?? '',
+        'address' => (string)($inv['bill_address'] ?? ''), 'city' => '', 'email' => '', 'phone' => '', 'pan' => $inv['bill_pan'] ?? '', 'cert_file' => '',
+        'state_code' => ($inv['bill_gstin'] ?? '') !== '' ? substr($inv['bill_gstin'], 0, 2) : (string)$inv['pos']];
     $inv['payable'] = (float)$inv['total'] - (float)$inv['tds'];
     $inv['balance'] = round($inv['payable'] - $inv['paid'], 2);
     $inv['shown_status'] = shown_status($inv);
@@ -226,4 +229,28 @@ function line_parts(array $l, ?array $product): array
     if ($product && stripos($d, $product['name'] . ' - ') === 0) $d = substr($d, strlen($product['name']) + 3);
     elseif ($product && strcasecmp($d, $product['name']) === 0) $d = '';
     return [$d, ''];
+}
+
+/** How many invoices and bills name this client or vendor. */
+function party_use_count(int $id): int
+{
+    return (int)q('SELECT COUNT(*) FROM erp_invoices WHERE party_id = ?', [$id])->fetchColumn();
+}
+
+/**
+ * Deletes a client or vendor and their GST certificate. Their invoices and bills stay,
+ * each keeping the name, address, GSTIN and PAN it was made with.
+ */
+function delete_party(int $id): void
+{
+    $p = party($id);
+    if (!$p) return;
+    $pdo = db();
+    $pdo->beginTransaction();
+    q("UPDATE erp_invoices SET bill_name = ?, bill_address = ?, bill_gstin = ?, bill_pan = ? WHERE party_id = ? AND bill_name = ''",
+      [$p['name'], (string)$p['address'], (string)$p['gstin'], (string)$p['pan'], $id]);
+    q('DELETE FROM erp_parties WHERE id = ?', [$id]);
+    $pdo->commit();
+    $f = (string)($p['cert_file'] ?? '');
+    if ($f !== '' && preg_match('/^party-\d+\.(pdf|jpg|png)$/', $f) && is_file(CIRCULR_PRIVATE . '/gst-certs/' . $f)) unlink(CIRCULR_PRIVATE . '/gst-certs/' . $f);
 }

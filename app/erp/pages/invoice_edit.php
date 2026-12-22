@@ -191,6 +191,7 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 <div class="grid-main">
 <div class="stack">
   <section class="card fields" data-party-form id="sec-client">
+    <?php if ($inv && !party((int)$inv['party_id'])): ?><p class="flash warn span2" role="status">The <?= $isSale ? 'client' : 'vendor' ?> on this <?= $isSale ? 'draft' : 'bill' ?> (<?= h($inv['party']['name']) ?>) was deleted. Choose another, or add them again as new.</p><?php endif; ?>
     <label class="span2"><?= $isSale ? 'Bill to (client)' : 'Vendor (who you pay)' ?>
       <select name="party_id" required data-party>
         <option value="">Choose…</option>

@@ -12,10 +12,11 @@ $fileTitle = 'TAX INVOICE - ' . mb_strtoupper(trim(explode(' - ', $inv['lines'][
 <body class="inv-print">
 <div class="bar-top noprint">
   <a href="<?= h(url('invoice', ['id' => $inv['id']])) ?>">← Back</a>
-  <span><?= $draft ? 'Draft preview: issue it to give it a number.' : 'In the print window choose “Save as PDF”, paper A4, margins Default.' ?></span>
+  <span><?= $draft ? 'Draft preview: click any orange label to change that part, or edit everything at once.' : 'In the print window choose “Save as PDF”, paper A4, margins Default.' ?></span>
+  <?php if ($draft): ?><a class="bar-btn pri" href="<?= h(url('invoice_edit', ['id' => $inv['id']])) ?>">Edit this draft</a><a class="bar-btn" href="<?= h(url('settings')) ?>">Edit your details</a><?php endif; ?>
   <button type="button" data-print>Print / Save as PDF</button>
 </div>
 <div class="inv-note noprint"><?= invoice_missing_note() ?></div>
-<?= invoice_doc($inv) ?>
+<div class="<?= $draft ? 'print-edit' : '' ?>"><?= invoice_doc($inv, $draft) ?></div>
 <script src="/erp/assets/erp.js?v=<?= ERP_ASSET_VER ?>"></script>
 </body></html>

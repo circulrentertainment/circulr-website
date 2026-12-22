@@ -159,3 +159,9 @@ label.check{flex-direction:row;align-items:center;gap:10px;font-weight:500}
 label.check input{width:20px;min-height:20px;height:20px;accent-color:var(--o)}
 .danger{border-color:#e7b4ae;color:#8f1d14}
 .linkbtn.del{color:#8f1d14}.renum{gap:8px;padding-top:6px;border-top:1px solid #333}.renum label{color:#ddd}
+.del-party{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.bar-top .bar-btn{padding:6px 14px;border-radius:999px;border:1px solid #555;color:#fff;text-decoration:none;font-weight:600;white-space:nowrap}
+.bar-top .bar-btn.pri{background:#ec5100;border-color:#ec5100}
+.inv-print .print-edit{padding-right:180px}
+@media (max-width:1100px){.inv-print .print-edit{padding-right:0}.inv-print .print-edit .edit-pill{display:none}}
+@media print{.inv-print .print-edit{padding:0}}
