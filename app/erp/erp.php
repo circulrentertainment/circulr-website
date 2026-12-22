@@ -16,7 +16,7 @@ require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/party.php';
 require_once __DIR__ . '/lib/invoice_doc.php';
 
-const ERP_ASSET_VER = '7';
+const ERP_ASSET_VER = '8';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]

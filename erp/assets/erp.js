@@ -56,6 +56,44 @@
     }).join(' ');
   }
   var ADDR_KEYS = ['Floor No', 'Building No./Flat No', 'Building No/Flat No', 'Name Of Premises/Building', 'Road/Street', 'Nearby Landmark', 'Locality/Sub Locality', 'City/Town/Village', 'District', 'State', 'PIN Code'];
+  var PIN = /\b([1-9]\d{2})\s?(\d{3})\b/;
+  var ADDR_END = /(?:\b\d{1,2}\s*\.?\s*)?(?:Date of Liability|Date of Validity|Period of Validity|Type of Registration|Particulars of Approving|Constitution of Business)/i;
+  /** The address text from a certificate, even when a photo has jumbled the label column into it. */
+  function findAddress(flat) {
+    var start = flat.search(/Address of\s*(?:the\s*)?Principal/i), rest;
+    if (start >= 0) {
+      rest = flat.slice(start).replace(/^Address of\s*(?:the\s*)?Principal\s*/i, '');
+      // The label wraps ("Address of Principal / Place of Business"), so on a photo its end can land inside the address.
+      var lead = rest.match(/^(Place\s*of\s*)?(Business)?\s*[:.|]?\s*/i);
+      rest = rest.slice(lead[0].length);
+      if (!lead[1] && !lead[2]) {
+        if (/\bPlace\s+of\s+Business\b/i.test(rest)) rest = rest.replace(/\bPlace\s+of\s+Business\b\s*/i, '');
+        else rest = rest.replace(/\bPlace\s+of\b\s*/i, '').replace(/\bBusiness\b\s*/i, '');
+      } else if (lead[1] && !lead[2]) rest = rest.replace(/\bBusiness\b\s*/i, '');
+      var end = rest.search(ADDR_END);
+      if (end > 0) rest = rest.slice(0, end);
+      var pins = rest.match(new RegExp(PIN.source, 'g'));
+      if (pins) rest = rest.slice(0, rest.lastIndexOf(pins[pins.length - 1]) + pins[pins.length - 1].length);
+      else if (end <= 0) rest = rest.slice(0, 250);
+      return rest.replace(/\s+/g, ' ').replace(/^[\s,:.|-]+|[\s,:|-]+$/g, '');
+    }
+    // No label found: take the stretch that ends with a state name and PIN code.
+    var names = stateNames().join('|');
+    if (!names) return '';
+    var m = flat.match(new RegExp('([^:]{10,200}?\\b(?:' + names + ')\\b[\\s,.-]*[1-9]\\d{2}\\s?\\d{3})\\b', 'i'));
+    return m ? m[1].replace(/^.*\b(?:Business|Name)\b\s*[:.|]?\s*/i, '').trim() : '';
+  }
+  function stateNames() {
+    return Array.prototype.slice.call(document.querySelectorAll('[data-f="state"] option')).map(function (o) {
+      return o.textContent.replace(/\s*\(\d+\)$/, '').trim();
+    }).filter(function (t) { return t && !/choose/i.test(t); }).map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*'); });
+  }
+  function stateCodeFor(name) {
+    var o = Array.prototype.slice.call(document.querySelectorAll('[data-f="state"] option')).filter(function (o) {
+      return o.textContent.replace(/\s*\(\d+\)$/, '').trim().toLowerCase() === name.trim().toLowerCase();
+    })[0];
+    return o ? o.value : '';
+  }
   function addressLines(a) {
     a = a.replace(/\s+/g, ' ').trim();
     var lines = [], city = '', pin = '';
@@ -70,17 +108,19 @@
       var l1 = [f.buildingnoflatno, floor, f.nameofpremisesbuilding].filter(Boolean).map(smartCase).join(', ');
       var l2 = [f.roadstreet, f.nearbylandmark, f.localitysublocality].filter(Boolean).map(smartCase).join(', ');
       city = smartCase(f.citytownvillage || f.district || '');
-      pin = (f.pincode || '').replace(/\D/g, '');
+      pin = (f.pincode || '').replace(/\D/g, '').slice(0, 6);
       if (l1) lines.push(l1);
       if (l2) lines.push(l2);
       lines.push(city + (pin ? ' - ' + pin : ''));
-      return { lines: lines.filter(Boolean), city: city };
+      return { lines: lines.filter(Boolean), city: city, state: f.state ? stateCodeFor(f.state) : '' };
     }
-    var pm = a.match(/(\d{6})\s*$/);
-    if (pm) { pin = pm[1]; a = a.slice(0, pm.index); }
+    var pm = a.match(/[,\s-]*([1-9]\d{2})\s?(\d{3})\s*$/);
+    if (pm) { pin = pm[1] + pm[2]; a = a.slice(0, pm.index); }
+    a = a.replace(/[,\s-]+$/, '');
     var parts = a.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
     var states = Array.prototype.slice.call(document.querySelectorAll('[data-f="state"] option')).map(function (o) { return o.textContent.replace(/\s*\(\d+\)$/, '').toLowerCase(); });
-    if (parts.length && states.indexOf(parts[parts.length - 1].toLowerCase()) >= 0) parts.pop();
+    var stateCode = '';
+    if (parts.length && states.indexOf(parts[parts.length - 1].toLowerCase()) >= 0) stateCode = stateCodeFor(parts.pop());
     // Older certificates end "..., City, District, State": keep the city, drop the district.
     if (parts.length >= 3) {
       var dist = parts[parts.length - 1], prev = parts[parts.length - 2];
@@ -93,7 +133,7 @@
     });
     if (cur) lines.push(cur);
     lines.push(city + (pin ? ' - ' + pin : ''));
-    return { lines: lines.filter(Boolean), city: city };
+    return { lines: lines.filter(Boolean), city: city, state: stateCode };
   }
   // A GSTIN read from a photo can have O for 0, I for 1 and so on. Try the likely fixes and keep one whose check digit works.
   var TO_DIGIT = { O: '0', D: '0', Q: '0', U: '0', I: '1', L: '1', '|': '1', T: '1', Z: '2', S: '5', B: '8', G: '6' };
@@ -194,15 +234,18 @@
     function grab(re) { var m = flat.match(re); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; }
     var r = { gstin: findGstin(flat) };
     flat = flat.replace(/(^|\s)[|\[\]]+(?=\s|$)/g, ' ').replace(/\s+/g, ' '); // table lines a photo reads as | or [ ]
-    r.legal = smartCase(grab(/Legal Name\s*(?:of Business)?\s*:?\s*(.+?)\s*(?:\d+\s*\.\s*)?(?:Trade Name|Constitution of Business|Address of Principal)/i));
+    r.legal = smartCase(grab(/Legal Name\s*(?:of Business)?\s*:?\s*(.+?)\s*(?:\d+\s*\.\s*)?(?:Trade Name|Additional trade|Constitution of Business|Address of Principal)/i));
     r.trade = smartCase(grab(/Trade Name,?\s*(?:if any)?\s*:?\s*(.*?)\s*(?:\d+\s*\.\s*)?(?:Additional trade|Constitution of Business)/i));
     // Photos can leave specks like "[4 |" at the end of a line.
     var tidy = function (n) { return (n || '').replace(/(\s+[^A-Za-z\s]{1,3})+$/, '').replace(/^[^A-Za-z0-9(]+/, '').trim(); };
     r.legal = tidy(r.legal); r.trade = tidy(r.trade);
-    var addr = grab(/Address of Principal Place of\s*Business\s*:?\s*(.+?)\s*(?:\d+\s*\.\s*)?(?:Date of Liability|Date of Validity|Period of Validity|Type of Registration)/i);
-    var a = addr ? addressLines(addr) : { lines: [], city: '' };
-    r.address = a.lines.join('\n');
-    r.city = a.city;
+    r.address = ''; r.city = ''; r.state = r.gstin ? r.gstin.slice(0, 2) : '';
+    var addr = findAddress(flat);
+    if (addr) {
+      var a = addressLines(addr);
+      r.address = a.lines.join('\n'); r.city = a.city;
+      if (!r.state && a.state) r.state = a.state;
+    }
     return r;
   }
   function readPdfText(file) {
@@ -255,15 +298,26 @@
         var r = parseCertificate(text);
         if (!r.gstin) { say('Couldn’t find a GSTIN in this file. Try a clearer, straight-on photo, or type the details in; the certificate is still saved with the client.', 'bad'); openNew(); return; }
         var sel = scope.querySelector('[data-party]');
+        var missing = [r.address ? '' : 'address', r.city ? '' : 'city'].filter(Boolean);
+        var gap = missing.length ? ' Couldn’t read the ' + missing.join(' or ') + ', so type ' + (missing.length > 1 ? 'them' : 'it') + ' in.' : '';
         if (sel) {
           var match = $$('option[data-gstin]', sel).filter(function (o) { return o.getAttribute('data-gstin') === r.gstin; })[0];
-          if (match) { sel.value = match.value; sel.dispatchEvent(new Event('change', { bubbles: true })); say('Already saved as ' + match.textContent.split(' · ')[0] + ', so that client is selected.', 'good'); return; }
+          if (match) {
+            sel.value = match.value; sel.dispatchEvent(new Event('change', { bubbles: true }));
+            var bill = scope.querySelector('[data-billbox]');
+            if (bill) {
+              var b = function (k, v) { var el = bill.querySelector('[data-b="' + k + '"]'); if (el && v) el.value = v; };
+              b('name', r.legal || r.trade); b('address', r.address); b('gstin', r.gstin); b('pan', r.gstin.slice(2, 12));
+              say('Already saved as ' + match.textContent.split(' · ')[0] + ', so that client is selected and “Bill to” is filled from the certificate. Leave “Save these changes to the client” ticked to update their saved details.' + gap, 'good');
+            } else say('Already saved as ' + match.textContent.split(' · ')[0] + ', so that client is selected.', 'good');
+            return;
+          }
           sel.value = 'new'; sel.dispatchEvent(new Event('change', { bubbles: true }));
         }
         set('name', r.legal || r.trade); set('trade', r.trade || r.legal);
-        set('gstin', r.gstin); set('pan', r.gstin.slice(2, 12)); set('state', r.gstin.slice(0, 2));
+        set('gstin', r.gstin); set('pan', r.gstin.slice(2, 12)); set('state', r.state);
         set('address', r.address); set('city', r.city);
-        say('Read: ' + (r.legal || r.trade || 'name not found') + ' · GSTIN ' + r.gstin + ' · PAN ' + r.gstin.slice(2, 12) + (r.trade && r.legal && r.trade !== r.legal ? ' · Trade name: ' + r.trade : '') + '. ' + (isImg ? 'Read from a photo, so check every detail before saving.' : 'Check the details before saving.'), 'good');
+        say('Read: ' + (r.legal || r.trade || 'name not found') + ' · GSTIN ' + r.gstin + ' · PAN ' + r.gstin.slice(2, 12) + (r.trade && r.legal && r.trade !== r.legal ? ' · Trade name: ' + r.trade : '') + '. ' + (isImg ? 'Read from a photo, so check every detail before saving.' : 'Check the details before saving.') + gap, 'good');
       }).catch(function (e) {
         busy = false;
         say('Couldn’t read this file. Type the details in instead; the certificate is still saved with the client.', 'bad');
