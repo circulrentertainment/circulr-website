@@ -6,7 +6,7 @@
    SHEET_URL: paste the Google Apps Script web-app URL here (see tools/google-apps-script.gs).
    While it is empty, requests are handed to WhatsApp / email only. */
 var CFG = {
-  SHEET_URL: '',
+  SHEET_URL: 'https://script.google.com/macros/s/AKfycbxp1T-zOpvMirO50LexWb_7nIS6-vhafp5m8UN28-HaTogbvVHliECMECSdOJne73nAKQ/exec',
   WHATSAPP: '919282041414',
   EMAIL: 'circulrentertainment@gmail.com'
 };
