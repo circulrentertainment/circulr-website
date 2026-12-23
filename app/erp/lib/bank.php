@@ -112,7 +112,7 @@ function bank_context(): array
     foreach (q("SELECT narration, amount, kind, link, category, who FROM erp_bank WHERE kind <> '' ORDER BY booked_at, id")->fetchAll() as $r) {
         if ($r['link'] !== '' && $r['link'][0] !== 'e') $c['used'][$r['link']] = 1;
         $k = bank_key($r['narration']);
-        if ($k !== '' && in_array($r['kind'], ['expense', 'income', 'own', 'tax', 'skip'], true)) $c['learn'][((float)$r['amount'] > 0 ? '+' : '-') . $k] = $r;
+        if ($k !== '' && in_array($r['kind'], ['expense', 'income', 'own', 'tax'], true)) $c['learn'][((float)$r['amount'] > 0 ? '+' : '-') . $k] = $r;
     }
     $live = "i.status IN ('issued','paid')";
     $c['sale'] = array_values(array_filter(invoice_rows('sale', $live, [], 5000), function ($r) { return abs($r['balance']) > 0.005; }));
@@ -382,6 +382,7 @@ function bank_split(int $id, float $first): string
 function bank_done(array $l): array
 {
     $label = ((float)$l['amount'] > 0 ? BANK_IN : BANK_OUT)[$l['kind']] ?? '';
+    if ($l['kind'] === 'skip') $label = 'Ignored';
     $rid = (int)substr($l['link'], 2);
     $detail = $l['kind'] === 'cash' ? 'Before your opening cash date, so it isn’t in the cash book' : $l['category']; $href = '';
     switch ($l['link'] !== '' ? $l['link'][0] : '') {

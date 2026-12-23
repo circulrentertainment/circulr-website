@@ -318,9 +318,37 @@
     }
     var all = Array.prototype.slice.call(lines.querySelectorAll('.bline'));
     function tick(l) { return l.querySelector('[name="ids[]"]'); }
+    /** Moves a line to Ignored straight away, leaving a slim row with an undo. Other choices on the page stay. */
+    function moveLine(l, act) {
+      var fd = new FormData(document.querySelector('[data-send]'));
+      fd.append('act', act); fd.append('id', tick(l).value);
+      return fetch(location.pathname + '?p=bank', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) { window.alert(j.error); return false; }
+        ['todo', 'skip'].forEach(function (n) { var e = document.querySelector('[data-n="' + n + '"]'); if (e) e.textContent = +e.textContent + ((n === 'skip') === (act === 'ignore') ? 1 : -1); });
+        return true;
+      }).catch(function () { window.alert('It couldn’t be moved. Check your connection and that you are still signed in, then try again.'); return false; });
+    }
+    function ignore(l) {
+      var k = l.querySelector('[data-k]');
+      k.disabled = true;
+      moveLine(l, 'ignore').then(function (ok) {
+        k.disabled = false; k.value = ''; set(l, '', ''); tick(l).checked = false;
+        if (!ok) return;
+        var bar = document.createElement('div'), t = document.createElement('span'), b = document.createElement('button');
+        bar.className = 'bline b-gone'; bar.setAttribute('role', 'status');
+        t.textContent = 'Moved to Ignored: ' + l.querySelector('.b-what b').textContent + ', ' + l.querySelector('.b-amt').textContent;
+        b.type = 'button'; b.className = 'linkbtn small'; b.textContent = 'Undo';
+        bar.appendChild(t); bar.appendChild(b);
+        l.hidden = true; tick(l).disabled = true; l.parentNode.insertBefore(bar, l); b.focus({ preventScroll: true });
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          moveLine(l, 'unignore').then(function (back) { if (!back) { b.disabled = false; return; } bar.parentNode.removeChild(bar); l.hidden = false; tick(l).disabled = false; tick(l).checked = false; k.focus(); });
+        });
+      });
+    }
     all.forEach(function (l) {
       set(l, l.getAttribute('data-ref'), l.getAttribute('data-cat'));
-      l.querySelector('[data-k]').addEventListener('change', function () { set(l, '', ''); if (part(l, 'ev')) { evBox(l); evSay(l, ''); } tick(l).checked = !!this.value; });
+      l.querySelector('[data-k]').addEventListener('change', function () { set(l, '', ''); if (part(l, 'ev')) { evBox(l); evSay(l, ''); } if (this.value === 'skip') { ignore(l); return; } tick(l).checked = !!this.value; });
       if (part(l, 'ev')) {
         part(l, 'ref').querySelector('select').addEventListener('change', function () { evSay(l, ''); if (evBox(l)) l.querySelector('[data-ev=name]').focus(); });
         l.querySelector('[data-ev-save]').addEventListener('click', function () { saveEvent(l).then(function (ok) { if (ok) part(l, 'ref').querySelector('select').focus(); }); });
@@ -328,7 +356,7 @@
       l.querySelector('.b-form').addEventListener('change', function (e) { if (!/\[(kind|split)\]$/.test(e.target.name)) tick(l).checked = true; });
     });
     lines.querySelector('[data-copy]').addEventListener('click', function () {
-      var on = all.filter(function (l) { return tick(l).checked; }), a = on[0];
+      var on = all.filter(function (l) { return tick(l).checked && !tick(l).disabled; }), a = on[0];
       if (on.length < 2) { window.alert('Tick two or more lines. The first one’s choice is copied to the others.'); return; }
       var k = a.querySelector('[data-k]').value, v = function (n) { return part(a, n).querySelector('select,input').value; };
       if (!k) { window.alert('Choose what the first ticked line is, then copy it.'); return; }
