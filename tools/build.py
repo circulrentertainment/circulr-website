@@ -4,14 +4,16 @@ Run from the repo root:  python3 tools/build.py
 Shared look and behaviour live in site/site.css and site/site.js; the roster lives in site/artists.js."""
 import os, sys, json, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import scene_art
+import scene_art, images
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270128'
+VER = '20270129'
+UPDATED = '2026-12-23'  # shown to search engines in sitemap.xml: change it when the pages change
+PAGES = []
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -99,7 +101,7 @@ def footer():
   </div>
   <div class="bottom mono">
     <span>© Circulr Entertainment · Guwahati → Pan-India</span>
-    <span><a href="/artists/">Artists</a> · <a href="/sponsorships/">Sponsorships</a> · <a href="/events/">Events</a> · <a href="/ips/">IPs</a> · <a href="/the-hangout-club/" data-no-trans>The Hangout Club</a> · <a href="/formula-1-community/">The Formula 1 Community</a></span>
+    <span><a href="/artists/">Artists</a> · <a href="/sponsorships/">Sponsorships</a> · <a href="/events/">Events</a> · <a href="/ips/">IPs</a> · <a href="/the-hangout-club/" data-no-trans>The Hangout Club</a> · <a href="/formula-1-community/">The Formula 1 Community</a> · <a href="/privacy/">Privacy</a></span>
   </div>
 </footer>
 <div class="mbar"><a href="tel:{PHONE}">Call</a><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><button class="bkb" type="button" data-book>Book now</button></div>
@@ -121,10 +123,34 @@ def phead(crumbs, h1, lede, cls='', scene=''):
 {scene_art.scene(scene) if scene else ''}</section>
 '''
 
+def ldjson(d): return '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', **d}, ensure_ascii=False).replace('</', '<\\/') + '</script>\n'
+
+CRUMBS = {'/artists/': 'Artists', '/sponsorships/': 'Sponsorships', '/events/': 'Events', '/ips/': 'IPs', '/privacy/': 'Privacy',
+          '/artists/stand-up-comedians/': 'Stand-Up Comedians', '/artists/musicians/': 'Musicians', '/artists/content-creators/': 'Content Creators', '/artists/others/': 'Others',
+          '/the-hangout-club/': 'The Hangout Club', '/formula-1-community/': 'The Formula 1 Community'}
+def crumbs_ld(path):
+    trail = ['/'] + (['/artists/'] if path.startswith('/artists/') and path != '/artists/' else ['/ips/'] if path in ('/the-hangout-club/', '/formula-1-community/') else []) + [path]
+    return ldjson({'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': CRUMBS.get(p, 'Home'), 'item': DOMAIN + p} for i, p in enumerate(trail)]})
+
+def event_ld(name, date, venue, blurb, img, path):
+    """Event details for search engines. date must read like 'Sunday, 27 September 2026'; anything else is left out."""
+    from datetime import datetime
+    try: day = datetime.strptime(date.split(', ')[-1], '%d %B %Y').strftime('%Y-%m-%d')
+    except ValueError: return ''
+    place, _, area = venue.partition(', ')
+    ev = {'@type': 'Event', 'name': html.unescape(name), 'startDate': day, 'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
+          'location': {'@type': 'Place', 'name': html.unescape(place), 'address': {'@type': 'PostalAddress', 'streetAddress': area, 'addressLocality': 'Guwahati', 'addressRegion': 'Assam', 'addressCountry': 'IN'}},
+          'description': html.unescape(blurb), 'url': DOMAIN + path, 'organizer': {'@type': 'Organization', 'name': 'Circulr Entertainment', 'url': DOMAIN}}
+    if img: ev['image'] = DOMAIN + img
+    return ldjson(ev)
+
 def page(path, title, desc, active, body, scripts=(), extra='', dest=None):
+    PAGES.append(path)
+    if path != '/': extra += crumbs_ld(path)
     out = head(title, desc, path, extra) + header(active, 'class="phead scene' in body) + '<main id="main">\n' + body + '</main>\n' + footer() + tail(scripts)
     i = out.index('<body>')
     out = out[:i] + __import__('re').sub(r'>([^<]*)', lambda m: '>' + __import__('re').sub(r'\bIPs\b', 'IP<span class="lc">s</span>', m.group(1)), out[i:])
+    out = images.lighten(out)
     fp = os.path.join(ROOT, dest) if dest else (os.path.join(ROOT, path.strip('/'), 'index.html') if path != '/' else os.path.join(ROOT, 'index.html'))
     os.makedirs(os.path.dirname(fp), exist_ok=True)
     open(fp, 'w').write(out)
@@ -249,9 +275,19 @@ tiles = ''.join(f'''<a class="tile" href="/artists/{s}/" data-cursor="Open" data
   <div class="circ{' ph' if not img else ' pic' if img.endswith('.jpg') else ''}"{f' style="background-image:url(/img/{img})"' if img else ''}></div>
   <div class="top"><span class="mono">{i+1:02d} / {tag}</span>{arrow()}</div>
   <div><h2 class="disp">{t}</h2><p class="meta">{m}</p></div></a>''' for i, (s, t, m, img, tag) in enumerate(TILES))
+FAQ = [
+    ('How do I book an artist?', 'Open the artist’s category, tap their name and tell us your date, city and type of event. It takes under a minute, and we reply within one working day.'),
+    ('What if I don’t have an artist in mind?', 'Tap “Book now”, leave the artist blank and tell us about your event. We’ll suggest artists who fit it.'),
+    ('What can I book an artist for?', 'Corporate shows, college fests, weddings, birthdays and other private events, and brand collaborations such as reels and campaign shoots.'),
+    ('Do you work outside Guwahati?', 'Yes. We’re based in Guwahati and book artists and produce events across India.'),
+    ('Can you run the whole event, not only the artist?', 'Yes. We can take care of the concept, planning, production and show day. See the <a href="/events/">Events page</a>.'),
+    ('What if my date isn’t fixed yet?', 'Send your request anyway and switch on “My dates are flexible” in the form.'),
+]
+faq_html = sec('Good to know', 'Booking<br>questions', '', '<div class="faq">' + ''.join(f'<details data-reveal><summary><h3>{q}</h3><i aria-hidden="true"></i></summary><p>{a}</p></details>' for q, a in FAQ) + '</div>')
+faq_ld = ldjson({'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a.replace('href="/', f'href="{DOMAIN}/')}} for q, a in FAQ]})
 page('/artists/', 'Artists | Circulr Entertainment', 'Book stand-up comedians, musicians, content creators and other acts through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '')], 'Artists', 'Pick a category, find your artist and send a booking request in under a minute.', scene='artists') +
-     f'<section class="tiles">{tiles}</section>\n' + cta('Not sure who<br>fits best?', 'Ask us', '', 'Help me pick an artist'))
+     f'<section class="tiles">{tiles}</section>\n' + faq_html + cta('Not sure who<br>fits best?', 'Ask us', '', 'Help me pick an artist'), extra=faq_ld)
 
 def catalogue(key, role):
     return f'''<section data-catalogue="{key}" data-role="{e(role)}">
@@ -504,7 +540,8 @@ thc = '''<section class="phead thc-head">
         ('Pub quizzes', 'Quick-fire rounds and bragging rights.')])) + \
     '<div id="upcoming"></div>' + sec('Upcoming', 'Upcoming<br>events', 'What’s next at the club.', thc_up()) + \
     sec('Archive', 'Past<br>events', 'Nights we’ve already hosted.', thc_past())
-page('/the-hangout-club/', 'The Hangout Club | Circulr Entertainment', 'The Hangout Club by Circulr Entertainment: trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati.', 'IPs', thc, dest='hangout-club/index.php')
+page('/the-hangout-club/', 'The Hangout Club | Circulr Entertainment', 'The Hangout Club by Circulr Entertainment: trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati.', 'IPs', thc, dest='hangout-club/index.php',
+     extra=''.join(event_ld(n, d, v, b, '/img/thc/' + ph[0][0], '/the-hangout-club/') for n, k, d, v, b, ph, _ in THC_PAST) + ''.join(event_ld(n, d, v, b, '', '/the-hangout-club/') for n, k, d, t, v, b, link in THC_UPCOMING))
 
 # ------------------------------------------------------------------ THE FORMULA 1 COMMUNITY
 # Upcoming screenings: (race, kind, date, time, venue, blurb, register_link or '')
@@ -590,4 +627,34 @@ f1 = '''<section class="phead thc-head">
     '<div id="upcoming"></div>' + sec('Upcoming', 'Upcoming<br>screenings', 'The next races we’re screening.', f1_up()) + \
     sec('Archive', 'Previous<br>screenings', 'Race days we’ve already hosted.', f1_past()) + \
     sec('Partners', 'Our<br>partners', 'The venue, media and ticketing partners and the brands behind our race days.', f1_partners)
-page('/formula-1-community/', 'The Formula 1 Community | Circulr Entertainment', 'The Formula 1 Community by Circulr Entertainment: Grand Prix screenings in Guwahati with venue partner Knox.', 'IPs', f1)
+page('/formula-1-community/', 'The Formula 1 Community | Circulr Entertainment', 'The Formula 1 Community by Circulr Entertainment: Grand Prix screenings in Guwahati with venue partner Knox.', 'IPs', f1,
+     extra=''.join(event_ld(n, d, v, b, '', '/formula-1-community/') for n, k, d, t, v, b, link in F1_UPCOMING))
+
+# ------------------------------------------------------------------ PRIVACY
+def psec(h, *ps): return f'<section><h2>{h}</h2>' + ''.join(p if p.startswith('<ul') else f'<p>{p}</p>' for p in ps) + '</section>'
+def ul(*xs): return '<ul>' + ''.join(f'<li>{x}</li>' for x in xs) + '</ul>'
+contact_line = f'<a href="mailto:{EMAIL}">{EMAIL}</a> or <a href="tel:{PHONE}">{PHONE_TXT}</a>'
+privacy = phead([('Home', '/'), ('Privacy', '')], 'Privacy', 'What we collect on this website, why, and how to have it changed or deleted.') + \
+    '<div class="legal"><p class="mono">Last updated: 23 December 2026</p>' + \
+    psec('Who we are', f'Circulr Entertainment is a talent management and live events company in Guwahati, Assam, India. For anything on this page, contact us at {contact_line}.') + \
+    psec('When you send a booking request', 'We collect what you type into the form:', ul('your name, phone number and email', 'your organisation, if you add it', 'the artist or service you’re asking about, and your event’s date, city, audience size, budget and other details'),
+         'We use this to reply to you, plan the booking and keep a record of it. We don’t sell it or use it for advertising. We share it with an artist, their team, a venue or a supplier only as far as your booking needs.',
+         'To stop spam, we also keep a scrambled code made from your internet address. It can’t be read as an address.') + \
+    psec('When you register for a Hangout Club event', 'We collect the name, phone number and email of each person you register, your team name and any choices the form asks for, such as a character. We use them to run the event and contact you about it. If you register other people, please check with them first.') + \
+    psec('Visitor counts', 'We count visits to see which pages and artists people are interested in and which part of the booking form causes trouble. The counts:', ul('use no cookies and are kept on our own website, not with an advertising or analytics company', 'record the page, the artist or button tapped, the step of the form reached, the type of device and the website you came from', 'never include what you type', 'use a code that changes every day, so we can’t follow you from one day to the next'),
+         'If your browser is set to ask websites not to track you, we don’t count your visit.') + \
+    psec('What is stored in your browser', 'Your choice of dark or light mode, and a few notes about your visit, such as whether you’ve seen the opening animation. The Hangout Club registration page uses one cookie, which keeps its form secure and ends with your visit.') + \
+    psec('Other companies involved', ul('<b>Our web hosting company</b> stores the website, its database and our records.', '<b>Google</b> provides the fonts on this site, so your browser contacts Google when a page opens. Booking requests and Hangout Club registrations are also copied to our private Google Sheets, and our email is with Gmail.', '<b>WhatsApp, Instagram, YouTube and other sites</b> we link to have their own privacy policies.'),
+         'Some of these companies may store information outside India.') + \
+    psec('How long we keep it', 'We keep booking requests and registrations for as long as we need them to handle your booking or event and to meet our legal and accounting duties. You can ask us to delete yours sooner.') + \
+    psec('Your choices', f'You can ask us for a copy of your information, ask us to correct or delete it, or withdraw your permission for us to use it. Write to {contact_line}. If you’re not happy with our answer, you can complain to the Data Protection Board of India.') + \
+    psec('Children', 'This website isn’t meant for children. If you think a child has sent us their details, tell us and we’ll delete them.') + \
+    psec('Changes', 'If we change how we use information, we’ll update this page and the date at the top.') + '</div>\n'
+page('/privacy/', 'Privacy | Circulr Entertainment', 'How Circulr Entertainment collects, uses and protects the information you share on this website.', '', privacy)
+
+# ------------------------------------------------------------------ FOR SEARCH ENGINES
+with open(os.path.join(ROOT, 'sitemap.xml'), 'w') as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + ''.join(f'  <url><loc>{DOMAIN}{p}</loc><lastmod>{UPDATED}</lastmod></url>\n' for p in PAGES) + '</urlset>\n')
+with open(os.path.join(ROOT, 'robots.txt'), 'w') as f: f.write(f'User-agent: *\nDisallow: /api/\n\nSitemap: {DOMAIN}/sitemap.xml\n')
+print('wrote sitemap.xml, robots.txt')

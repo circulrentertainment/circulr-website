@@ -20,6 +20,7 @@ const ACCESS_AREAS = [
     'products' => ['Artists & services', '', ['view', 'add', 'edit']],
     'parties' => ['Clients & vendors', '', ['view', 'add', 'edit', 'delete']],
     'bookings' => ['Website bookings', 'Edit: change the status', ['view', 'edit']],
+    'visitors' => ['Website visitors', 'Visitor counts for the public website', ['view']],
     'reports' => ['GST reports', 'Sales and purchases for the whole business', ['view']],
 ];
 
@@ -95,7 +96,7 @@ function access_needs(string $route, array $get, ?array $post = null): ?array
     };
     switch ($route) {
         case 'logout': case 'security': return [];
-        case 'dashboard': case 'commissions': case 'reports': case 'invoices': case 'bills': case 'expenses': case 'parties': case 'events':
+        case 'dashboard': case 'commissions': case 'reports': case 'visitors': case 'invoices': case 'bills': case 'expenses': case 'parties': case 'events':
             return $isPost ? null : [[$route === 'events' ? 'vouchers' : $route, 'view']];
         case 'bookings': return [['bookings', $isPost ? 'edit' : 'view']];
         case 'signature': return $isPost ? null : [['invoices|bills|vouchers', 'view']];

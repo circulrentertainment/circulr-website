@@ -27,7 +27,7 @@ require_once __DIR__ . '/lib/cash.php';
 require_once __DIR__ . '/lib/bank.php';
 require_once __DIR__ . '/lib/users.php';
 
-const ERP_ASSET_VER = '19';
+const ERP_ASSET_VER = '20';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -43,7 +43,7 @@ const ERP_PAGES = [
     'events' => ['events', true], 'event_edit' => ['event_edit', true], 'cash' => ['cash', true], 'bank' => ['bank', true],
     'bin' => ['bin', true],
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
-    'reports' => ['reports', true], 'bookings' => ['bookings', true],
+    'reports' => ['reports', true], 'bookings' => ['bookings', true], 'visitors' => ['visitors', true],
     'users' => ['users', true], 'user_edit' => ['user_edit', true],
     'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true], 'gstcert' => ['gstcert', true],
 ];

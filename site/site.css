@@ -774,3 +774,21 @@ a.ig:hover,a.ig:focus-visible{background-size:100% 1.5px}
   .tile .circ.pic ~ .top .arrowc{position:absolute;right:var(--pad);bottom:28px}
   .tile .circ.pic ~ .top{position:static}
 }
+
+/* ---------- questions and the privacy page ---------- */
+.faq{border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary h3{font-family:var(--display);font-weight:700;font-size:clamp(17px,1.6vw,23px);letter-spacing:-.01em;margin:0;transition:color .3s}
+.faq summary:hover h3,.faq details[open] h3{color:var(--o)}
+.faq summary i{flex:none;width:18px;height:18px;position:relative}
+.faq summary i::before,.faq summary i::after{content:'';position:absolute;left:0;right:0;top:8px;height:2px;background:var(--o);transition:transform .35s var(--ease)}
+.faq summary i::after{transform:rotate(90deg)}.faq details[open] summary i::after{transform:none}
+.faq details p{margin:0;padding:0 40px 26px 0;max-width:68ch;color:var(--fg2);line-height:1.65}
+.faq a,.legal a{color:var(--o);text-decoration:underline;text-underline-offset:3px}
+.legal{padding:clamp(36px,6vw,80px) var(--pad);max-width:calc(74ch + 2 * var(--pad))}
+.legal>.mono{color:var(--g)}
+.legal section{margin-top:38px}
+.legal h2{font-family:var(--display);font-weight:800;font-size:clamp(20px,2vw,27px);letter-spacing:-.01em;margin:0 0 12px}
+.legal p,.legal li{color:var(--fg2);line-height:1.7}.legal p{margin:0 0 12px}.legal ul{margin:0 0 12px;padding-left:20px}.legal li{margin-bottom:7px}.legal b{color:inherit}

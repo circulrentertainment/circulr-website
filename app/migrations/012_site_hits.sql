@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS site_hits (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  at DATETIME NOT NULL,
+  visitor CHAR(16) NOT NULL,
+  kind VARCHAR(10) NOT NULL,
+  page VARCHAR(120) NOT NULL DEFAULT '',
+  label VARCHAR(80) NOT NULL DEFAULT '',
+  source VARCHAR(60) NOT NULL DEFAULT '',
+  device VARCHAR(10) NOT NULL DEFAULT '',
+  INDEX idx_hits_at (at, kind),
+  INDEX idx_hits_visitor (visitor, at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

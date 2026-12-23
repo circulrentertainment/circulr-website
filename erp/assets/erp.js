@@ -1,6 +1,8 @@
 /* Circulr ERP: small helpers. The server re-checks and recalculates everything. */
 (function () {
   'use strict';
+  // The website's visitor counts leave out browsers used for the ERP (see site.js)
+  if (document.querySelector('.shell')) { try { localStorage.setItem('c_team', '1'); } catch (e) {} }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function num(v) { v = String(v || '').replace(/[,₹\s]/g, ''); var n = parseFloat(v); return isFinite(n) ? n : 0; }
   function inr(n) {

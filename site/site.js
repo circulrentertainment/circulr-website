@@ -19,6 +19,37 @@ doc.classList.remove('js-off');
 function $(s, r){ return (r || document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+/* ===== Visitor counts (our own, see api/hit.php) =====
+   No cookies and nothing typed is ever sent: only which page, which artist and which step.
+   Left out: browsers that ask not to be tracked, and browsers used for the ERP. */
+var noCount = navigator.webdriver || navigator.globalPrivacyControl || navigator.doNotTrack === '1';
+try { if(localStorage.getItem('c_team')) noCount = true; } catch(e){}
+function hit(kind, label, from){
+  if(noCount || !navigator.sendBeacon) return;
+  var w = Math.min(screen.width, screen.height);
+  var h = { k: kind, p: location.pathname, l: String(label || '').slice(0, 80), d: fine || w > 1100 ? 'Computer' : w >= 600 ? 'Tablet' : 'Phone' };
+  if(from) h.r = from;
+  try { navigator.sendBeacon('/api/hit.php', new Blob([JSON.stringify(h)], {type:'application/json'})); } catch(e){}
+}
+(function(){
+  var from = '';
+  try {
+    if(!sessionStorage.getItem('c_from')){
+      sessionStorage.setItem('c_from', '1');
+      var u = (location.search.match(/[?&]utm_source=([\w.-]{1,40})/) || [])[1], ref = document.referrer ? new URL(document.referrer).hostname : '';
+      from = u || (ref && ref.replace(/^www\./,'') !== location.hostname.replace(/^www\./,'') ? ref : 'direct');
+    }
+  } catch(e){}
+  hit('view', '', from);
+})();
+document.addEventListener('click', function(e){
+  var a = e.target.closest && e.target.closest('a[href]'); if(!a) return;
+  var h = a.getAttribute('href');
+  if(/^tel:/.test(h)) hit('contact', 'Call');
+  else if(/^mailto:/.test(h)) hit('contact', 'Email');
+  else if(/^https:\/\/wa\.me\//.test(h)) hit('contact', 'WhatsApp');
+  else if(a.classList.contains('ig')) hit('profile', a.textContent.trim());
+}, true);
 var LOGO = '/img/circulr-wordmark.png';
 var mainEl = document.querySelector('main');
 function enterMain(delay){ if(!mainEl || reduce) return; setTimeout(function(){ mainEl.classList.add('enter'); }, delay || 0); }
@@ -331,6 +362,16 @@ function whoHTML(){
   }
   return '<div class="who"><div class="av">✺</div><div><b>' + esc(state.title || 'Book with Circulr') + '</b><span class="mono">We reply within one working day</span></div></div>';
 }
+function formLeft(){ // closed without sending: which question was last?
+  if(!state.opened || state.sent || state.gone) return;
+  state.gone = true; hit('left', !state.type ? 'Choosing what to book' : state.last || 'Didn’t start filling it in');
+}
+function fieldName(el){ var f = el.closest('.f[data-f]'), l = f && $('.lab', f); return l ? l.textContent.replace(/\s*\*\s*$/, '').trim() : ''; }
+function touched(el){
+  var n = fieldName(el); if(!n) return;
+  if(!state.last) hit('start', TYPES[state.type].label);
+  state.last = n;
+}
 function step1(){
   progress(1);
   bBody.innerHTML = '<div class="stepv">' + whoHTML() + '<div class="bq">What would you like to book?</div>' +
@@ -347,6 +388,7 @@ function fld(name, label, html, req, full){
 function input(name, type, ph, ac){ return '<input class="fi" name="' + name + '" type="' + type + '" placeholder="' + esc(ph || '') + '"' + (ac ? ' autocomplete="' + ac + '"' : '') + '>'; }
 function step2(type){
   state.type = type; var t = TYPES[type];
+  hit('step', t.label);
   progress(2);
   var h = '<div class="stepv">' + whoHTML() + '<div class="bq">' + t.label + (state.preset ? '' : ' <button type="button" class="mono" data-change>Change</button>') + '</div><form novalidate class="fg">';
   h += '<div class="hp" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off"></label></div>';
@@ -366,7 +408,7 @@ function step2(type){
   h += fld('details', 'Anything else we should know', '<textarea class="fi" name="details" placeholder="Format, timings, audience, references…"></textarea>', !!t.detailsReq, true);
   h += '<div class="f full bnav">' + (state.preset ? '<span></span>' : '<button type="button" class="back" data-back>← Back</button>') +
        '<button type="submit" class="btn sbtn" data-cursor="Send"><span class="lb">Send request <span class="arw">→</span></span><span class="ld"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="80 200"/></svg></span></button></div>';
-  h += '<p class="mono f full" style="color:var(--g);margin:6px 0 0">Your details are only used to reply to this request.</p></form></div>';
+  h += '<p class="mono f full" style="color:var(--g);margin:6px 0 0">Your details are only used to reply to this request. <a href="/privacy/" target="_blank" style="text-decoration:underline">Privacy</a></p></form></div>';
   bBody.innerHTML = h;
   var first = $('input[name="name"], input[name="artist"]', bBody); if(first && fine) first.focus();
 }
@@ -402,7 +444,7 @@ function summary(p){
 function submit(form){
   var d = collect(form);
   if(d.website) return; // bot
-  if(!validate(form, d)) return;
+  if(!validate(form, d)){ var bad = $('.f.err', form); if(bad) hit('error', fieldName(bad)); return; }
   var t = TYPES[state.type];
   var extra = (t.extra || []).map(function(x){ return d[x[0]] ? x[1] + ': ' + d[x[0]] : ''; }).filter(Boolean).join(' | ');
   var p = { request: t.label, artist: state.artist || d.artist || '', artist_city: state.city || '', what: d.what || '', name: d.name, org: d.org || '',
@@ -418,6 +460,7 @@ function submit(form){
   Promise.all([send, minWait]).then(function(r){ done(p, r[0]); });
 }
 function done(p, logged){
+  state.sent = true; if(logged) hit('sent', state.artist);
   progress(3);
   var text = summary(p);
   var wa = 'https://wa.me/' + CFG.WHATSAPP + '?text=' + encodeURIComponent(text);
@@ -432,12 +475,14 @@ function openBooking(o){
   if(o.type && !TYPES[o.type]) o.type = '';
   state = { artist: o.artist || '', city: o.city || '', role: o.role || '', preset: o.type && !ARTIST_TYPES.includes(o.type) ? o.type : '', title: o.title || '', opened: Date.now() };
   lastFocus = document.activeElement;
+  hit('open', state.artist || '(' + (state.title || (state.preset ? TYPES[state.preset].label : 'Book now')) + ')');
   if(state.preset) step2(state.preset); else if(o.type) step2(o.type); else step1();
   bk.classList.add('open'); bk.setAttribute('aria-hidden','false'); body.classList.add('bk-open');
   body.style.overflow = 'hidden';
   setTimeout(function(){ var x = $('.x', bk); if(x && !fine) x.focus(); }, 50);
 }
 function closeBooking(){
+  formLeft();
   bk.classList.remove('open'); bk.setAttribute('aria-hidden','true'); body.classList.remove('bk-open');
   body.style.overflow = '';
   if(lastFocus && lastFocus.focus) lastFocus.focus();
@@ -452,10 +497,12 @@ bk.addEventListener('click', function(e){
     if(ch.parentNode.hasAttribute('data-multi')) ch.setAttribute('aria-pressed', ch.getAttribute('aria-pressed') !== 'true');
     else $$('.chip[data-name="' + ch.dataset.name + '"]', bBody).forEach(function(c){ var on = c === ch; c.setAttribute('aria-pressed', on); c.setAttribute('aria-checked', on); });
     var f = ch.closest('.f'); if(f) f.classList.remove('err');
+    touched(ch);
   }
 });
 bk.addEventListener('submit', function(e){ e.preventDefault(); submit(e.target); });
-bk.addEventListener('input', function(e){ var f = e.target.closest('.f'); if(f) f.classList.remove('err'); });
+addEventListener('pagehide', function(){ if(bk.classList.contains('open')) formLeft(); });
+bk.addEventListener('input', function(e){ touched(e.target); var f = e.target.closest('.f'); if(f) f.classList.remove('err'); });
 addEventListener('keydown', function(e){
   var rb = e.target.closest && e.target.closest('[role="button"]');
   if(rb && e.target === rb && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); rb.click(); return; }

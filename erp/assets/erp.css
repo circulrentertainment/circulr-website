@@ -227,3 +227,21 @@ form[data-ro] .certbox{display:none}
 form[data-ro] :disabled{opacity:1;color:var(--ink);background:#f7f5f1;-webkit-text-fill-color:var(--ink)}
 @media (max-width:560px){.t.acc .c{width:auto;padding-left:6px;padding-right:6px}}
 form[data-ro] .bulk,form[data-ro] .bank-help,form[data-ro] .b-split{display:none}
+
+/* website visitors */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.vgrid>*{min-width:0}.vgrid h3{margin:20px 0 4px;font-size:14px}
+.hbars{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.hbars li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px}
+.hb-l{overflow-wrap:anywhere}.hb-n{font-weight:700;font-variant-numeric:tabular-nums}
+.hb-t{grid-column:1/-1;height:8px;border-radius:4px;background:#f1ece6;overflow:hidden}.hb-t i{display:block;height:100%;min-width:2px;background:#ec5100;border-radius:0 4px 4px 0}
+.vchart{margin:14px 0 34px}.vtop{font-size:12px;color:var(--mut);border-bottom:1px solid var(--line);padding-bottom:3px}
+.vbars{display:flex;gap:2px;height:170px;border-bottom:1px solid var(--line)}
+.vb{flex:1;min-width:0;position:relative;display:flex;align-items:flex-end;justify-content:center;outline:0}
+.vb i{display:block;width:100%;max-width:30px;background:#ec5100;border-radius:4px 4px 0 0}
+.vb:hover i,.vb:focus-visible i{background:#a83a00}
+.vb span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;font-size:11px;color:var(--mut);white-space:nowrap}
+.vb:first-child:nth-last-child(n+9) span{left:0;transform:none}
+.vb::after{content:attr(data-tip);position:absolute;bottom:calc(100% - 26px);left:50%;transform:translateX(-50%);background:#111;color:#fff;font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;z-index:3}
+.vb:hover::after,.vb:focus-visible::after{opacity:1}
+.vb:nth-child(-n+4)::after{left:0;transform:none}.vb:nth-last-child(-n+4)::after{left:auto;right:0;transform:none}
