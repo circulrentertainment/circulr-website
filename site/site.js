@@ -200,21 +200,25 @@ if(fine && !reduce){
 }
 
 /* ===== Home: quadrants + ring ===== */
-var quads = $$('.q'), qis = $$('.ring .qi');
-if(quads.length && qis.length){
-  var cur_i = -1, auto = null, hovering = false;
-  function setQ(i){
+var quads = $$('.q'), wheel = $('.ring .wheel'), sets = $$('.ring .wl');
+if(quads.length && wheel){
+  var cur_i = -1, auto = null, hovering = false, turn = 0;
+  function loadWheel(){ $$('img[data-src]', wheel).forEach(function(m){ m.src = m.dataset.src; m.removeAttribute('data-src'); }); }
+  if(document.readyState === 'complete') loadWheel(); else window.addEventListener('load', loadWheel);
+  function setQ(i, again){
+    if(i === cur_i && !again) return;
+    if(cur_i > -1 && !reduce){ turn += 180; wheel.style.setProperty('--a', turn + 'deg'); }
     cur_i = i;
     quads.forEach(function(q, k){ q.classList.toggle('on', k === i); });
-    qis.forEach(function(q, k){ q.classList.toggle('on', k === i); });
+    sets.forEach(function(s, k){ s.classList.toggle('on', k === i); });
   }
   function cycle(){ if(!hovering) setQ((cur_i + 1) % 4); }
   quads.forEach(function(q, k){
-    q.addEventListener('mouseenter', function(){ hovering = true; setQ(k); });
+    q.addEventListener('mouseenter', function(){ hovering = true; setQ(k, true); });
     q.addEventListener('mouseleave', function(){ hovering = false; });
     q.addEventListener('focus', function(){ setQ(k); });
   });
-  setTimeout(function(){ setQ(0); auto = setInterval(cycle, 2600); }, startDelay + 900);
+  setTimeout(function(){ setQ(0); auto = setInterval(cycle, 4500); }, startDelay + 900);
 }
 /* rotate ring text faster while scrolling */
 var rt = $$('.ringtxt'), rot = 0, vel = 0, prevY = scrollY;

@@ -109,7 +109,7 @@ main.enter{animation:mainin .6s var(--ease) .05s both}
 .js-off [data-reveal]{opacity:1;transform:none}.js-off [data-split] .c{transform:none}
 @media (prefers-reduced-motion:reduce){
   [data-reveal],[data-split] .c{opacity:1!important;transform:none!important;transition:none!important}
-  .spin,.marquee .track{animation:none!important}
+  .spin,.marquee .track,.wturn,.wa{animation:none!important}
 }
 
 /* ---------- page head ---------- */
@@ -140,13 +140,22 @@ main.enter{animation:mainin .6s var(--ease) .05s both}
 .q:nth-child(1).on h2,.q:nth-child(3).on h2{transform:translateX(10px)}
 .q:nth-child(2).on h2,.q:nth-child(4).on h2{transform:translateX(-10px)}
 .ringwrap{position:absolute;left:50%;top:calc(50% + 48px);width:min(62vh,38vw);aspect-ratio:1;transform:translate(-50%,-50%);z-index:3;pointer-events:none}
-.ring{position:absolute;inset:7%;border-radius:50%;border:1.5px solid var(--o);overflow:hidden;background:var(--bg);box-shadow:0 0 120px -30px rgba(var(--o-rgb),.55)}
-.ring .qi{position:absolute;width:50%;height:50%;background-size:cover;background-position:center;opacity:0;transform:scale(1.25);transition:opacity .6s var(--ease),transform 1.1s var(--ease)}
-.ring .qi.on{opacity:1;transform:scale(1)}
-.ring .q1{left:0;top:0}.ring .q2{left:50%;top:0}.ring .q3{left:0;top:50%}.ring .q4{left:50%;top:50%}
-.ring .cross1{position:absolute;left:50%;top:0;bottom:0;border-left:1px solid rgba(var(--o-rgb),.5)}
-.ring .cross2{position:absolute;top:50%;left:0;right:0;border-top:1px solid rgba(var(--o-rgb),.5)}
-.ring .core{position:absolute;left:32%;top:32%;width:36%;height:36%;border-radius:50%;background:var(--bg);border:1.5px solid var(--o);display:grid;place-items:center;z-index:2}
+.ring{position:absolute;inset:7%;border-radius:50%;border:4px solid var(--o);overflow:hidden;background:var(--bg);box-shadow:0 0 120px -30px rgba(var(--o-rgb),.55)}
+/* the wheel: .wheel makes the half turn on hover, .wturn keeps it slowly rolling; .wi and .wa turn the other way so pictures stay upright */
+.wheel,.wturn,.wl{position:absolute;inset:0}
+.wheel{--a:0deg;transform:rotate(var(--a));transition:transform 1.25s cubic-bezier(.5,0,.15,1)}
+.wturn{animation:spin 48s linear infinite}
+.wl{opacity:0;visibility:hidden;transition:opacity .45s .3s,visibility 0s .8s}
+.wl.on{opacity:1;visibility:visible;transition:opacity .45s .3s,visibility 0s}
+.ws{position:absolute;width:50%;height:50%;overflow:hidden;background:#111}
+.ws.s1{left:0;top:0;--x:49%;--y:49%}.ws.s2{left:50%;top:0;--x:51%;--y:49%}.ws.s3{left:0;top:50%;--x:49%;--y:51%}.ws.s4{left:50%;top:50%;--x:51%;--y:51%}
+.wi{position:absolute;width:146%;height:146%;left:calc(var(--x) - 73%);top:calc(var(--y) - 73%);transform:rotate(calc(-1 * var(--a)));transition:transform 1.25s cubic-bezier(.5,0,.15,1)}
+.wa{display:block;width:100%;height:100%;object-fit:cover;animation:spin 48s linear infinite reverse}
+.wa.lg{background:#fff;display:grid;place-items:center}.wa.lg img{width:35%;height:26%;object-fit:contain}
+.wa.yb{background:var(--o);color:#fff;display:grid;place-content:center;text-align:center;font-size:clamp(15px,min(3.1vh,1.9vw),32px)}.wa.yb b{color:#000}
+.ring .cross1{position:absolute;left:calc(50% - 2px);top:0;bottom:0;width:4px;background:var(--o)}
+.ring .cross2{position:absolute;top:calc(50% - 2px);left:0;right:0;height:4px;background:var(--o)}
+.ring .core{position:absolute;left:32%;top:32%;width:36%;height:36%;border-radius:50%;background:var(--bg);border:4px solid var(--o);display:grid;place-items:center;z-index:2}
 .ring .core img{width:82%}
 .ringtxt{position:absolute;inset:0;width:100%;height:100%}
 .spin{animation:spin 38s linear infinite}

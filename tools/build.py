@@ -11,7 +11,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270122'
+VER = '20270123'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -167,18 +167,30 @@ def cta(h2, btn, book, title=''):
 
 # ------------------------------------------------------------------ HOME
 QUADS = [
-    ('01 / Talent', 'Artists', 'Comedians, musicians, creators and more, <b>booked end to end</b>.', '/artists/', 'ring/artists.svg'),
-    ('02 / Brands', 'Sponsorships', 'Brands and stages, <b>matched with intent</b>.', '/sponsorships/', 'ring/sponsorships.svg'),
-    ('03 / Live', 'Events', 'Shows, tours and IPs, <b>booked and produced end to end</b>.', '/events/', 'ring/events.svg'),
-    ('04 / Communities', 'IPs', 'The Hangout Club and our <b>F1 community &amp; watch parties</b>.', '/ips/', 'ring/ips.svg'),
+    ('01 / Talent', 'Artists', 'Comedians, musicians, creators and more, <b>booked end to end</b>.', '/artists/'),
+    ('02 / Brands', 'Sponsorships', 'Brands and stages, <b>matched with intent</b>.', '/sponsorships/'),
+    ('03 / Live', 'Events', 'Shows, tours and IPs, <b>booked and produced end to end</b>.', '/events/'),
+    ('04 / Communities', 'IPs', 'The Hangout Club and our <b>F1 community &amp; watch parties</b>.', '/ips/'),
 ]
 quad = ''.join(f'<a class="q" href="{h}" data-cursor="Explore"><span class="n mono">{n}</span><h2 class="disp" data-split data-delay="{0.15*i:.2f}">{t}</h2><p class="sub">{s}</p><span class="go" aria-hidden="true">→</span></a>'
-               for i, (n, t, s, h, _) in enumerate(QUADS))
-qis = ''.join(f'<div class="qi q{i+1}" style="background-image:url(/img/{img})"></div>' for i, (*_, img) in enumerate(QUADS))
+               for i, (n, t, s, h) in enumerate(QUADS))
+# The wheel in the middle: hovering a service turns it to that service's four pictures (photos in img/wheel, 600x600).
+WHEEL = [
+    ['biswa-kalyan-rath', 'anjana-padmanabhan', 'naman-anand', 'rahul-dua'],
+    ['/img/f1c/partners/red-bull.svg', '/img/f1c/partners/monster-energy.png', '/img/f1c/partners/heineken.png', None],
+    ['ranveer-singh', 'zaeden', 'arjun-kanungo', 'shahid-kapoor'],
+    ['f1-screening-1', 'f1-screening-2', 'hangout-club', 'f1-screening-3'],
+]
+def wheel_pic(p, first):
+    if p is None: return '<span class="wa yb disp">Your<br>brand<br><b>here</b></span>'
+    src = 'src' if first else 'data-src'  # the first set loads with the page, the rest right after it
+    if p.startswith('/'): return f'<span class="wa lg"><img {src}="{p}" alt=""></span>'
+    return f'<img class="wa" {src}="/img/wheel/{p}.jpg" alt="" width="600" height="600">'
+wheel = ''.join(f'<div class="wl{" on" if k == 0 else ""}">' + ''.join(f'<div class="ws s{j+1}"><div class="wi">{wheel_pic(p, k == 0)}</div></div>' for j, p in enumerate(ps)) + '</div>' for k, ps in enumerate(WHEEL))
 ring = f'''<div class="ringwrap" aria-hidden="true">
   <svg class="ringtxt" viewBox="0 0 580 580"><defs><path id="rp" d="M290,290 m-272,0 a272,272 0 1,1 544,0 a272,272 0 1,1 -544,0"/></defs>
   <text fill="#8a8a8a" font-family="JetBrains Mono, monospace" font-size="12.5" letter-spacing="4"><textPath href="#rp" textLength="1700" lengthAdjust="spacing">CIRCULR ENTERTAINMENT ✺ TALENT · SPONSORSHIPS · EVENTS · IP&#115; ✺ GUWAHATI → PAN-INDIA ✺ BOOK YOUR ARTIST ✺</textPath></text></svg>
-  <div class="ring">{qis}<i class="cross1"></i><i class="cross2"></i><div class="core"><img src="/img/circulr-wordmark.png" alt=""></div></div>
+  <div class="ring"><div class="wheel"><div class="wturn">{wheel}<i class="cross1"></i><i class="cross2"></i></div></div><div class="core"><img src="/img/circulr-wordmark.png" alt=""></div></div>
 </div>'''
 names = ['Abhishek Upmanyu', 'Gaurav Kapoor', 'Varun Grover', 'Anirban Dasgupta', 'Gurleen Pannu', 'Raunaq Rajani', 'Shamik Chakrabarti', 'Suhani Shah']
 mq = ''.join(f'<span>{ig(n, "ig mq")}</span><span class="st">✺</span>' for n in names)
