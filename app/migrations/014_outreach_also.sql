@@ -1,0 +1,1 @@
+ALTER TABLE outreach_brands ADD COLUMN also VARCHAR(500) NOT NULL DEFAULT ''

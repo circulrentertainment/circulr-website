@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 
 const OR_STATUSES = ['Draft', 'Backup', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
-const OR_DEFAULTS = ['mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'per_artist' => '1', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
+const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'per_artist' => '1', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
     'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'run_sends' => '0', 'checked' => '', 'last' => ''];
 const OR_FIELDS = ['first', 'artist', 'artistFirst', 'brand', 'category', 'act', 'fit', 'reach', 'audience', 'past', 'she', 'her', 'their', 'me', 'role'];
 
@@ -141,6 +141,77 @@ function or_brand_add(string $name, string $cat, string $note = ''): bool
     $name = mb_substr(trim(str_replace(',', ' ', $name)), 0, 120);
     if ($name === '') return false;
     return q('INSERT IGNORE INTO outreach_brands (name, category, note, created_at) VALUES (?, ?, ?, NOW())', [$name, mb_substr($cat, 0, 60), mb_substr($note, 0, 500)])->rowCount() > 0;
+}
+
+/** A name without accents, spaces or punctuation, so "Cafe" finds "Café". */
+function or_key(string $s): string
+{
+    return name_key(strtr($s, ['é' => 'e', 'É' => 'e', 'è' => 'e', 'ê' => 'e', 'á' => 'a', 'à' => 'a', 'â' => 'a', 'ä' => 'a', 'ö' => 'o', 'ó' => 'o', 'ô' => 'o', 'ü' => 'u', 'ú' => 'u', 'í' => 'i', 'ñ' => 'n', 'ç' => 'c']));
+}
+
+/** Every category a brand is under, its main one first. */
+function or_cats(array $b): array { return array_values(array_filter(array_merge([$b['category']], or_brands($b['also'])), 'strlen')); }
+
+/** The suggested campaign angle for each category. For you only: never used in emails. */
+function or_angles(): array { return json_decode(or_get('angles'), true) ?: []; }
+
+/**
+ * Brands pasted from a sheet with its heading row: Brand, Category, Other listed categories, Suggested campaign angle.
+ * Adds what's new. A brand already here keeps its name, category and note, and is also listed under the new categories.
+ */
+function or_brand_sheet(string $text): array
+{
+    $f = fopen('php://temp', 'r+');
+    fwrite($f, $text);
+    rewind($f);
+    $rows = [];
+    while (($r = fgetcsv($f, 0, "\t", '"', '')) !== false) if (trim(implode('', $r)) !== '') $rows[] = array_map('trim', $r);
+    fclose($f);
+    $head = array_map('mb_strtolower', array_shift($rows) ?? []);
+    $col = function (string ...$names) use ($head) { foreach ($names as $n) if (($i = array_search($n, $head, true)) !== false) return $i; return -1; };
+    $B = $col('brand', 'brand name'); $C = $col('category'); $O = $col('other listed categories'); $A = $col('suggested campaign angle'); $E = $col('business email', 'email');
+    if ($B < 0 || $C < 0) return ['error' => 'The first row needs the headings Brand and Category. Copy the whole tab, headings included.'];
+    if (count($rows) > 5000) return ['error' => 'Paste up to 5,000 rows at a time.'];
+
+    $have = []; $spell = []; $n = ['added' => 0, 'filled' => 0, 'same' => 0, 'emails' => 0];
+    foreach (q('SELECT * FROM outreach_brands')->fetchAll() as $b) {
+        $have[or_key($b['name'])] = $b;
+        foreach (or_cats($b) as $c) $spell += [or_key($c) => $c]; // keeps the spelling already here
+    }
+    $cat = function (string $c) use (&$spell): string {
+        $c = mb_substr(trim(str_replace(',', ' ', $c)), 0, 60);
+        return $c === '' ? '' : ($spell[or_key($c)] = $spell[or_key($c)] ?? $c);
+    };
+    $new = []; $angles = [];
+    foreach ($rows as $r) {
+        $name = mb_substr(trim(str_replace(',', ' ', $r[$B] ?? '')), 0, 120);
+        $k = or_key($name);
+        if ($k === '') continue;
+        if ($E >= 0 && ($r[$E] ?? '') !== '') $n['emails']++;
+        $main = $cat($r[$C] ?? '');
+        $new[$k] = $new[$k] ?? ['name' => $name, 'cats' => []];
+        foreach (array_merge([$main], $O >= 0 ? array_map($cat, or_brands($r[$O] ?? '')) : []) as $c) if ($c !== '' && !in_array($c, $new[$k]['cats'], true)) $new[$k]['cats'][] = $c;
+        if ($A >= 0 && $main !== '' && ($r[$A] ?? '') !== '') $angles[$main][] = mb_substr($r[$A], 0, 300);
+    }
+    db()->beginTransaction();
+    foreach ($new as $k => $x) {
+        $b = $have[$k] ?? null;
+        if (!$b) {
+            $n[q('INSERT IGNORE INTO outreach_brands (name, category, also, note, created_at) VALUES (?, ?, ?, ?, NOW())', [$x['name'], $x['cats'][0] ?? '', implode(', ', array_slice($x['cats'], 1, 7)), ''])->rowCount() ? 'added' : 'same']++;
+            continue;
+        }
+        $all = or_cats($b);
+        foreach ($x['cats'] as $c) if (!in_array($c, $all, true)) $all[] = $c;
+        if (count($all) === count(or_cats($b))) { $n['same']++; continue; }
+        q('UPDATE outreach_brands SET category = ?, also = ? WHERE id = ?', [$all[0], implode(', ', array_slice($all, 1, 7)), $b['id']]);
+        $n['filled']++;
+    }
+    $say = or_angles();
+    foreach ($angles as $c => $l) { $l = array_count_values($l); arsort($l); $say += [$c => (string)array_key_first($l)]; }
+    if ($say) or_set('angles', json_encode($say, JSON_UNESCAPED_UNICODE));
+    or_log('Brands added from a sheet', null, $n['added'] . ' new, ' . $n['filled'] . ' put under more categories');
+    db()->commit();
+    return $n;
 }
 
 /** Adds one person at one brand. Returns 'added', 'joined' (the person gets this brand too), or 'known'. */
