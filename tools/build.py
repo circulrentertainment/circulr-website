@@ -2,14 +2,16 @@
 """Generates the static pages of circulrentertainment.com.
 Run from the repo root:  python3 tools/build.py
 Shared look and behaviour live in site/site.css and site/site.js; the roster lives in site/artists.js."""
-import os, json, html
+import os, sys, json, html
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import scene_art
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270120'
+VER = '20270121'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -65,10 +67,10 @@ def head(title, desc, path, extra=''):
 
 THEME = '<button class="theme" type="button" aria-label="Switch to light mode"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg></button>'
 
-def header(active):
+def header(active, dark=False):
     links = ''.join(f'<a class="l{" on" if n == active else ""}" href="{h}">{n}</a>' for n, h in NAV)
     big = ''.join(f'<a class="big" href="{h}"><span>{n}</span></a>' for n, h in NAV if n != 'Contact')
-    return f'''<header class="hdr">
+    return f'''<header class="hdr{" on-dark" if dark else ""}">
   <a class="logo" href="/" aria-label="Circulr Entertainment home"><img src="/img/circulr-wordmark.png" alt="Circulr Entertainment" width="900" height="164"></a>
   <nav class="nav" aria-label="Main">{links}{THEME}<button class="btn" type="button" data-book data-magnetic=".25" data-cursor="Book">Book now <span class="arw">→</span></button>
   <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></nav>
@@ -107,19 +109,20 @@ def tail(scripts=()):
     s = ''.join(f'<script src="{x}?v={VER}" defer></script>\n' for x in scripts)
     return s + f'<script src="/site/site.js?v={VER}" defer></script>\n</body>\n</html>\n'
 
-def phead(crumbs, h1, lede, cls=''):
+def phead(crumbs, h1, lede, cls='', scene=''):
     import re as _re
     longest = max(len(w) for w in _re.split(r'<br>|\s+', html.unescape(_re.sub(r'&shy;', '', h1))) if w)
     fs = f' style="font-size:min(190px,12.4vw,calc((100vw - 2 * var(--pad)) / {longest * 0.9:.2f}))"'
     cr = ' / '.join(f'<a href="{h}">{n}</a>' if h else f'<b>{n}</b>' for n, h in crumbs)
-    return f'''<section class="phead">
+    sec = f' scene sc-{scene}" style="--h:{scene_art.HEIGHT[scene]}' if scene else ''
+    return f'''<section class="phead{sec}">
   <div class="crumb mono"><span>{cr}</span><span>Circulr Entertainment</span></div>
   <div class="title"><h1 class="disp{cls}"{fs} data-split>{h1}</h1><p class="lede" data-reveal>{lede}</p></div>
-</section>
+{scene_art.scene(scene) if scene else ''}</section>
 '''
 
 def page(path, title, desc, active, body, scripts=(), extra='', dest=None):
-    out = head(title, desc, path, extra) + header(active) + '<main id="main">\n' + body + '</main>\n' + footer() + tail(scripts)
+    out = head(title, desc, path, extra) + header(active, 'class="phead scene' in body) + '<main id="main">\n' + body + '</main>\n' + footer() + tail(scripts)
     i = out.index('<body>')
     out = out[:i] + __import__('re').sub(r'>([^<]*)', lambda m: '>' + __import__('re').sub(r'\bIPs\b', 'IP<span class="lc">s</span>', m.group(1)), out[i:])
     fp = os.path.join(ROOT, dest) if dest else (os.path.join(ROOT, path.strip('/'), 'index.html') if path != '/' else os.path.join(ROOT, 'index.html'))
@@ -225,17 +228,17 @@ page('/', 'Circulr Entertainment | Artists, Sponsorships, Events & IPs',
 
 # ------------------------------------------------------------------ ARTISTS
 TILES = [
-    ('stand-up-comedians', 'Stand-Up<br>Comedians', 'Our full roster of comedians, searchable by name and city.', 'tiles/comedians.svg', 'Roster'),
-    ('musicians', 'Musicians', 'Singers, bands and live acts for stages of every size.', 'tiles/musicians.svg', 'Roster'),
-    ('content-creators', 'Content<br>Creators', 'Creators for campaigns, collaborations and appearances.', 'tiles/creators.svg', 'Roster'),
-    ('others', 'Others', 'Mentalists, magicians and acts that don’t fit a box.', 'tiles/others.svg', 'Roster'),
+    ('stand-up-comedians', 'Stand-Up<br>Comedians', 'Our full roster of comedians, searchable by name and city.', 'tiles/comedians-photo.jpg', 'Roster'),
+    ('musicians', 'Musicians', 'Singers, bands and live acts for stages of every size.', 'tiles/musicians-photo.jpg', 'Roster'),
+    ('content-creators', 'Content<br>Creators', 'Creators for campaigns, collaborations and appearances.', 'tiles/creators-photo.jpg', 'Roster'),
+    ('others', 'Others', 'Mentalists, magicians and acts that don’t fit a box.', 'tiles/others-photo.jpg', 'Roster'),
 ]
 tiles = ''.join(f'''<a class="tile" href="/artists/{s}/" data-cursor="Open" data-reveal style="transition-delay:{(i%2)*0.1:.1f}s">
-  <div class="circ{' ph' if not img else ''}"{f' style="background-image:url(/img/{img})"' if img else ''}></div>
+  <div class="circ{' ph' if not img else ' pic' if img.endswith('.jpg') else ''}"{f' style="background-image:url(/img/{img})"' if img else ''}></div>
   <div class="top"><span class="mono">{i+1:02d} / {tag}</span>{arrow()}</div>
   <div><h2 class="disp">{t}</h2><p class="meta">{m}</p></div></a>''' for i, (s, t, m, img, tag) in enumerate(TILES))
 page('/artists/', 'Artists | Circulr Entertainment', 'Book stand-up comedians, musicians, content creators and other acts through Circulr Entertainment.',
-     'Artists', phead([('Home', '/'), ('Artists', '')], 'Artists', 'Pick a category, find your artist and send a booking request in under a minute.') +
+     'Artists', phead([('Home', '/'), ('Artists', '')], 'Artists', 'Pick a category, find your artist and send a booking request in under a minute.', scene='artists') +
      f'<section class="tiles">{tiles}</section>\n' + cta('Not sure who<br>fits best?', 'Ask us', '', 'Help me pick an artist'))
 
 def catalogue(key, role):
@@ -345,7 +348,7 @@ inds = '<div class="inds">' + ''.join(
         ('Comedy', 'Stand-up shows, tours and creator content with built-in audiences.', ['Live shows', 'Tours', 'Creator content']),
         ('Live music', 'Concerts and music nights where brands can be part of the experience.', ['Concerts', 'Music nights', 'College stages']),
         ('Sport & community', 'Screenings, audience meet-ups, fests and clubs with loyal regulars.', ['Watch parties', 'College fests', 'Community nights'])])) + '</div>'
-spons = phead([('Home', '/'), ('Sponsorships', '')], 'Sponsorships', 'Brands and stages, matched with intent. We connect brands with the shows, artists and communities their audience loves.') + \
+spons = phead([('Home', '/'), ('Sponsorships', '')], 'Sponsorships', 'Brands and stages, matched with intent. We connect brands with the shows, artists and communities their audience loves.', scene='sponsorships') + \
     f'<section class="seclite">{partner}</section>\n' + \
     sec('Who it’s for', 'Brands and<br>the stages', 'A good sponsorship works for both sides. We sit in the middle and make sure it does.', split) + \
     sec('What we handle', 'From idea<br>to wrap-up', 'You tell us the goal. We take care of the rest.', rows([
@@ -378,7 +381,7 @@ work = [
     ('film', 'ar-rahman-tiger-shroff-tara-sutaria-heropanti-2.jpg', 'Film promotion', 'Heropanti 2', 'A.R. Rahman, Tiger Shroff & Tara Sutaria', 'Heropanti 2 promotion'),
     ('film', 'john-abraham-arjun-kapoor-disha-patani-ek-villain-returns.jpg', 'Film promotion', 'Ek Villain Returns', 'John Abraham, Arjun Kapoor & Disha Patani', 'Ek Villain Returns promotion'),
 ]
-events = phead([('Home', '/'), ('Events', '')], 'Events', 'Shows, tours and IPs, booked and produced end to end. You bring the occasion, we handle the rest.') + \
+events = phead([('Home', '/'), ('Events', '')], 'Events', 'Shows, tours and IPs, booked and produced end to end. You bring the occasion, we handle the rest.', scene='events') + \
     sec('What we produce', 'Built for<br>the room', '', rows([
         ('Comedy shows', 'Single shows, multi-city tours and comedy nights.'),
         ('Concerts', 'Music nights, from intimate gigs to big stages.'),
@@ -417,7 +420,7 @@ workedips = '<div class="ips2 worked">' + ''.join(f'''<article class="ccard" dat
   </article>''' for i, (f, k, n, d, bg) in enumerate([
     ('nation-wants-to-guess', 'Comedy quiz show', 'Nation Wants To Guess', 'A comedy quiz show by Gursimran Khamba.', '#000'),
     ('relationshit-advice', 'Comedy talk show', 'Relationshit Advice', 'A comedy talk show by Raunaq Rajani.', '#131521;--fit:cover')])) + '</div>'
-ips = phead([('Home', '/'), ('IPs', '')], 'IPs', 'Communities we built and run ourselves, and the comedy IPs we’ve worked on, with the brands, venues and audiences who make them happen.') + \
+ips = phead([('Home', '/'), ('IPs', '')], 'IPs', 'Communities we built and run ourselves, and the comedy IPs we’ve worked on, with the brands, venues and audiences who make them happen.', scene='ips') + \
     sec('Our IPs', 'Built by<br>Circulr', 'Come along, host one at your venue, or partner with us as a brand.', ipcards) + \
     sec('IPs we’ve worked with', 'IPs we’ve<br>worked with', 'Comedy formats we’ve helped bring to audiences.', workedips) + \
     cta('Partner on<br>an IP.', 'Talk to us', 'ip')

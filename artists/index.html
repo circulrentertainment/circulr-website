@@ -22,12 +22,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site/site.css?v=20270120">
+<link rel="stylesheet" href="/site/site.css?v=20270121">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"></div>
-<header class="hdr">
+<header class="hdr on-dark">
   <a class="logo" href="/" aria-label="Circulr Entertainment home"><img src="/img/circulr-wordmark.png" alt="Circulr Entertainment" width="900" height="164"></a>
   <nav class="nav" aria-label="Main"><a class="l on" href="/artists/">Artists</a><a class="l" href="/sponsorships/">Sponsorships</a><a class="l" href="/events/">Events</a><a class="l" href="/ips/">IP<span class="lc">s</span></a><a class="l" href="/#about">About</a><a class="l" href="#contact">Contact</a><button class="theme" type="button" aria-label="Switch to light mode"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg></button><button class="btn" type="button" data-book data-magnetic=".25" data-cursor="Book">Book now <span class="arw">→</span></button>
   <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></nav>
@@ -36,21 +36,31 @@
   <div class="mct"><a class="tel" href="tel:+919282041414">+91 92820 41414</a><span class="ics"><a href="https://wa.me/919282041414" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><i><svg viewBox="0 0 24 24"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.5c.5 2.5 2.5 4.5 5 5l1.2-1.2 2 .8-.5 1.6c-3.6.4-8.4-4.4-8-8l1.6-.5.8 2z"/></svg></i></a><a href="mailto:circulrentertainment@gmail.com" aria-label="Email" title="Email"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></i></a><a href="https://instagram.com/circulrentertainment" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><i><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></svg></i></a></span></div>
 </div>
 <main id="main">
-<section class="phead">
+<section class="phead scene sc-artists" style="--h:560">
   <div class="crumb mono"><span><a href="/">Home</a> / <b>Artists</b></span><span>Circulr Entertainment</span></div>
   <div class="title"><h1 class="disp" style="font-size:min(190px,12.4vw,calc((100vw - 2 * var(--pad)) / 6.30))" data-split>Artists</h1><p class="lede" data-reveal>Pick a category, find your artist and send a booking request in under a minute.</p></div>
-</section>
+<div class="sc" aria-hidden="true"><div class="sc-in"><svg class="sc-l" viewBox="0 0 1440 560"><defs>
+<radialGradient id="sc-pool"><stop offset="0" stop-color="#ffe9d8" stop-opacity=".95"/><stop offset=".6" stop-color="#ff8a45" stop-opacity=".45"/><stop offset="1" stop-color="#ec5100" stop-opacity="0"/></radialGradient>
+<radialGradient id="sc-haze"><stop offset="0" stop-color="#ec5100" stop-opacity=".6"/><stop offset="1" stop-color="#ec5100" stop-opacity="0"/></radialGradient>
+<radialGradient id="sc-glow"><stop offset="0" stop-color="#ff8a45" stop-opacity=".85"/><stop offset="1" stop-color="#ec5100" stop-opacity="0"/></radialGradient>
+<linearGradient id="sc-floor" x2="0" y2="1"><stop offset="0" stop-color="#4a1a02"/><stop offset="1" stop-color="#120600"/></linearGradient>
+<linearGradient id="sc-curtain" x2="0" y2="1"><stop offset="0" stop-color="#2a0d00"/><stop offset="1" stop-color="#8a2f00"/></linearGradient>
+<linearGradient id="sc-fade" gradientUnits="userSpaceOnUse" x1="150" x2="900"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="sc-fade2" gradientUnits="userSpaceOnUse" x1="690" x2="1110"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<mask id="sc-m" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="900"><rect width="1440" height="900" fill="url(#sc-fade)"/></mask>
+<mask id="sc-m2" maskUnits="userSpaceOnUse" x="0" y="-300" width="1440" height="1200"><rect y="-300" width="1440" height="1200" fill="url(#sc-fade2)"/></mask>
+</defs><g mask="url(#sc-m2)"><rect x="700" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.69"/><rect x="734" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.71"/><rect x="768" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.53"/><rect x="802" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.79"/><rect x="836" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.36"/><rect x="870" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.79"/><rect x="904" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.55"/><rect x="938" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.70"/><rect x="972" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.70"/><rect x="1006" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.55"/><rect x="1040" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.79"/><rect x="1074" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.36"/><rect x="1108" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.79"/><rect x="1142" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.53"/><rect x="1176" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.71"/><rect x="1210" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.69"/><rect x="1244" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.57"/><rect x="1278" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.78"/><rect x="1312" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.38"/><rect x="1346" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.79"/><rect x="1380" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.51"/><rect x="1414" y="-300" width="35" height="790" fill="url(#sc-curtain)" opacity="0.72"/></g><rect y="490" width="1440" height="70" fill="url(#sc-floor)" mask="url(#sc-m)"/><ellipse cx="1215" cy="524" rx="205" ry="30" fill="url(#sc-pool)"/></svg><i class="sc-beam w" style="left:64.24%;top:20.00%;width:29.86%;height:74.78%;--r:-10.3deg;--a:27.2deg;opacity:0.85;animation-delay:-0.0s"></i><svg class="sc-l" viewBox="0 0 1440 560"><g stroke="#050505" stroke-linecap="round" fill="#050505"><path d="M1200 522V287" stroke-width="6"/><path d="M1156 526h88" stroke-width="9"/><path d="M1200 287l-30 -22" stroke-width="7"/><g transform="translate(1166 261) rotate(-52)"><rect x="-8" y="-6" width="16" height="42" rx="6"/><circle cy="-14" r="17" fill="#1b1b1b" stroke="#ffb27d" stroke-width="2.5"/><path d="M-14 -14h28M0 -30v32" stroke="#ffb27d" stroke-width="1.3"/></g></g><g stroke="#050505" stroke-width="7" stroke-linecap="round"><path d="M1282 422l-16 104M1322 422l16 104M1277 480h50"/><rect x="1270" y="410" width="64" height="13" rx="6" fill="#050505"/></g><rect x="1296" y="376" width="13" height="34" rx="4" fill="#ffd9bd" opacity=".85"/><path d="M1140 34V92" stroke="#1c0a02" stroke-width="5"/><rect x="1120" y="90" width="40" height="24" rx="6" fill="#0c0c0c" stroke="#5a2408" stroke-width="2"/><ellipse cx="1140" cy="114" rx="15" ry="5" fill="#fff"/></svg></div></div></section>
 <section class="tiles"><a class="tile" href="/artists/stand-up-comedians/" data-cursor="Open" data-reveal style="transition-delay:0.0s">
-  <div class="circ" style="background-image:url(/img/tiles/comedians.svg)"></div>
+  <div class="circ pic" style="background-image:url(/img/tiles/comedians-photo.jpg)"></div>
   <div class="top"><span class="mono">01 / Roster</span><span class="arrowc" aria-hidden="true">→</span></div>
   <div><h2 class="disp">Stand-Up<br>Comedians</h2><p class="meta">Our full roster of comedians, searchable by name and city.</p></div></a><a class="tile" href="/artists/musicians/" data-cursor="Open" data-reveal style="transition-delay:0.1s">
-  <div class="circ" style="background-image:url(/img/tiles/musicians.svg)"></div>
+  <div class="circ pic" style="background-image:url(/img/tiles/musicians-photo.jpg)"></div>
   <div class="top"><span class="mono">02 / Roster</span><span class="arrowc" aria-hidden="true">→</span></div>
   <div><h2 class="disp">Musicians</h2><p class="meta">Singers, bands and live acts for stages of every size.</p></div></a><a class="tile" href="/artists/content-creators/" data-cursor="Open" data-reveal style="transition-delay:0.0s">
-  <div class="circ" style="background-image:url(/img/tiles/creators.svg)"></div>
+  <div class="circ pic" style="background-image:url(/img/tiles/creators-photo.jpg)"></div>
   <div class="top"><span class="mono">03 / Roster</span><span class="arrowc" aria-hidden="true">→</span></div>
   <div><h2 class="disp">Content<br>Creators</h2><p class="meta">Creators for campaigns, collaborations and appearances.</p></div></a><a class="tile" href="/artists/others/" data-cursor="Open" data-reveal style="transition-delay:0.1s">
-  <div class="circ" style="background-image:url(/img/tiles/others.svg)"></div>
+  <div class="circ pic" style="background-image:url(/img/tiles/others-photo.jpg)"></div>
   <div class="top"><span class="mono">04 / Roster</span><span class="arrowc" aria-hidden="true">→</span></div>
   <div><h2 class="disp">Others</h2><p class="meta">Mentalists, magicians and acts that don’t fit a box.</p></div></a></section>
 <section class="cta-band"><h2 class="disp" data-split>Not sure who<br>fits best?</h2>
@@ -75,6 +85,6 @@
   </div>
 </footer>
 <div class="mbar"><a href="tel:+919282041414">Call</a><a href="https://wa.me/919282041414" target="_blank" rel="noopener">WhatsApp</a><button class="bkb" type="button" data-book>Book now</button></div>
-<script src="/site/site.js?v=20270120" defer></script>
+<script src="/site/site.js?v=20270121" defer></script>
 </body>
 </html>

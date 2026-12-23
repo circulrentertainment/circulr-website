@@ -695,3 +695,48 @@ a.ig:hover,a.ig:focus-visible{background-size:100% 1.5px}
 [data-theme="light"] .f1c-vis img.l,[data-theme="light"] .f1c-logo-h1 img.l{border-radius:18px}
 .f1c-logo-h1{max-width:640px}
 [data-theme="light"] .f1c-logo-h1 img{filter:none}
+
+/* ---------- heading scenes (drawn by tools/scene_art.py) ---------- */
+.phead.scene{position:relative;isolation:isolate;overflow:hidden;padding-top:clamp(92px,7.6vw,122px);min-height:max(460px,calc(var(--h) / 1440 * min(100vw,1600px)))}
+.phead.scene .title{flex-direction:column;align-items:flex-start;gap:22px;padding-top:clamp(34px,3.6vw,58px)}
+.phead.scene .crumb > span:last-child{display:none}
+.sc{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.sc-in{position:absolute;right:0;bottom:0;width:min(100%,1600px);aspect-ratio:1440 / var(--h)}
+.sc-l{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sc-beam{position:absolute;display:block;transform-origin:50% 0;transform:rotate(var(--r));
+  background:conic-gradient(from calc(180deg - var(--a)) at 50% 0,transparent 0,rgba(255,150,85,.75) calc(var(--a) * .75),rgba(255,150,85,.75) calc(var(--a) * 1.25),transparent calc(var(--a) * 2));
+  -webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.45) 45%,transparent);mask-image:linear-gradient(#000,rgba(0,0,0,.45) 45%,transparent)}
+.sc-beam.w{background:conic-gradient(from calc(180deg - var(--a)) at 50% 0,transparent 0,rgba(255,244,236,.9) calc(var(--a) * .5),rgba(255,244,236,.9) calc(var(--a) * 1.5),transparent calc(var(--a) * 2));
+  -webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.3) 88%,transparent);mask-image:linear-gradient(#000,rgba(0,0,0,.3) 88%,transparent);animation:scspot 9s ease-in-out infinite alternate}
+.sc-beam.sway{animation:scsway 7s ease-in-out infinite alternate}
+.sc-conf{animation:scconf 9s linear infinite}.sc-conf.c1{animation-delay:-3s}.sc-conf.c2{animation-delay:-6s}
+.sc-tw{animation:sctw 3.6s ease-in-out infinite alternate}.sc-tw.t1{animation-delay:-3.6s}
+.sc-neon{animation:scneon 8s linear infinite}
+.sc-msg{opacity:0;animation:scmsg 12s infinite}.sc-msg.m0{opacity:1}.sc-msg.m1{animation-delay:-8s}.sc-msg.m2{animation-delay:-4s}
+@keyframes scspot{from{transform:rotate(calc(var(--r) - 1.6deg))}to{transform:rotate(calc(var(--r) + 1.6deg))}}
+@keyframes scsway{from{transform:rotate(calc(var(--r) - 7deg))}to{transform:rotate(calc(var(--r) + 7deg))}}
+@keyframes scconf{0%{opacity:0;transform:translateY(-14%)}12%,80%{opacity:1}100%{opacity:0;transform:translateY(20%)}}
+@keyframes sctw{from{opacity:.45}to{opacity:1}}
+@keyframes scneon{0%,91%,94%,97%,100%{opacity:1}92.5%{opacity:.45}95.5%{opacity:.7}}
+@keyframes scmsg{0%,29%{opacity:1}31.5%,98.5%{opacity:0}100%{opacity:1}}
+/* the stage stays dark in light mode, so its text and the menu above it use the dark colours */
+[data-theme="light"] .phead.scene,[data-theme="light"] .hdr.on-dark:not(.stuck){--fg:#fff;--fg2:#b6b6b6;--g:#8f8f8f;--line:rgba(255,255,255,.13);--glass:rgba(10,10,10,.55);--card:rgba(255,255,255,.045);--field:rgba(255,255,255,.06);--shine:rgba(255,255,255,.09);color:#fff}
+[data-theme="light"] .phead.scene{background:radial-gradient(60% 90% at 10% 20%,rgba(var(--o-rgb),.16),transparent 70%),#0a0a0a}
+[data-theme="light"] .hdr.on-dark.stuck{--glass:rgba(246,242,236,.92)}
+@media (max-width:820px){
+  .phead.scene .title{padding-bottom:var(--room,62vw)}
+  .sc-in{width:190%}
+  .sc-sponsorships{--room:44vw}.sc-events{--room:70vw}
+}
+@media (prefers-reduced-motion:reduce){.sc-beam,.sc-l{animation:none!important}}
+
+/* photo circles on the Artists tiles */
+.tile .circ.pic{right:-18px;bottom:-22px;width:clamp(136px,16.5vw,250px);height:clamp(136px,16.5vw,250px);border:4px solid var(--o);background-position:center}
+.tile:hover .circ.pic{right:-8px;bottom:-12px;width:clamp(136px,16.5vw,250px);height:clamp(136px,16.5vw,250px);border-color:#000}
+.tile .circ.pic ~ div h2{font-size:clamp(34px,4.2vw,66px)}
+@media (max-width:820px){
+  .tile:has(.circ.pic){min-height:320px}
+  .tile .circ.pic,.tile:hover .circ.pic{width:136px;height:136px;top:18px;bottom:auto;right:var(--pad)}
+  .tile .circ.pic ~ .top .arrowc{position:absolute;right:var(--pad);bottom:28px}
+  .tile .circ.pic ~ .top{position:static}
+}
