@@ -56,6 +56,13 @@ function to_num($v): float
     return is_numeric($v) ? (float)$v : 0.0;
 }
 
+/** A number for a form field: "1500.00" → "1500", "12.50" → "12.5", 1000 → "1000". */
+function plain_num($v): string
+{
+    $v = number_format((float)$v, 2, '.', '');
+    return rtrim(rtrim($v, '0'), '.');
+}
+
 /** Financial year label for a date: 2026-12-22 → "26-27". */
 function fy_of(string $date): string
 {

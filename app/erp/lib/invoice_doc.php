@@ -64,6 +64,8 @@ function invoice_doc(array $inv, bool $edit = false): string
     $contact = array_filter([setting('biz_phone'), setting('biz_email'), setting('biz_social')]);
     $footer = $lines(setting('invoice_footer', "100% advance payment to be made before the show.\nThis is a computer generated invoice."));
     $bizName = setting('biz_name', 'Circulr Entertainment');
+    $isNote = isset($inv['doc_title']); // a credit or debit note, printed in the same layout
+    if ($isNote) $footer = ['This is a computer generated document.'];
 
     ob_start(); ?>
 <article class="page<?= $draft ? ' is-draft' : '' ?><?= $cancelled ? ' is-cancelled' : '' ?>">
@@ -78,13 +80,13 @@ function invoice_doc(array $inv, bool $edit = false): string
 
   <div class="titlebar"><?= $E($form . '#sec-details', 'Edit date & number') ?>
     <div>Date: <b><?= h(long_date($inv['inv_date'])) ?></b></div>
-    <div class="ti">TAX INVOICE</div>
-    <div>Invoice no: <b><?= h($draft ? 'DRAFT' : $inv['number']) ?></b></div>
+    <div class="ti"><?= h($inv['doc_title'] ?? 'TAX INVOICE') ?></div>
+    <div><?= $isNote ? 'Note' : 'Invoice' ?> no: <b><?= h($draft ? 'DRAFT' : $inv['number']) ?></b></div>
   </div>
 
   <div class="parties"><?= $E($form . '#sec-client', 'Edit bill to') ?>
     <div><div>From,</div><div class="pname"><?= h($bizName) ?></div></div>
-    <div><div>Bill to,</div><div class="pname"><?= h($p['name']) ?></div><?php foreach ($lines((string)$p['address']) as $a) echo '<div>' . h($a) . '</div>'; ?></div>
+    <div><div><?= $isNote ? 'To,' : 'Bill to,' ?></div><div class="pname"><?= h($p['name']) ?></div><?php foreach ($lines((string)$p['address']) as $a) echo '<div>' . h($a) . '</div>'; ?></div>
     <div class="p-state">State Name: <?= h(state_name($home)) ?> Code: <?= h($home) ?></div>
     <div class="p-state">State Name: <?= h(state_name($inv['pos'])) ?> Code: <?= h($inv['pos']) ?></div>
     <div class="p-pan"><?= setting('biz_pan') !== '' ? 'PAN: ' . h(setting('biz_pan')) : '&nbsp;' ?></div>
@@ -99,7 +101,7 @@ function invoice_doc(array $inv, bool $edit = false): string
     <thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
     <tbody>
     <?php foreach ($inv['lines'] as $l): $q = (float)$l['qty']; ?>
-      <tr><td><b><?= h($l['description']) ?></b><?= $q != 1 ? '<span class="qty"> (' . h(rtrim(rtrim((string)$l['qty'], '0'), '.')) . ' × ' . amt((float)$l['rate']) . ')</span>' : '' ?></td><td class="r"><?= amt((float)$l['amount']) ?></td></tr>
+      <tr><td><b><?= h($l['description']) ?></b><?= $q != 1 ? '<span class="qty"> (' . h(rtrim(rtrim((string)$l['qty'], '0'), '.')) . ' × ' . amt((float)$l['rate']) . ')</span>' : '' ?><?= $isNote ? '<br>' . h($inv['against']) : '' ?></td><td class="r"><?= amt((float)$l['amount']) ?></td></tr>
     <?php endforeach; ?>
     <?php if ($sacs): ?><tr><td class="r hsn">HSN Code: <?= h(implode(', ', $sacs)) ?></td><td></td></tr><?php endif; ?>
     <?php foreach ($taxRows as [$label, $val]): ?><tr><td class="r"><?= h($label) ?></td><td class="r"><?= amt((float)$val) ?></td></tr><?php endforeach; ?>
@@ -109,7 +111,7 @@ function invoice_doc(array $inv, bool $edit = false): string
   </table></div>
   <div class="words">In words: <b><?= h(invoice_words((float)$inv['total'])) ?></b></div>
 
-  <div class="bank"><?= $E($set, 'Edit bank details') ?>
+  <?php if (!$isNote || $inv['show_bank']): ?><div class="bank"><?= $E($set, 'Edit bank details') ?>
     <div class="bh">BANK DETAILS:</div>
     <dl>
     <?php if (setting('bank_account_name')): ?><dt>Account Name:</dt><dd><?= h(setting('bank_account_name')) ?></dd><?php endif; ?>
@@ -118,7 +120,7 @@ function invoice_doc(array $inv, bool $edit = false): string
     <?php if (setting('bank_address')): ?><dt>Address:</dt><dd><?= h(setting('bank_address')) ?></dd><?php endif; ?>
     <?php if (setting('bank_upi')): ?><dt>UPI:</dt><dd><?= h(setting('bank_upi')) ?></dd><?php endif; ?>
     </dl>
-  </div>
+  </div><?php else: ?><div class="bank"></div><?php endif; ?>
 
   <div class="sign"><?= $E($set, 'Edit signature') ?>
     <?php if (is_file(CIRCULR_PRIVATE . '/signature.img')): ?><img src="<?= h(url('signature', ['v' => (string)filemtime(CIRCULR_PRIVATE . '/signature.img')])) ?>" alt="Signature"><?php else: ?><div class="sigspace"></div><?php endif; ?>

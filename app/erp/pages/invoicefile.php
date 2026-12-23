@@ -1,9 +1,10 @@
 <?php
 // Opens the original file an invoice, bill or expense was uploaded from, out of the private folder.
 $isExp = ($_GET['k'] ?? '') === 'expense';
-$inv = $isExp ? expense(get_int('id')) : invoice(get_int('id'));
-$file = $inv ? ($isExp ? expense_file_path($inv) : invoice_file_path($inv)) : '';
-$label = $inv ? ($isExp ? 'Expense ' . expense_label($inv) : invoice_label($inv)) : '';
+$isNote = ($_GET['k'] ?? '') === 'note';
+$inv = $isExp ? expense(get_int('id')) : ($isNote ? note(get_int('id')) : invoice(get_int('id')));
+$file = $inv ? ($isExp ? expense_file_path($inv) : ($isNote ? note_file_path($inv) : invoice_file_path($inv))) : '';
+$label = $inv ? ($isExp ? 'Expense ' . expense_label($inv) : ($isNote ? note_label($inv) : invoice_label($inv))) : '';
 if ($file === '') { http_response_code(404); exit('Not found'); }
 header_remove('Content-Security-Policy');
 header('Content-Security-Policy: sandbox');

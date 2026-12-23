@@ -38,15 +38,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($act === 'pay' && in_array($inv['status'], ['issued', 'paid'], true)) {
         $amt = round(to_num($_POST['amount'] ?? 0), 2);
         $on = post('paid_on', 10);
-        if ($amt <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $on)) {
-            flash('Add the amount and date of the payment.', 'err');
+        if ($e = payment_error($amt, $on, $inv['balance'])) {
+            flash($e, 'err');
         } else {
             q('INSERT INTO erp_payments (invoice_id, paid_on, amount, mode, reference, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
-              [$id, $on, $amt, post('mode', 30), post('reference', 120)]);
+              [$id, $on, $inv['balance'] < 0 ? -$amt : $amt, post('mode', 30), post('reference', 120)]);
             $fresh = invoice($id);
             q('UPDATE erp_invoices SET status = ?, updated_at = NOW() WHERE id = ?', [$fresh['balance'] <= 0.005 ? 'paid' : 'issued', $id]);
-            erp_log('payment_added', invoice_label($inv) . ' ' . $amt);
-            flash('Payment of ' . money($amt) . ' recorded.');
+            erp_log($inv['balance'] < 0 ? 'refund_added' : 'payment_added', invoice_label($inv) . ' ' . $amt);
+            if ($inv['balance'] < 0) flash('Refund of ' . money($amt) . ' recorded. ' . ($fresh['balance'] < -0.005 ? money(-$fresh['balance']) . ' still to refund.' : 'Nothing left to refund.'));
+            else flash(money($amt) . ($isSale ? ' received' : ' paid') . '. ' . ($fresh['balance'] <= 0.005 ? invoice_label($inv) . ' is now paid in full.' : money($fresh['balance']) . ' still due.'));
+        }
+    } elseif ($act === 'commission' && !$isSale && in_array($inv['status'], ['issued', 'paid'], true)) {
+        $c = commission_from_post((float)$inv['taxable']);
+        if ($e = commission_error($c, (float)$inv['taxable'], round($inv['payable'] + commission_held($inv), 2))) flash($e, 'err');
+        else {
+            commission_store($id, $c);
+            payment_status_refresh($id);
+            erp_log('commission_set', invoice_label($inv) . ' ' . $c[1]);
+            $fresh = invoice($id);
+            flash($c[1] > 0 ? 'Commission of ' . money($c[1]) . ' recorded as income.' . ($c[2] === 'deduct' ? ($fresh['balance'] < -0.005 ? ' You have paid ' . money(-$fresh['balance']) . ' more than is now due.' : ' You now pay ' . money($fresh['payable']) . ' on this bill.') : '') : 'No commission on this bill.');
         }
     } elseif ($act === 'unpay') {
         delete_payment($id, (int)($_POST['payment_id'] ?? 0));
@@ -64,6 +75,12 @@ if ($hasFile) $actions .= '<a class="btn" target="_blank" rel="noopener" href="'
 if ($isSale && $editable) $actions .= btn(url('invoice_edit', ['id' => $id]), $inv['status'] === 'draft' ? 'Edit draft' : 'Edit invoice');
 if (!$isSale && $inv['status'] !== 'cancelled') $actions .= btn(url('invoice_edit', ['id' => $id]), 'Edit bill');
 if ($isSale) $actions .= btn(url('invoice_print', ['id' => $id]), $inv['status'] === 'draft' ? 'Preview' : 'Print / save PDF', $inv['status'] !== 'draft');
+
+$live = in_array($inv['status'], ['issued', 'paid'], true);
+$canPay = $live && $inv['balance'] > 0.005;
+$canRefund = $live && $inv['balance'] < -0.005;
+if ($live) $actions .= btn(url('note_edit', ['invoice' => $id]), 'Credit / debit note') . ($isSale ? '' : '<a class="btn" href="#commission">Commission</a>');
+if ($canPay) $actions .= '<a class="btn" href="#pay">' . ($isSale ? 'Record money received' : 'Record a payment') . '</a>';
 
 page_start(invoice_label($inv), $isSale ? 'invoices' : 'bills');
 echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtoupper(nice_date($inv['inv_date'])), invoice_label($inv), $actions);
@@ -88,25 +105,52 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
     </tbody></table></div>
   </section>
   <?php if (in_array($inv['status'], ['issued', 'paid'], true) || $inv['payments']): ?>
-  <section class="card stack">
+  <section class="card stack" id="pay">
     <h2><?= $isSale ? 'Payments received' : 'Payments made' ?></h2>
+    <?php if ($inv['status'] !== 'cancelled'): ?><p class="paybar"><b><?= money($inv['paid']) ?></b> <?= $isSale ? 'received' : 'paid' ?> of <?= money($inv['payable']) ?><?php $after = array_filter([(float)$inv['tds'] > 0 ? 'TDS' : '', $inv['notes'] ? 'notes' : '', commission_held($inv) > 0 ? 'commission' : '']); echo $after ? ' (after ' . implode(', ', $after) . ')' : ''; ?> · <?= $inv['balance'] > 0.005 ? '<b>' . money($inv['balance']) . '</b> still due' : ($inv['balance'] < -0.005 ? '<b>' . money(-$inv['balance']) . '</b> ' . ($isSale ? 'to refund to the client' : 'due back from the vendor') : 'nothing due') ?></p>
+    <progress class="payprog" max="100" value="<?= $inv['payable'] > 0 ? min(100, round($inv['paid'] / $inv['payable'] * 100, 1)) : 0 ?>" aria-label="Share paid"></progress><?php endif; ?>
     <?php if ($inv['payments']): ?>
       <div class="tw"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">Reference</th><th scope="col" class="r">Amount</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>
       <?php foreach ($inv['payments'] as $pay): ?>
-        <tr><td><?= h(nice_date($pay['paid_on'])) ?></td><td><?= h($pay['mode']) ?></td><td><?= h($pay['reference']) ?></td><td class="r"><?= money((float)$pay['amount']) ?></td>
+        <tr><td><?= h(nice_date($pay['paid_on'])) ?></td><td><?= (float)$pay['amount'] < 0 ? '<b>Refund</b> ' : '' ?><?= h($pay['mode']) ?></td><td><?= h($pay['reference']) ?></td><td class="r"><?= money((float)$pay['amount']) ?></td>
         <td><form method="post" data-confirm="Move this payment to the Bin? You can restore it for 30 days."><?= csrf_field() ?><input type="hidden" name="act" value="unpay"><input type="hidden" name="payment_id" value="<?= (int)$pay['id'] ?>"><button class="linkbtn small" type="submit">Remove</button></form></td></tr>
       <?php endforeach; ?></tbody></table></div>
     <?php else: ?><p class="muted">None yet.</p><?php endif; ?>
-    <?php if ($inv['status'] !== 'cancelled' && $inv['balance'] > 0.005): ?>
-    <form method="post" class="fields four">
+    <?php if ($canPay || $canRefund): $due = abs($inv['balance']); ?>
+    <h3><?= $canRefund ? ($isSale ? 'Record a refund to the client' : 'Record a refund from the vendor') : ($isSale ? 'Record money received' : 'Record a payment you made') ?></h3>
+    <p class="hint">Full or part: type any amount from <?= money(min(1, $due)) ?> to <?= money($due) ?>. Add as many part <?= $canRefund ? 'refunds' : 'payments' ?> as you need.</p>
+    <form method="post" class="fields four" data-pay data-balance="<?= h(number_format($due, 2, '.', '')) ?>">
       <?= csrf_field() ?><input type="hidden" name="act" value="pay">
-      <label>Amount<input name="amount" inputmode="decimal" value="<?= h(number_format($inv['balance'], 2, '.', '')) ?>" required></label>
+      <label>Amount (₹)<input name="amount" inputmode="decimal" value="<?= h(number_format($due, 2, '.', '')) ?>" required></label>
       <label>Date<input type="date" name="paid_on" value="<?= date('Y-m-d') ?>" required></label>
-      <label>Mode<select name="mode"><option>Bank transfer</option><option>UPI</option><option>Cheque</option><option>Cash</option></select></label>
+      <label>Mode<select name="mode"><option>Bank transfer</option><option>UPI</option><option>Cheque</option><option>Cash</option><option>Card</option></select></label>
       <label>Reference<input name="reference" maxlength="120" placeholder="UTR / cheque no."></label>
-      <button class="btn pri" type="submit">Record payment</button>
+      <div class="span2 pay-row"><button type="button" class="pill" data-share="25">25%</button><button type="button" class="pill" data-share="50">Half</button><button type="button" class="pill" data-share="100">Full balance</button><span class="hint" data-left role="status"></span></div>
+      <button class="btn pri" type="submit"><?= $canRefund ? 'Record refund' : 'Record payment' ?></button>
     </form>
     <?php endif; ?>
+  </section>
+  <?php endif; ?>
+  <?php if (!$isSale && $live): ?>
+  <section class="card stack" id="commission">
+    <h2>Commission you earn</h2>
+    <form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="commission">
+      <?= commission_fields($inv, (float)$inv['taxable']) ?>
+      <div><button class="btn sm" type="submit">Save commission</button></div>
+    </form>
+  </section>
+  <?php endif; ?>
+  <?php if ($live || $inv['notes']): ?>
+  <section class="card stack" id="notes">
+    <h2>Credit &amp; debit notes</h2>
+    <?php if ($inv['notes']): ?>
+    <div class="tw"><table class="t"><thead><tr><th scope="col">Note</th><th scope="col">Date</th><th scope="col">For</th><th scope="col" class="r">Total</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
+    <?php foreach ($inv['notes'] as $nt): $nk = note_kind($inv['kind'], $nt); ?>
+      <tr><td><span class="mono"><?= h(note_label($nt)) ?></span><br><span class="muted small"><?= h($nk[3]) ?></span></td><td><?= h(nice_date($nt['note_date'])) ?></td><td><?= h($nt['reason']) ?></td><td class="r"><b><?= money((float)$nt['adj']) ?></b></td>
+      <td class="nowrap"><?php if ($live): ?><a class="small" href="<?= h(url('note_edit', ['id' => $nt['id']])) ?>">Edit</a><?php endif; ?><?= $nt['issued_by'] === 'us' ? ' <a class="small" href="' . h(url('note_print', ['id' => $nt['id']])) . '">Print</a>' : '' ?><?= note_file_path($nt) !== '' ? ' <a class="small" target="_blank" rel="noopener" href="' . h(url('invoicefile', ['k' => 'note', 'id' => $nt['id']])) . '">File</a>' : '' ?></td></tr>
+    <?php endforeach; ?></tbody></table></div>
+    <?php else: ?><p class="muted">None. Use a note when the amount changes after the <?= $isSale ? 'invoice was sent' : 'bill was made' ?>: a discount, a cancellation or an extra charge.</p><?php endif; ?>
+    <?php if ($live): ?><div><a class="btn sm" href="<?= h(url('note_edit', ['invoice' => $id])) ?>">+ Add credit or debit note</a></div><?php endif; ?>
   </section>
   <?php endif; ?>
 </div>
@@ -122,9 +166,12 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
   <hr>
   <div class="row total"><span>Total</span><b><?= money((float)$inv['total']) ?></b></div>
   <?php if ((float)$inv['tds'] > 0): ?><div class="row"><span>TDS deducted</span><b>−<?= money((float)$inv['tds']) ?></b></div><?php endif; ?>
+  <?php foreach (['credit' => 'Credit notes', 'debit' => 'Debit notes'] as $t => $l) { $x = array_sum(array_map(function ($n) use ($t) { return $n['type'] === $t ? (float)$n['adj'] : 0.0; }, $inv['notes'])); if (abs($x) > 0.005) echo '<div class="row"><span>' . $l . '</span><b>' . ($x > 0 ? '+' : '') . money($x) . '</b></div>'; } ?>
+  <?php if ((float)$inv['commission'] > 0): ?><div class="row"><span>Your commission<?= commission_held($inv) > 0 ? '' : ' (paid separately)' ?></span><b><?= commission_held($inv) > 0 ? '−' : '' ?><?= money((float)$inv['commission']) ?></b></div><?php endif; ?>
+  <?php if ($inv['notes'] || commission_held($inv) > 0): ?><div class="row"><span>Now payable</span><b><?= money($inv['payable']) ?></b></div><?php endif; ?>
   <?php if (!in_array($inv['status'], ['draft', 'cancelled'], true)): ?>
-    <div class="row"><span>Paid</span><b><?= money($inv['paid']) ?></b></div>
-    <div class="row"><span>Balance</span><b><?= money(max(0, $inv['balance'])) ?></b></div>
+    <div class="row"><span><?= $isSale ? 'Received' : 'Paid' ?></span><b><?= money($inv['paid']) ?></b></div>
+    <div class="row"><span><?= $inv['balance'] < -0.005 ? 'To refund' : 'Balance' ?></span><b><?= money(abs($inv['balance'])) ?></b></div>
   <?php endif; ?>
   <p class="why"><?= h(amount_in_words((float)$inv['total'])) ?></p>
   <?php if ($isSale && $inv['status'] === 'draft'): ?>
@@ -142,7 +189,7 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
   <?php endif; ?>
   <form method="post" data-confirm="<?= h($inv['status'] === 'draft'
       ? 'Move this draft to the Bin? You can restore it for ' . BIN_DAYS . ' days.'
-      : 'Move ' . invoice_label($inv) . ' to the Bin, with its lines and payments? You can restore it for ' . BIN_DAYS . ' days. If it was already sent to the client, cancelling is usually better for GST records.') ?>">
+      : 'Move ' . invoice_label($inv) . ' to the Bin, with its lines, payments and notes? You can restore it for ' . BIN_DAYS . ' days. If it was already sent to the client, cancelling is usually better for GST records.') ?>">
     <?= csrf_field() ?><input type="hidden" name="act" value="delete"><button class="linkbtn small del" type="submit">Delete this <?= $inv['status'] === 'draft' ? 'draft' : ($isSale ? 'invoice' : 'bill') ?></button></form>
 </aside>
 </div>

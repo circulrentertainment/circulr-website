@@ -110,9 +110,16 @@ function import_invoice(string $kind): array
     if ($t['taxable'] <= 0) return $fail('Type the amount for at least one line.');
     $round = round_off_value($_POST['round_off'] ?? 0);
     $total = round($t['total'] + $round, 2);
-    $paid = !empty($_POST['paid']);
+    $payable = round($total - $t['tds'], 2);
+    $comm = $isSale ? [0.0, 0.0, '', null] : commission_from_post((float)$t['taxable']);
+    if (!$isSale && ($e = commission_error($comm, (float)$t['taxable'], $payable))) return $fail($e);
+    if ($comm[2] === 'deduct') $payable = round($payable - $comm[1], 2);
+    $paidMode = $_POST['paid'] ?? '';
+    $paidAmt = $paidMode === 'full' ? $payable : ($paidMode === 'part' ? round(to_num($_POST['paid_amount'] ?? 0), 2) : 0.0);
     $paidOn = post('paid_on', 10);
     if (!$isDate($paidOn)) $paidOn = $date;
+    if ($paidMode === 'part' && ($e = payment_error($paidAmt, $paidOn, $payable))) return $fail($e);
+    $paid = $paidAmt >= $payable - 0.005;
 
     $pdo = db();
     $pdo->beginTransaction();
@@ -142,9 +149,10 @@ function import_invoice(string $kind): array
             q('INSERT INTO erp_invoice_lines (invoice_id, pos_no, product_id, description, work, city, sac, qty, rate, gst_rate, amount, tax) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
               [$id, $n + 1, $l['product_id'], $l['description'], $l['work'], $l['city'], $l['sac'], $l['qty'], $l['rate'], $l['gst_rate'], $l['amount'], $l['tax']]);
         }
-        if ($paid) {
+        if (!$isSale) commission_store($id, $comm);
+        if ($paidAmt > 0) {
             q('INSERT INTO erp_payments (invoice_id, paid_on, amount, mode, reference, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
-              [$id, $paidOn, round($total - $t['tds'], 2), '', 'Marked paid when uploaded']);
+              [$id, $paidOn, $paidAmt, '', $paid ? 'Marked paid when uploaded' : 'Part payment added when uploaded']);
         }
         $name = 'inv-' . $id . '.' . $ext;
         $dest = invoice_file_dir() . '/' . $name;

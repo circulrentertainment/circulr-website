@@ -6,7 +6,7 @@
  */
 
 const BIN_DAYS = 30;
-const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense'];
+const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'note' => 'Note'];
 
 /** "Invoice CE/…/004", "Client Name", but "Draft #9" rather than "Draft Draft #9". */
 function bin_name(array $e): string
@@ -106,13 +106,16 @@ function delete_invoice(int $id): void
         'invoice' => $inv,
         'lines' => q('SELECT * FROM erp_invoice_lines WHERE invoice_id = ?', [$id])->fetchAll(),
         'payments' => q('SELECT * FROM erp_payments WHERE invoice_id = ?', [$id])->fetchAll(),
+        'notes' => notes_for($id),
         'linked_from' => q('SELECT id FROM erp_invoices WHERE linked_id = ?', [$id])->fetchAll(PDO::FETCH_COLUMN),
     ];
+    $files = ($src = invoice_file_path($inv)) !== '' ? ['doc' => $src] : [];
+    foreach ($data['notes'] as $n) if (($nf = note_file_path($n)) !== '') $files['note-' . $n['id']] = $nf;
     $pdo = db();
     $pdo->beginTransaction();
-    bin_put($kind, invoice_label($inv), ($full ? $full['party']['name'] . ' · ' : '') . money((float)$inv['total']), $data,
-            ($src = invoice_file_path($inv)) !== '' ? ['doc' => $src] : []);
+    bin_put($kind, invoice_label($inv), ($full ? $full['party']['name'] . ' · ' : '') . money((float)$inv['total']), $data, $files);
     q('DELETE FROM erp_payments WHERE invoice_id = ?', [$id]);
+    q('DELETE FROM erp_notes WHERE invoice_id = ?', [$id]);
     q('DELETE FROM erp_invoice_lines WHERE invoice_id = ?', [$id]);
     q('UPDATE erp_invoices SET linked_id = NULL WHERE linked_id = ?', [$id]);
     q('DELETE FROM erp_invoices WHERE id = ?', [$id]);
@@ -183,9 +186,17 @@ function bin_restore(int $binId): string
         $newId = bin_insert('erp_invoices', $inv);
         foreach ($d['lines'] ?? [] as $l) { $l['invoice_id'] = $newId; bin_insert('erp_invoice_lines', $l); }
         foreach ($d['payments'] ?? [] as $pm) { $pm['invoice_id'] = $newId; bin_insert('erp_payments', $pm); }
+        $noteFiles = [];
+        foreach ($d['notes'] ?? [] as $nt) {
+            $old = (int)$nt['id'];
+            $nt['invoice_id'] = $newId;
+            $nt['source_file'] = '';
+            $noteFiles[bin_insert('erp_notes', $nt)] = $e['files']['note-' . $old] ?? '';
+        }
         foreach ($d['linked_from'] ?? [] as $lid) q('UPDATE erp_invoices SET linked_id = ? WHERE id = ? AND linked_id IS NULL', [$newId, $lid]);
         q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
         $pdo->commit();
+        foreach ($noteFiles as $nid => $nf) note_file_restore($nf, $nid);
         // The uploaded file it was read from comes back too.
         if (!empty($e['files']['doc']) && is_file(bin_dir() . '/' . $e['files']['doc'])) {
             $name = 'inv-' . $newId . '.' . pathinfo($e['files']['doc'], PATHINFO_EXTENSION);
@@ -243,6 +254,20 @@ function bin_restore(int $binId): string
             $name = 'exp-' . $newId . '.' . pathinfo($e['files']['doc'], PATHINFO_EXTENSION);
             if (@rename(bin_dir() . '/' . $e['files']['doc'], invoice_file_dir() . '/' . $name)) q('UPDATE erp_expenses SET source_file = ? WHERE id = ?', [$name, $newId]);
         }
+        return '';
+    }
+    if ($e['kind'] === 'note') {
+        $n = $d['note'];
+        $inv = invoice((int)$n['invoice_id']);
+        if (!$inv) return 'The invoice or bill this note was against is not in the ERP. Restore that first.';
+        if ($why = note_error($n, $inv)) return $why;
+        $n['source_file'] = '';
+        $pdo->beginTransaction();
+        $newId = bin_insert('erp_notes', $n);
+        q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
+        $pdo->commit();
+        note_file_restore($e['files']['doc'] ?? '', $newId);
+        payment_status_refresh((int)$n['invoice_id']);
         return '';
     }
     return 'This item can’t be restored.';

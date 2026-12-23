@@ -37,7 +37,10 @@ function invoice(int $id): ?array
     $inv['party'] = party((int)$inv['party_id']) ?: ['name' => ($inv['bill_name'] ?? '') !== '' ? $inv['bill_name'] : '(deleted)', 'gstin' => $inv['bill_gstin'] ?? '',
         'address' => (string)($inv['bill_address'] ?? ''), 'city' => '', 'email' => '', 'phone' => '', 'pan' => $inv['bill_pan'] ?? '', 'cert_file' => '',
         'state_code' => ($inv['bill_gstin'] ?? '') !== '' ? substr($inv['bill_gstin'], 0, 2) : (string)$inv['pos']];
-    $inv['payable'] = (float)$inv['total'] - (float)$inv['tds'];
+    // Credit and debit notes lower or raise what is owed.
+    $inv['notes'] = notes_for($id);
+    $inv['adj'] = round(array_sum(array_map(function ($n) { return (float)$n['adj']; }, $inv['notes'])), 2);
+    $inv['payable'] = round((float)$inv['total'] - (float)$inv['tds'] + $inv['adj'] - commission_held($inv), 2);
     $inv['balance'] = round($inv['payable'] - $inv['paid'], 2);
     $inv['shown_status'] = shown_status($inv);
     return $inv;
@@ -48,23 +51,39 @@ function shown_status(array $inv): string
 {
     if (in_array($inv['status'], ['draft', 'cancelled'], true)) return $inv['status'];
     $paid = $inv['paid'] ?? 0;
-    $payable = (float)$inv['total'] - (float)$inv['tds'];
+    $payable = (float)$inv['total'] - (float)$inv['tds'] + (float)($inv['adj'] ?? 0) - commission_held($inv);
+    if ($paid > $payable + 0.005) return 'refund';
+    if ($payable <= 0.005) return 'settled'; // a credit note cleared it
     if ($paid >= $payable - 0.005) return 'paid';
     if (!empty($inv['due_date']) && $inv['due_date'] < date('Y-m-d')) return 'overdue';
     return $paid > 0 ? 'part' : 'issued';
 }
 
+/** Why this amount can't be recorded against what is still due, or ''. Part payments run from ₹1 up to the balance. */
+function payment_error(float $amount, string $on, float $balance): string
+{
+    if ($balance < -0.005) { // overpaid: this is money going back
+        if ($amount < min(1, -$balance) - 0.005 || $amount > -$balance + 0.005) return 'Type a refund from ' . money(min(1, -$balance)) . ' to ' . money(-$balance) . '.';
+        $balance = $amount;
+    }
+    if ($balance <= 0.005) return 'This is already paid in full.';
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $on, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) return 'Add the date of the payment.';
+    if ($amount < min(1, $balance) - 0.005) return 'Type an amount from ' . money(min(1, $balance)) . ' to ' . money($balance) . '.';
+    if ($amount > $balance + 0.005) return money($amount) . ' is more than the ' . money($balance) . ' still due. Type an amount up to that.';
+    return '';
+}
+
 /** Invoice list rows with amount paid. */
 function invoice_rows(string $kind, string $where = '', array $args = [], int $limit = 500): array
 {
-    $sql = 'SELECT i.*, COALESCE(NULLIF(i.bill_name, \'\'), p.name) AS party_name, COALESCE((SELECT SUM(amount) FROM erp_payments WHERE invoice_id = i.id), 0) AS paid
+    $sql = 'SELECT i.*, COALESCE(NULLIF(i.bill_name, \'\'), p.name) AS party_name, COALESCE((SELECT SUM(amount) FROM erp_payments WHERE invoice_id = i.id), 0) AS paid, COALESCE((SELECT SUM(adj) FROM erp_notes WHERE invoice_id = i.id), 0) AS adj
             FROM erp_invoices i LEFT JOIN erp_parties p ON p.id = i.party_id WHERE i.kind = ?' . ($where !== '' ? ' AND ' . $where : '')
          . ' ORDER BY i.inv_date DESC, i.id DESC LIMIT ' . (int)$limit;
     $rows = q($sql, array_merge([$kind], $args))->fetchAll();
     foreach ($rows as &$r) {
         $r['paid'] = (float)$r['paid'];
         $r['shown_status'] = shown_status($r);
-        $r['balance'] = round((float)$r['total'] - (float)$r['tds'] - $r['paid'], 2);
+        $r['balance'] = round((float)$r['total'] - (float)$r['tds'] + (float)$r['adj'] - commission_held($r) - $r['paid'], 2);
     }
     return $rows;
 }

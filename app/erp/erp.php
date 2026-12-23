@@ -10,6 +10,7 @@ require_once dirname(__DIR__) . '/bootstrap.php';
 require_once __DIR__ . '/lib/totp.php';
 require_once __DIR__ . '/lib/money.php';
 require_once __DIR__ . '/lib/gst.php';
+require_once __DIR__ . '/lib/period.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/ui.php';
 require_once __DIR__ . '/lib/data.php';
@@ -18,8 +19,10 @@ require_once __DIR__ . '/lib/invoice_doc.php';
 require_once __DIR__ . '/lib/bin.php';
 require_once __DIR__ . '/lib/import.php';
 require_once __DIR__ . '/lib/expense.php';
+require_once __DIR__ . '/lib/note.php';
+require_once __DIR__ . '/lib/commission.php';
 
-const ERP_ASSET_VER = '12';
+const ERP_ASSET_VER = '13';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -30,6 +33,7 @@ const ERP_PAGES = [
     'invoice_import' => ['invoice_import', true], 'invoicefile' => ['invoicefile', true],
     'products' => ['products', true], 'product_edit' => ['product_edit', true],
     'expenses' => ['expenses', true], 'expense_edit' => ['expense_edit', true],
+    'commissions' => ['commissions', true], 'notes' => ['notes', true], 'note_edit' => ['note_edit', true], 'note_print' => ['note_print', true],
     'bin' => ['bin', true],
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true],

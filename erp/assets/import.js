@@ -563,6 +563,36 @@
     });
   });
 
+  // ---------- a credit or debit note ----------
+  $$('form[data-note]').forEach(function (form) {
+    var kind = field(form, 'nkind'), no = field(form, 'number'), amt = field(form, 'amount'), rate = field(form, 'gst_rate'), tot = form.querySelector('[data-total]');
+    var value = num(form.getAttribute('data-value')), auto = no.value === '', input = form.querySelector('[data-one]'), msg = form.querySelector('[data-msg]');
+    function calc() {
+      var a = round2(num(amt.value)), t = round2(a * num(rate.value) / 100), o = kind.options[kind.selectedIndex], sign = o ? num(o.getAttribute('data-sign')) : 0;
+      if (!a) { tot.textContent = ''; return; }
+      var after = round2(value + sign * (a + t));
+      tot.textContent = 'Note total ' + inr(a + t) + (t ? ' (' + inr(t) + ' GST, ' + (form.getAttribute('data-intra') === '1' ? 'CGST + SGST' : 'IGST') + ')' : '') + (sign ? (after < 0 ? '. More than the ' + inr(value) + ' it is against.' : '. Changes the total from ' + inr(value) + ' to ' + inr(after) + '.') : '');
+    }
+    no.addEventListener('input', function () { auto = no.value === ''; });
+    kind.addEventListener('change', function () { var o = kind.options[kind.selectedIndex]; if (auto) no.value = o.getAttribute('data-next') || ''; });
+    form.addEventListener('input', calc); form.addEventListener('change', calc); calc();
+    function say(t, c) { msg.textContent = t; msg.className = 'hint ' + (c || ''); }
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (!isPdf(file) && !isImg(file)) { say('Choose a PDF, JPG or PNG.', 'bad'); input.value = ''; return; }
+      say('Reading ' + file.name + '…');
+      readFile(file, function (p) { say('Reading ' + file.name + '… ' + p + '%'); }).then(function (doc) {
+        if (doc.upload !== file && window.DataTransfer) { var dt = new DataTransfer(); dt.items.add(doc.upload); input.files = dt.files; }
+        var r = parseBill(doc.rows, owner(form)), id = labelled(doc.rows, /\b(?:(?:credit|debit)\s*)?note\s*(?:no|number|#)(?![a-z])\.?/i, function (t) { var m = t.match(/^[\s:.#-]*([A-Z0-9][A-Z0-9\/_.-]*)/i); return m && /\d/.test(m[1]) && !findDate(m[1]) ? m[1] : ''; });
+        var date = labelled(doc.rows, /\bnote\s*date\b/i, findDate) || r.date;
+        if (id) { no.value = id; auto = false; }
+        put(form, 'note_date', date); put(form, 'reason', r.what); put(form, 'amount', fix(r.taxable)); rate.value = String(r.lines[0].g); calc();
+        say(file.name + ' is read and will be saved with this note. ' + (r.total ? '' : 'Couldn’t read the amount. ') + 'Choose the kind of note and check the details below.', r.total ? 'good' : 'bad');
+      }).catch(function () { say('Couldn’t read ' + file.name + '. Type the details in; the file is still saved.', 'bad'); });
+    });
+  });
+
   // ---------- the upload page ----------
   var root = document.querySelector('[data-import]');
   if (!root) return;
@@ -662,9 +692,10 @@
     var f = it.form;
     if (exp) wireExpense(f);
     else {
-      var paid = field(f, 'paid'), on = f.querySelector('[data-paidon]');
-      paid.checked = !!(allPaid && allPaid.checked);
-      var showPaid = function () { on.hidden = !paid.checked; if (paid.checked && !field(f, 'paid_on').value) field(f, 'paid_on').value = field(f, 'inv_date').value; };
+      var paid = field(f, 'paid'), on = f.querySelector('[data-paidon]'), amt = f.querySelector('[data-paidamt]');
+      if (allPaid && allPaid.checked) paid.value = 'full';
+      var showPaid = function () { on.hidden = !paid.value; amt.hidden = paid.value !== 'part'; if (paid.value && !field(f, 'paid_on').value) field(f, 'paid_on').value = field(f, 'inv_date').value; };
+      $$('[data-comm]', f).forEach(R.wireCommission);
       it.showPaid = showPaid; paid.addEventListener('change', showPaid); showPaid();
       f.querySelector('[data-addline]').addEventListener('click', function () {
         var box = f.querySelector('[data-lines]'), row = box.querySelector('[data-line]').cloneNode(true);
@@ -723,7 +754,7 @@
   ['dragenter', 'dragover'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
   ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
   drop.addEventListener('drop', function (e) { if (e.dataTransfer) add(e.dataTransfer.files); });
-  if (allPaid) allPaid.addEventListener('change', function () { items.forEach(function (it) { if (it.state !== 'saved') { field(it.form, 'paid').checked = allPaid.checked; it.showPaid(); } }); });
+  if (allPaid) allPaid.addEventListener('change', function () { items.forEach(function (it) { if (it.state !== 'saved') { field(it.form, 'paid').value = allPaid.checked ? 'full' : ''; it.showPaid(); } }); });
   saveAll.addEventListener('click', function () {
     var todo = items.filter(function (it) { return it.state === 'read' || it.state === 'err'; });
     saveAll._busy = true; counts();

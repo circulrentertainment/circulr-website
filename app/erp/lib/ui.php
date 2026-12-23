@@ -41,7 +41,7 @@ function get_int(string $k): int
 }
 
 const ERP_NAV = [
-    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'expenses' => 'Expenses',
+    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'commissions' => 'Commission', 'expenses' => 'Expenses',
     'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings',
     'reports' => 'GST reports', 'settings' => 'Settings', 'bin' => 'Bin',
 ];
@@ -116,6 +116,6 @@ function state_options(string $selected): string
 
 function status_chip(string $status): string
 {
-    $labels = ['draft' => 'Draft', 'issued' => 'Unpaid', 'part' => 'Part paid', 'paid' => 'Paid', 'cancelled' => 'Cancelled', 'overdue' => 'Overdue'];
+    $labels = ['draft' => 'Draft', 'issued' => 'Unpaid', 'part' => 'Part paid', 'paid' => 'Paid', 'cancelled' => 'Cancelled', 'overdue' => 'Overdue', 'settled' => 'Settled', 'refund' => 'Refund due'];
     return '<span class="chip s-' . h($status) . '">' . h($labels[$status] ?? ucfirst($status)) . '</span>';
 }

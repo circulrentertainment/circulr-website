@@ -114,6 +114,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif (array_filter($lines, function ($l) { return $l['description'] === ''; })) $err = 'Every line needs an artist or a description.';
     elseif (array_sum(array_map(function ($l) { return $l['qty'] * $l['rate']; }, $lines)) <= 0) $err = 'Type the rate for at least one line.';
     if ($v['pos'] === '' || !isset(GST_STATES[$v['pos']])) $v['pos'] = $party['state_code'] ?? $home;
+    if (!$isSale) {
+        $pre = gst_totals($lines, true, (float)$v['tds_rate']); // the split doesn't matter here, only the amounts
+        $comm = commission_from_post((float)$pre['taxable']);
+        if (!$err) $err = commission_error($comm, (float)$pre['taxable'], round($pre['total'] + $v['round_off'] - $pre['tds'] + (float)($inv['adj'] ?? 0), 2));
+        $v = ['commission_rate' => $comm[0], 'commission' => $comm[1], 'commission_mode' => $comm[2], 'commission_got' => $comm[3]] + $v;
+    }
     if (!$err) {
         foreach ($lines as &$ln) {
             if ($ln['new_artist'] === null) continue;
@@ -170,6 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q('INSERT INTO erp_invoice_lines (invoice_id, pos_no, product_id, description, work, city, sac, qty, rate, gst_rate, amount, tax) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
               [$id, $n + 1, $l['product_id'], $l['description'], $l['work'], $l['city'], $l['sac'], $l['qty'], $l['rate'], $l['gst_rate'], $l['amount'], $l['tax']]);
         }
+        if (!$isSale) commission_store((int)$id, $comm);
         if ($ownNumber) {
             $fy = fy_of($v['inv_date']);
             q('UPDATE erp_invoices SET fy = ?, seq = ? WHERE id = ?', [$fy, free_seq(seq_from_number($v['number'], $fy), $fy, $id), $id]);
@@ -240,6 +247,7 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
     <label class="span2">Place of supply (client’s state)
       <select name="pos" data-pos><option value="">Same as the <?= $isSale ? 'client' : 'vendor' ?>’s state</option><?= state_options((string)$v['pos']) ?></select>
     </label>
+    <?php if (!$isSale): ?><div class="span2"><?= commission_fields(isset($v['commission']) ? $v : ($inv ?: [])) ?></div><?php endif; ?>
     <?php if (!$isSale || $uploaded): ?>
     <label>GST charged as<select name="tax_type" data-taxtype><?php foreach (['' => 'Automatic, from the state', 'intra' => 'CGST + SGST', 'inter' => 'IGST'] as $k => $l) echo '<option value="' . $k . '"' . ($k === $v['tax_type'] ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
     <label>Round off (₹)<input name="round_off" value="<?= $v['round_off'] ? h(number_format((float)$v['round_off'], 2, '.', '')) : '' ?>" inputmode="decimal" placeholder="0.00" data-round></label>
@@ -270,8 +278,8 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
           <input name="l[work][]" value="<?= h($l['work'] ?? '') ?>" maxlength="200" list="works" placeholder="Corporate Show" aria-label="What it was" data-work></label></div>
         <label class="l-city">City<input name="l[city][]" value="<?= h($l['city'] ?? '') ?>" maxlength="80" placeholder="Mumbai" data-city></label>
         <label class="l-sac">HSN/SAC<input name="l[sac][]" value="<?= h($l['sac']) ?>" maxlength="10" inputmode="numeric"></label>
-        <label class="l-qty">Qty<input name="l[qty][]" value="<?= h(rtrim(rtrim((string)$l['qty'], '0'), '.') ?: '1') ?>" inputmode="decimal" data-qty></label>
-        <label class="l-rate">Rate (₹)<input name="l[rate][]" value="<?= (float)$l['rate'] ? h(rtrim(rtrim((string)$l['rate'], '0'), '.')) : '' ?>" inputmode="decimal" class="rate" data-rate></label>
+        <label class="l-qty">Qty<input name="l[qty][]" value="<?= h((float)$l['qty'] ? plain_num($l['qty']) : '1') ?>" inputmode="decimal" data-qty></label>
+        <label class="l-rate">Rate (₹)<input name="l[rate][]" value="<?= (float)$l['rate'] ? h(plain_num($l['rate'])) : '' ?>" inputmode="decimal" class="rate" data-rate></label>
         <label class="l-gst">GST<select name="l[gst_rate][]" data-gstsel><?php foreach ($GST_RATES as $g) echo '<option value="' . $g . '"' . ((float)$g === (float)$l['gst_rate'] ? ' selected' : '') . '>' . $g . '%</option>'; ?></select></label>
         <button type="button" class="x l-x" data-remove aria-label="Remove this line">×</button>
         <p class="l-prints">Prints as: <b data-prints>—</b></p>

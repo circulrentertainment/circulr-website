@@ -25,7 +25,7 @@ echo head_row($isSale ? 'SALES' : ($isExp ? 'BUSINESS EXPENSES' : 'PURCHASES'), 
     <input type="file" class="sr" multiple accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" data-files></label>
   <div class="imp-bar" data-bar hidden>
     <span role="status" data-status></span>
-    <?php if (!$isExp): ?><label class="check"><input type="checkbox" data-allpaid> All of these are already paid</label><?php endif; ?>
+    <?php if (!$isExp): ?><label class="check"><input type="checkbox" data-allpaid> All of these are fully paid</label><?php endif; ?>
     <button type="button" class="btn pri" data-saveall>Save all</button>
   </div>
 </section>
@@ -66,8 +66,10 @@ echo head_row($isSale ? 'SALES' : ($isExp ? 'BUSINESS EXPENSES' : 'PURCHASES'), 
       <label>Round off (₹)<input name="round_off" inputmode="decimal" placeholder="0.00"></label>
       <?php if (!$isSale): ?><label>TDS deducted<select name="tds_rate"><option value="0">No TDS</option><option value="1">1% (194C, individual)</option><option value="2">2% (194C, firm)</option><option value="10">10% (194J)</option></select></label><?php endif; ?>
       <label>Payment due<input type="date" name="due_date"></label>
-      <label class="check"><input type="checkbox" name="paid" value="1"> Already paid</label>
-      <label data-paidon hidden>Paid on<input type="date" name="paid_on"></label>
+      <?php if (!$isSale): ?><div class="span2"><?= commission_fields([]) ?></div><?php endif; ?>
+      <label><?= $isSale ? 'Money received' : 'Paid so far' ?><select name="paid"><option value="">Nothing yet</option><option value="part">Part of it</option><option value="full">All of it</option></select></label>
+      <label data-paidamt hidden><?= $isSale ? 'Amount received (₹)' : 'Amount paid (₹)' ?><input name="paid_amount" inputmode="decimal"></label>
+      <label data-paidon hidden><?= $isSale ? 'Received on' : 'Paid on' ?><input type="date" name="paid_on"></label>
       <?php endif; ?>
       <p class="span2 imp-total" data-total></p>
       <div class="span2 actions"><button type="submit" class="btn pri">Save this <?= $doc ?></button><button type="button" class="linkbtn" data-skip>Leave this one out</button></div>

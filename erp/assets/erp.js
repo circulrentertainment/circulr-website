@@ -26,6 +26,35 @@
   });
   $$('select[data-autosubmit]').forEach(function (s) { s.addEventListener('change', function () { s.form.submit(); }); });
 
+  // Recording a full or part payment
+  $$('form[data-pay]').forEach(function (f) {
+    var bal = num(f.getAttribute('data-balance')), amt = f.querySelector('[name=amount]'), left = f.querySelector('[data-left]');
+    function show() {
+      var a = Math.round(num(amt.value) * 100) / 100, low = Math.min(1, bal), bad = a > bal ? 'More than the ' + inr(bal) + ' still due' : (a < low ? 'Type at least ' + inr(low) : '');
+      left.textContent = bad || (a === bal ? 'Pays it in full' : 'Leaves ' + inr(bal - a) + ' due');
+      left.className = 'hint' + (bad ? ' bad' : '');
+      amt.setCustomValidity(bad);
+    }
+    $$('[data-share]', f).forEach(function (b) { b.addEventListener('click', function () { amt.value = Math.max(Math.min(1, bal), bal * num(b.getAttribute('data-share')) / 100).toFixed(2); show(); }); });
+    amt.addEventListener('input', show); show();
+  });
+
+  // Commission on a purchase bill
+  function wireCommission(box) {
+    var pick = box.querySelector('[name=comm]'), mode = box.querySelector('[name=comm_mode]'), base = box.getAttribute('data-base'), say = box.querySelector('[data-comm-say]');
+    function part(k) { return box.querySelector('[data-c="' + k + '"]'); }
+    function show() {
+      var v = pick.value;
+      part('pct').hidden = v !== 'pct'; part('amt').hidden = v !== 'amt'; part('any').hidden = !v; part('sep').hidden = !v || mode.value !== 'separate';
+      if (!v) { say.textContent = ''; return; }
+      if (base === null) { say.textContent = v === 'amt' ? '' : 'Worked out on the amount before GST.'; return; }
+      var c = v === 'amt' ? num(part('amt').querySelector('input').value) : num(base) * (v === 'pct' ? num(part('pct').querySelector('input').value) : num(v)) / 100;
+      say.textContent = 'Commission: ' + inr(c) + ', on ' + inr(num(base)) + ' before GST.';
+    }
+    box.addEventListener('input', show); box.addEventListener('change', show); show();
+  }
+  $$('[data-comm]').forEach(wireCommission);
+
   // Client / vendor form: a GSTIN tells us the state
   $$('[data-gstin]').forEach(function (g) {
     g.addEventListener('input', function () {
@@ -379,7 +408,7 @@
   });
 
   // Shared with import.js, which reads whole invoices and bills.
-  window.CirculrRead = { $$: $$, num: num, inr: inr, gstinOk: gstinOk, fixGstin: fixGstin, smartCase: smartCase, addressLines: addressLines,
+  window.CirculrRead = { wireCommission: wireCommission, $$: $$, num: num, inr: inr, gstinOk: gstinOk, fixGstin: fixGstin, smartCase: smartCase, addressLines: addressLines,
     stateCodeFor: stateCodeFor, ocrData: ocrData, imageToCanvas: imageToCanvas };
 
   // ---------- Invoice / bill form ----------

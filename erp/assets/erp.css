@@ -108,6 +108,7 @@ label.inline input{min-height:38px;width:auto}
 .t.lines select[data-gstsel]{min-width:78px}
 .t.lines .rate{border:2px solid var(--o);background:#fff8f3;font-weight:600;text-align:right}
 .chip{display:inline-block;padding:3px 10px;border-radius:999px;background:#efece7;color:#4a453f;font-size:12px;font-weight:600;white-space:nowrap}
+.s-settled{background:#e1f1e4;color:#1a5a2a}.s-refund{background:#fbe1df;color:#8f1d14}
 .s-paid{background:#e1f1e4;color:#1a5a2a}.s-issued,.s-part{background:#fde6d8;color:#7a2900}.s-overdue{background:#fbe1df;color:#8f1d14}.s-draft{background:#efece7;color:#4a453f}.s-cancelled{background:#e9e9e9;color:#555;text-decoration:line-through}
 
 /* messages */
@@ -185,3 +186,15 @@ label[hidden]{display:none!important}
 @media (max-width:1200px){.imp-body{grid-template-columns:minmax(0,1fr)}.imp-doc{max-height:420px}}
 @media (max-width:640px){.imp-line .s,.imp-line .r{grid-column:span 6}.imp-line .q{grid-column:span 4}.imp-line .g{grid-column:span 6}.imp-line .x{grid-column:span 2}}
 .certpick .sr{left:0;top:0}
+/* Period picker */
+.period{display:flex;flex-direction:column;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.period form.filters{margin:0}.period select{min-height:38px;width:auto;max-width:100%}.period .on:not(.pill){border-color:var(--o);box-shadow:inset 0 0 0 1px var(--o)}
+.period-now{margin:0;font-size:14px}
+.period>.filters{gap:10px 24px}.period>.filters:first-child{gap:8px}
+.period select{min-width:0}
+/* Part payments */
+.paybar{margin:0}.payprog{width:100%;height:10px;border:0;border-radius:999px;overflow:hidden;background:#e6e1da;appearance:none;-webkit-appearance:none}
+.payprog::-webkit-progress-bar{background:#e6e1da}.payprog::-webkit-progress-value{background:var(--o)}.payprog::-moz-progress-bar{background:var(--o)}
+.pay-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pay-row .pill{cursor:pointer;font:inherit;font-size:13px}.pay-row .hint{margin:0 0 0 6px}
+.nowrap{white-space:nowrap}
+@media(max-width:640px){#pay form .btn.pri{grid-column:1/-1}}

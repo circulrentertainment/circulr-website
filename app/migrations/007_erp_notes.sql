@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS erp_notes (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  invoice_id INT UNSIGNED NOT NULL,
+  type VARCHAR(10) NOT NULL,
+  issued_by VARCHAR(10) NOT NULL,
+  number VARCHAR(40) NOT NULL DEFAULT '',
+  note_date DATE NOT NULL,
+  reason VARCHAR(255) NOT NULL DEFAULT '',
+  amount DECIMAL(14,2) NOT NULL,
+  gst_rate DECIMAL(5,2) NOT NULL DEFAULT 0,
+  cgst DECIMAL(14,2) NOT NULL DEFAULT 0,
+  sgst DECIMAL(14,2) NOT NULL DEFAULT 0,
+  igst DECIMAL(14,2) NOT NULL DEFAULT 0,
+  total DECIMAL(14,2) NOT NULL,
+  adj DECIMAL(14,2) NOT NULL,
+  source_file VARCHAR(60) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  INDEX idx_note_inv (invoice_id),
+  INDEX idx_note_date (note_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
