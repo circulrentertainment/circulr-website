@@ -6,6 +6,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('act') === 'roster') {
     flash($n || $m ? ($n ? 'Added ' . $n . ($n === 1 ? ' artist' : ' artists') . ' from the website. ' : '') . ($m ? 'Filled empty boxes for ' . $m . ' already here.' : '') : 'Everyone on the website is already here.');
     redirect('outreach_artists');
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('act') === 'genders') {
+    // A file with an artist and a gender on each row. Only fills empty ones, so nothing already chosen changes.
+    $f = $_FILES['file'] ?? null;
+    $text = is_array($f) && is_string($f['tmp_name'] ?? null) && ($f['error'] ?? 1) === UPLOAD_ERR_OK && $f['size'] <= 200000 ? (string)file_get_contents($f['tmp_name']) : '';
+    $want = []; $odd = [];
+    $means = ['woman' => 'female', 'female' => 'female', 'man' => 'male', 'male' => 'male', 'group' => 'other', 'non-binary' => 'other'];
+    foreach (mb_check_encoding($text, 'UTF-8') ? preg_split('/\R/u', preg_replace('/^\xEF\xBB\xBF/', '', $text)) : [] as $line) {
+        if (trim($line) === '') continue;
+        $x = array_map('trim', str_getcsv($line, ',', '"', '\\'));
+        if (count($x) < 2 || $x[0] === '' || strcasecmp($x[1], 'gender') === 0) continue;
+        if (isset($means[strtolower($x[1])])) $want[or_key($x[0])] = [$x[0], $means[strtolower($x[1])]]; else $odd[] = clean_text($x[0], 120);
+    }
+    if (!$want) { flash('No artists and genders were found in that file. Choose the .csv file with the columns Artist and Gender.', 'err'); redirect('outreach_artists'); }
+    $n = 0; $had = 0;
+    db()->beginTransaction();
+    foreach (q('SELECT id, name, gender FROM outreach_artists')->fetchAll() as $a) {
+        $k = or_key($a['name']);
+        if (!isset($want[$k])) continue;
+        $g = $want[$k][1]; unset($want[$k]);
+        if ($a['gender'] !== '') { $had++; continue; }
+        q('UPDATE outreach_artists SET gender = ?, she = ?, her = ? WHERE id = ?', [$g, OR_GENDERS[$g][1], OR_GENDERS[$g][2], $a['id']]);
+        $n++;
+    }
+    if ($n) or_log('Genders filled in', null, $n . ' artists');
+    db()->commit();
+    $miss = array_merge(array_map(function ($w) { return clean_text($w[0], 120); }, array_values($want)), $odd);
+    flash('Gender filled in for ' . $n . ($n === 1 ? ' artist.' : ' artists.') . ($had ? ' ' . $had . ' already had one, so nothing changed for them.' : '') . ($miss ? ' Not matched: ' . implode(', ', array_slice($miss, 0, 20)) . (count($miss) > 20 ? ' and ' . (count($miss) - 20) . ' more' : '') . '.' : ''), $miss ? 'warn' : 'ok');
+    redirect('outreach_artists');
+}
 $all = q('SELECT * FROM outreach_artists ORDER BY name')->fetchAll();
 $s = clean_text($_GET['s'] ?? '', 80); $c = clean_text($_GET['c'] ?? '', 60); $need = !empty($_GET['need']);
 $cats = [];
@@ -25,5 +54,6 @@ echo head_row('OUTREACH', 'Manage Artists', btn(url('outreach'), 'Back to Outrea
 <tr><th scope="row"><a href="<?= $to ?>"><?= h($a['name']) ?></a><br><span class="small muted"><?= h($a['act']) ?></span></th><td><?= h(OR_GENDERS[$a['gender']][0] ?? '—') ?></td><td class="small"><?= h(implode(' · ', array_filter([$a['instagram'], $a['youtube']]))) ?: '—' ?></td><td><?= $l ? h(implode(', ', array_slice($l, 0, 4)) . (count($l) > 4 ? ' and ' . (count($l) - 4) . ' more' : '')) : '—' ?></td><td><?= h($a['wont_do']) ?: '—' ?></td>
 <td><?= $m ? '<span class="chip s-part">Needs ' . h(count($m) === 1 ? $m[0] : count($m) . ' details') . '</span>' : '<span class="chip s-paid">Ready</span>' ?><br><a class="btn sm or-edit" href="<?= $to ?>" aria-label="<?= h('Edit ' . $a['name']) ?>">Edit</a></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?></section>
+<section class="card"><details><summary>Fill in genders from a file</summary><form method="post" enctype="multipart/form-data" class="inline-form or-pad"><?= csrf_field() ?><input type="hidden" name="act" value="genders"><label class="inline">File (.csv)<input type="file" name="file" accept=".csv,text/csv" required></label><button class="btn sm" type="submit">Fill in</button></form><p class="hint">Two columns: Artist and Gender (Woman, Man or Group). Only artists with no gender set are changed.</p></details></section>
 <?php
 page_end();
