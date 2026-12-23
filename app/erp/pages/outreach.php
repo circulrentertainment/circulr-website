@@ -20,6 +20,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash($n ? 'Follow-up ' . $k . ' is on its way to ' . $n . ($n === 1 ? ' brand' : ' brands') . '. Replies are checked once more first, so anyone who has answered is left out.' : 'Tick at least one brand first.', $n ? 'ok' : 'warn');
         redirect('outreach', $n ? [] : ['fu' => $k]);
     }
+    if ($act === 'delete') {
+        $ids = array_filter((array)($_POST['ids'] ?? []), 'is_scalar');
+        $n = or_contact_bin(array_slice($ids, 0, 500), $t);
+        $left = count(array_unique($ids)) - $n;
+        flash(!$ids ? 'Tick at least one email first.' : $n . ($n === 1 ? ' email' : ' emails') . ' moved to the Bin.' . ($n ? ' No more follow-ups go out for ' . ($n === 1 ? 'it.' : 'them.') : '') . ($left ? ' ' . $left . ' couldn’t be moved just now.' : ''), $n && !$left ? 'ok' : 'warn');
+        redirect('outreach', post('n') !== '' ? ['fu' => (int)post('n')] : $f);
+    }
     if ($act === 'pause') {
         or_set('paused', or_paused() ? '0' : '1');
         or_log(or_paused() ? 'Paused' : 'Started again');
@@ -72,7 +79,7 @@ echo or_state_card();
 <?php foreach ($list as $c): $last = $when[(int)$c['id']][(int)$c['followups']] ?? $c['sent_at']; $n = count(or_brands((string)$c['cc'])); ?>
 <tr<?= $due($c) ? ' data-due' : '' ?>><td><input type="checkbox" name="ids[]" value="<?= (int)$c['id'] ?>" aria-label="<?= h('Follow up with ' . $c['brands'] . ' for ' . $c['artist_name']) ?>"></td><th scope="row"><a href="<?= h(url('outreach_contact', ['id' => $c['id']])) ?>"><?= h($c['brands']) ?></a></th><td><?= h($c['artist_name']) ?></td><td><?= h($c['email']) ?><?= $n ? '<br><span class="muted small">and ' . $n . ' in CC</span>' : '' ?></td><td class="nowrap"><?= h(date('j M', strtotime($last))) ?></td><td class="nowrap"><?= $due($c) ? '<span class="chip s-overdue">Due</span>' : h(date('j M', strtotime($c['next_at'] ?: 'now'))) ?></td></tr>
 <?php endforeach; ?></tbody></table></div>
-<div class="or-row"><button class="btn pri" type="submit" data-sendfu>Send Follow Up</button><span data-n role="status"></span></div>
+<div class="or-row"><button class="btn pri" type="submit" data-sendfu>Send Follow Up</button><button class="btn danger" type="submit" name="act" value="delete" data-del>Delete</button><span data-n role="status"></span></div>
 <details><summary>See what follow-up <?= $fu ?> says</summary><div class="mailview"><?php $a = or_artist((int)$list[0]['artist_id']); echo or_preview(or_fill((string)q('SELECT body FROM outreach_followups WHERE n = ?', [$fu])->fetchColumn(), $list[0], $a), or_links($a)); ?></div><p class="hint">Shown for <?= h($list[0]['brands']) ?>. Change the wording in <a href="<?= h(url('outreach_settings')) ?>#words">Settings</a>.</p></details></form>
 <?php endif; endif; ?></section>
 <?php endif;
@@ -102,7 +109,7 @@ $sel = function (string $k, string $all, array $opts) use ($f): string {
     foreach ($opts as $x => $l) $o .= '<option value="' . h((string)$x) . '"' . (($f[$k] ?? '') === (string)$x ? ' selected' : '') . '>' . h($l) . '</option>';
     return '<select name="' . $k . '" aria-label="' . h($all) . '" data-autosubmit>' . $o . '</select>';
 };
-$cols = 7 - ($v !== '' ? 1 : 0);
+$cols = 8 - ($v !== '' ? 1 : 0);
 ?>
 <section class="card flush" id="history"><div class="card-h or-hist"><h2>Outreach history</h2><form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="check"><button class="btn sm" type="submit">Check for replies now</button></form></div>
 <?php if (!$rows): ?><p class="empty">Nothing sent yet. Your first outreach shows up here, with its follow-ups and replies. <a href="<?= h(url('outreach_start')) ?>">Start Outreach</a></p><?php else: ?>
@@ -110,15 +117,17 @@ $cols = 7 - ($v !== '' ? 1 : 0);
 <form class="filters" method="get" action="/erp/#history"><input type="hidden" name="p" value="outreach"><input type="hidden" name="v" value="<?= h($v) ?>"><?= $sel('a', 'All artists', array_combine($artists, $artists)) . $sel('c', 'All categories', array_combine($cats, $cats)) . $sel('st', 'Any status', $STATES) ?>
 <label class="inline"><span class="sr">Search</span><input name="s" type="search" value="<?= h($f['s'] ?? '') ?>" placeholder="Search"></label><button class="btn sm" type="submit">Search</button><?php if (array_diff_key($f, ['v' => 1])) echo '<a class="small" href="' . h(url('outreach', array_filter(['v' => $v], 'strlen'))) . '#history">Clear</a>'; ?></form></div>
 <?php if (!$show): ?><p class="empty">No matches.</p><?php else: ?>
-<div class="tw"><table class="t or-t"><thead><tr><?= $v !== 'brand' ? '<th scope="col">Brand</th>' : '' ?><?= $v !== 'category' ? '<th scope="col">Category</th>' : '' ?><?= $v !== 'artist' ? '<th scope="col">Artist</th>' : '' ?><th scope="col">First email</th><th scope="col">Follow-ups</th><th scope="col">Next reminder</th><th scope="col">Status</th></tr></thead><tbody>
+<form method="post" data-ordel><?= csrf_field() ?><input type="hidden" name="act" value="delete">
+<div class="or-row or-delbar"><button class="btn sm" type="button" data-tick="all">Select all <?= count($show) ?></button><button class="btn sm" type="button" data-tick="">Clear</button><button class="btn sm danger" type="submit" data-del>Delete</button><span data-n role="status"></span></div>
+<div class="tw"><table class="t or-t"><thead><tr><th scope="col"><span class="sr">Select</span></th><?= $v !== 'brand' ? '<th scope="col">Brand</th>' : '' ?><?= $v !== 'category' ? '<th scope="col">Category</th>' : '' ?><?= $v !== 'artist' ? '<th scope="col">Artist</th>' : '' ?><th scope="col">First email</th><th scope="col">Follow-ups</th><th scope="col">Next reminder</th><th scope="col">Status</th></tr></thead><tbody>
 <?php foreach ($groups as $g => $list):
     if ($v !== '') { $r = count(array_filter($list, function ($c) use ($is) { return $is($c, 'replied'); })); $d = count(array_filter($list, $due)); echo '<tr class="or-g"><th colspan="' . $cols . '" scope="colgroup">' . h((string)$g) . ' <span>' . count($list) . ' outreach' . ($r ? ' · ' . $r . ($r === 1 ? ' reply' : ' replies') : '') . ($d ? ' · ' . $d . ' due' : '') . '</span></th></tr>'; }
     foreach ($list as $c): $to = h(url('outreach_contact', ['id' => $c['id']])); $link = '<a href="' . $to . '">'; ?>
-<tr><?= $v !== 'brand' ? '<th scope="row">' . $link . h($c['brands']) . '</a></th>' : '' ?><?= $v !== 'category' ? '<td>' . h($c['category']) . '</td>' : '' ?><?= $v !== 'artist' ? '<td>' . ($v === 'brand' ? $link . h($c['artist_name']) . '</a>' : h($c['artist_name'])) . '</td>' : '' ?>
+<tr><td><?= $c['status'] === 'Sending' ? '' : '<input type="checkbox" name="ids[]" value="' . (int)$c['id'] . '" aria-label="' . h('Select ' . $c['brands'] . ' for ' . $c['artist_name']) . '">' ?></td><?= $v !== 'brand' ? '<th scope="row">' . $link . h($c['brands']) . '</a></th>' : '' ?><?= $v !== 'category' ? '<td>' . h($c['category']) . '</td>' : '' ?><?= $v !== 'artist' ? '<td>' . ($v === 'brand' ? $link . h($c['artist_name']) . '</a>' : h($c['artist_name'])) . '</td>' : '' ?>
 <td class="nowrap"><?= $c['sent_at'] ? h(date('j M Y', strtotime($c['sent_at']))) : '—' ?></td>
 <td><?php if ($c['sent_at']) { echo '<span class="or-dots">'; for ($i = 1; $i <= $max; $i++) { $x = $i <= (int)$c['followups']; $w = $when[(int)$c['id']][$i] ?? ''; echo '<span class="' . ($x ? 'y' : ($i === (int)$c['followups'] + 1 && $due($c) ? 'd' : '')) . '" title="Follow-up ' . $i . ($x ? ': sent' . ($w ? ' ' . date('j M', strtotime($w)) : '') : ': not sent') . '">' . $i . '</span>'; } echo '</span><span class="small muted">' . ($c['followups'] ? 'Last ' . h(date('j M', strtotime($when[(int)$c['id']][(int)$c['followups']] ?? $c['sent_at']))) : 'None yet') . '</span>'; } else echo '—'; ?></td>
 <td class="nowrap"><?= $due($c) ? '<a href="' . h(url('outreach', ['fu' => $c['followups'] + 1])) . '#followups"><b>Follow-up ' . ($c['followups'] + 1) . ' due</b></a>' : ($open($c) && $c['next_at'] ? h(date('j M', strtotime($c['next_at']))) . '<br><span class="small muted">Follow-up ' . ($c['followups'] + 1) . '</span>' : '—') ?></td>
 <td><?= or_chip($c) ?><?php $n = $c['status'] === 'Replied' ? mb_strimwidth(preg_replace('/\s+/', ' ', (string)$c['reply_text']), 0, 90, '…') : $c['note']; if ($n !== '') echo '<div class="small muted or-n">' . h($n) . '</div>'; ?></td></tr>
-<?php endforeach; endforeach; ?></tbody></table></div><?php endif; endif; ?></section>
+<?php endforeach; endforeach; ?></tbody></table></div></form><?php endif; endif; ?></section>
 <?php
 page_end(['outreach.js']);

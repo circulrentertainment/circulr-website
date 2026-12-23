@@ -11,6 +11,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = post('act');
     $o = null; $ok = '';
     if ($st === 'Sending') { flash('This one is being sent right now. Try again in a few minutes.', 'warn'); redirect('outreach_contact', ['id' => $id]); }
+    if ($act === 'delete') {
+        $n = or_contact_bin([$id]);
+        flash($n ? $c['brands'] . ' for ' . $c['artist_name'] . ' is in the Bin. No more follow-ups go out for it.' : 'That changed in the meantime. Nothing was done.', $n ? 'ok' : 'warn');
+        redirect('outreach');
+    }
     if ($act === 'save' && $mine && $st === 'Draft') {
         $v = ['subject' => preg_replace('/\s+/u', ' ', post('subject', 250)), 'body' => str_replace("\r\n", "\n", post('body', 5000))];
         $c = array_merge($c, $v);
@@ -54,7 +59,8 @@ if ($mine) {
     if (in_array($st, ['Emailed', 'No reply'], true)) echo $one('replied', 'They answered elsewhere');
     if ($st === 'Draft') echo $one('hold', 'Don’t send this'); elseif (in_array($st, ['Emailed', 'No reply'], true)) echo $one('hold', 'Stop follow-ups');
     if ($st !== 'Do not contact' && $st !== 'Sending') echo $one('dnc', 'Never contact them', 'Never email ' . $c['email'] . ' again, for any artist?', ' danger');
-} ?></div></section>
+}
+if ($st !== 'Sending') echo $one('delete', 'Delete', 'Move this email and its history to the Bin? No more follow-ups go out, and ' . $c['brands'] . ' can be picked for ' . $c['artist_name'] . ' again. You can restore it for ' . BIN_DAYS . ' days. An email already sent can’t be taken back.', ' danger'); ?></div></section>
 <?php if ($c['reply_text']): ?><section class="card"><h2>Their reply</h2><p class="pre"><?= h($c['reply_text']) ?></p><?php if ($c['reply_link'] !== ''): ?><p><a href="<?= h($c['reply_link']) ?>" target="_blank" rel="noopener">Open in the outreach Gmail</a> <span class="muted small">(sign in as <?= h(or_get('mailbox')) ?>)</span></p><?php endif; ?></section><?php endif; ?>
 <div class="grid2">
 <section class="card stack"><h2>The email</h2><p class="hint">Subject: <b><?= h($c['subject']) ?></b></p><div class="mailview"><?= or_preview($c['body'], $links) ?><p class="muted small">[Your Gmail signature]</p></div>

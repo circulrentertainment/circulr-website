@@ -42,16 +42,32 @@
     show();
   }
 
+  function sure(n) { return window.confirm('Move ' + many(n, 'email and its history', 'emails and their history') + ' to the Bin? No more follow-ups go out, and those brands can be picked for the same artist again. You can restore them from the Bin for 30 days. An email already sent can’t be taken back.'); }
+
+  // ---------- Deleting from the history ----------
+  $$('[data-ordel]').forEach(function (f) {
+    var boxes = $$('input[name="ids[]"]', f), say = f.querySelector('[data-n]'), del = f.querySelector('[data-del]');
+    // By brand, an email to two brands is listed twice, so count it once and tick both
+    function on() { var ids = {}; boxes.forEach(function (b) { if (b.checked) ids[b.value] = 1; }); return Object.keys(ids).length; }
+    function sum() { var n = on(); say.textContent = n ? many(n, 'email', 'emails') + ' selected' : ''; del.disabled = !n; }
+    boxes.forEach(function (b) { b.addEventListener('change', function () { boxes.forEach(function (x) { if (x.value === b.value) x.checked = b.checked; }); sum(); }); });
+    $$('[data-tick]', f).forEach(function (b) { b.addEventListener('click', function () { boxes.forEach(function (x) { x.checked = b.dataset.tick === 'all'; }); sum(); }); });
+    f.addEventListener('submit', function (e) { if (!sure(on())) e.preventDefault(); });
+    window.addEventListener('pageshow', sum); sum();
+  });
+
   // ---------- Follow-ups ----------
   $$('[data-orfu]').forEach(function (f) {
-    var boxes = $$('input[name="ids[]"]', f), say = f.querySelector('[data-n]'), send = f.querySelector('[data-sendfu]');
-    function sum() { var n = boxes.filter(function (b) { return b.checked; }).length; say.textContent = n ? many(n, 'brand', 'brands') + ' selected' : 'No brands selected'; send.disabled = !n; }
+    var boxes = $$('input[name="ids[]"]', f), say = f.querySelector('[data-n]'), send = f.querySelector('[data-sendfu]'), del = f.querySelector('[data-del]'), bin = false;
+    function sum() { var n = boxes.filter(function (b) { return b.checked; }).length; say.textContent = n ? many(n, 'brand', 'brands') + ' selected' : 'No brands selected'; send.disabled = del.disabled = !n; }
+    del.addEventListener('click', function () { bin = true; }); send.addEventListener('click', function () { bin = false; });
     boxes.forEach(function (b) { b.addEventListener('change', sum); });
     $$('[data-tick]', f).forEach(function (b) { b.addEventListener('click', function () {
       boxes.forEach(function (x) { x.checked = b.dataset.tick === 'all' || (b.dataset.tick === 'due' && x.closest('tr').hasAttribute('data-due')); }); sum();
     }); });
     f.addEventListener('submit', function (e) {
       var on = boxes.filter(function (b) { return b.checked; }), early = on.filter(function (b) { return !b.closest('tr').hasAttribute('data-due'); }).length;
+      if (bin) { bin = false; if (!sure(on.length)) e.preventDefault(); return; }
       if (!window.confirm('Send follow-up ' + f.elements.n.value + ' to ' + many(on.length, 'brand', 'brands') + '?' + (early ? ' ' + early + (early === 1 ? ' isn’t' : ' aren’t') + ' due yet.' : ''))) e.preventDefault();
     });
     window.addEventListener('pageshow', sum); sum();

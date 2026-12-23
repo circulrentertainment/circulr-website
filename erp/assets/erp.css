@@ -297,3 +297,4 @@ button.pill{cursor:pointer;font:inherit;font-size:13px}button.pill.sm{min-height
 label.or-chip[hidden]{display:none}[data-chips] .or-row input[type=search]{width:auto;flex:0 1 260px;min-height:40px}.or-edit-in summary{list-style:none}.or-edit-in summary::-webkit-details-marker{display:none}.or-edit-in form{min-width:240px;margin-top:12px}
 .or-row input[data-only]{width:18px;height:18px;min-height:0;accent-color:var(--o)}
 @media(max-width:640px){.or-go{min-height:0;gap:4px;padding:14px 16px}.or-gos{gap:10px}}
+.or-delbar{padding:0 20px 14px}.or-t td input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--o)}

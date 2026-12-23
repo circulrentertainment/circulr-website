@@ -536,9 +536,47 @@ function or_bin(string $kind, array $x): void
     db()->commit();
 }
 
-/** Puts a brand or artist back from the Bin. Called inside its transaction. Returns why it can't, or ''. */
+/**
+ * Moves outreach emails, with their replies and history, to the Bin, so no follow-up goes and they leave the lists.
+ * The email itself stays in Gmail. One being sent this minute is left alone. $test: only test or only live ones. Returns how many.
+ */
+function or_contact_bin(array $ids, ?int $test = null): int
+{
+    $n = 0;
+    db()->beginTransaction();
+    foreach (array_unique(array_map('intval', $ids)) as $id) {
+        $c = q("SELECT * FROM outreach_contacts WHERE id = ? AND status <> 'Sending' FOR UPDATE", [$id])->fetch();
+        if (!$c || ($test !== null && (int)$c['test'] !== $test)) continue;
+        // The log lines stay, as they count towards the daily limit, but let go of this id
+        $log = q('SELECT id FROM outreach_log WHERE contact_id = ?', [$id])->fetchAll(PDO::FETCH_COLUMN);
+        bin_put('or_contact', $c['brands'] . ' for ' . $c['artist_name'], ($c['test'] ? 'Test · ' : '') . 'To ' . $c['email'] . ' · ' . ($c['sent_at'] ? 'sent ' . date('j M Y', strtotime($c['sent_at'])) : 'not sent'), ['contact' => $c, 'log' => $log]);
+        q('UPDATE outreach_log SET contact_id = 0 WHERE contact_id = ?', [$id]);
+        q('DELETE FROM outreach_contacts WHERE id = ?', [$id]);
+        or_log('Moved to the Bin', null, $c['brands'] . ' for ' . $c['artist_name'], (bool)$c['test']);
+        $n++;
+    }
+    db()->commit();
+    return $n;
+}
+
+/** Puts an outreach email back. Nothing is sent by this: one that was waiting to go comes back as not sent. */
+function or_contact_unbin(array $d): void
+{
+    $c = $d['contact'];
+    // Its artist may have been renamed, or deleted and put back under a new number, since
+    if ($a = or_artist((int)$c['artist_id'])) $c['artist_name'] = $a['name'];
+    elseif ($aid = q('SELECT id FROM outreach_artists WHERE name = ?', [$c['artist_name']])->fetchColumn()) $c['artist_id'] = $aid;
+    if ($c['status'] === 'Draft') { $c['status'] = 'Held'; $c['note'] = 'Restored from the Bin. Not sent.'; }
+    $c['approved'] = 0; $c['fu_ready'] = 0;
+    $id = bin_insert('outreach_contacts', $c);
+    foreach ($d['log'] ?? [] as $l) q('UPDATE outreach_log SET contact_id = ? WHERE id = ? AND contact_id = 0', [$id, $l]);
+    or_log('Restored from the Bin', ['id' => $id] + $c, '', (bool)$c['test']);
+}
+
+/** Puts a brand, artist or email back from the Bin. Called inside its transaction. Returns why it can't, or ''. */
 function or_unbin(string $kind, array $d): string
 {
+    if ($kind === 'or_contact') { or_contact_unbin($d); return ''; }
     $t = $kind === 'or_brand' ? 'outreach_brands' : 'outreach_artists'; $x = $kind === 'or_brand' ? $d['brand'] : $d['artist'];
     if (q("SELECT COUNT(*) FROM $t WHERE name = ?", [$x['name']])->fetchColumn()) return $x['name'] . ' has been added again since. Rename or delete that one first.';
     $id = bin_insert($t, $x);
@@ -584,6 +622,10 @@ function or_hello(array $in): array
     }
     // A reply about another artist, in that artist's own thread, says nothing about this one
     $threads = q("SELECT DISTINCT thread_id FROM outreach_contacts WHERE test = ? AND thread_id <> ''", [$t])->fetchAll(PDO::FETCH_COLUMN);
+    foreach (q("SELECT data FROM erp_bin WHERE kind = 'or_contact'")->fetchAll(PDO::FETCH_COLUMN) as $j) { // the same goes for one in the Bin
+        $x = json_decode((string)$j, true)['contact'] ?? [];
+        if ((int)($x['test'] ?? -1) === $t && ($x['thread_id'] ?? '') !== '') $threads[] = $x['thread_id'];
+    }
     return ['go' => true, 'run' => $run, 'live' => $live, 'check' => $check, 'threads' => $threads] + $out;
 }
 
