@@ -22,24 +22,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $err = $n['error'];
     }
-    if ($act === 'person' || $act === 'person_off') {
-        $p = q('SELECT * FROM outreach_people WHERE id = ?', [(int)post('id')])->fetch();
-        if (!$p) { flash('That contact isn’t here any more.', 'warn'); redirect('outreach_brands'); }
-        if ($act === 'person_off') {
-            q('DELETE FROM outreach_people WHERE id = ?', [$p['id']]);
-            or_log('Contact removed', null, $p['email']);
-            flash($p['email'] . ' is removed. Emails already written to them are kept.');
-            redirect('outreach_brands', ['s' => $s, 'c' => $cat, 'w' => $who]);
-        }
-        $v = [post('name', 120), post('title', 120), or_email(post('email', 190))];
-        if ($v[2] === '') $err = 'That email address doesn’t look right.';
-        elseif (q('SELECT COUNT(*) FROM outreach_people WHERE brand_id = ? AND email = ? AND id <> ?', [$p['brand_id'], $v[2], $p['id']])->fetchColumn()) $err = 'That email address is already saved for this brand.';
-        else {
-            q('UPDATE outreach_people SET name = ?, title = ?, email = ? WHERE id = ?', array_merge($v, [$p['id']]));
-            flash('Contact saved.');
-            redirect('outreach_brands', ['s' => $s, 'c' => $cat, 'w' => $who]);
-        }
-    }
     if ($act === 'write') {
         $a = or_artist((int)post('artist'));
         $ids = array_values(array_unique(array_map('intval', is_array($_POST['ids'] ?? null) ? $_POST['ids'] : [])));
@@ -51,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $use = post('pickcat', 60) ?: $cat; // the category they were ticked under
             db()->beginTransaction();
             $n = ['added' => 0, 'joined' => 0, 'joined_edited' => 0, 'known' => 0];
-            foreach (q('SELECT p.name, p.email, b.name brand, b.category, b.also FROM outreach_people p JOIN outreach_brands b ON b.id = p.brand_id WHERE p.id IN (' . implode(',', $ids) . ') ORDER BY b.name, p.id')->fetchAll() as $p)
+            foreach (q('SELECT p.name, p.email, b.name brand, b.category, b.also FROM outreach_people p JOIN outreach_brands b ON b.id = p.brand_id WHERE p.email IS NOT NULL AND p.id IN (' . implode(',', $ids) . ') ORDER BY b.name, p.id')->fetchAll() as $p)
                 $n[or_add($a, $p['brand'], $use !== '' && in_array($use, or_cats($p), true) ? $use : $p['category'], $p['name'], $p['email'])]++;
             db()->commit();
             $n['joined'] += $n['joined_edited'];
@@ -128,11 +110,11 @@ $saved = []; // people saved at a brand, whether or not an email has been writte
 foreach (q('SELECT * FROM outreach_people ORDER BY id')->fetchAll() as $p) $saved[(int)$p['brand_id']][] = $p;
 $empty = function (array $b) use ($people, $saved): bool { return empty($people[mb_strtolower($b['name'])]) && empty($saved[(int)$b['id']]); };
 $none = count(array_filter($every, $empty));
-$edit = q('SELECT p.*, b.name brand FROM outreach_people p JOIN outreach_brands b ON b.id = p.brand_id WHERE p.id = ?', [get_int('who')])->fetch();
 $fresh = function (array $b) use ($saved): bool { foreach ($saved[(int)$b['id']] ?? [] as $p) if (strtotime($p['created_at']) > time() - 7 * 86400) return true; return false; };
 $new = count(array_filter($every, $fresh));
 if ($who) $rows = array_values(array_filter($rows, $who === 'new' ? $fresh : $empty));
-$tick = array_sum(array_map(function ($r) use ($saved) { return count($saved[(int)$r['id']] ?? []); }, $rows));
+$tick = array_sum(array_map(function ($r) use ($saved) { return count(array_filter(array_column($saved[(int)$r['id']] ?? [], 'email'))); }, $rows)); // someone with only a phone number can't be written to
+$open = function (int $id) use ($s, $cat, $who): string { return h(url('outreach_brand', ['id' => $id] + array_filter(['s' => $s, 'c' => $cat, 'w' => $who], 'strlen'))); };
 $link = function (array $o) use ($s, $cat, $who): string { return h(url('outreach_brands', array_filter($o + ['s' => $s, 'c' => $cat, 'w' => $who], 'strlen'))); };
 $catPick = function (string $v, string $new) use ($cats): string {
     $o = '<label>Category<select name="category" required><option value="">Choose…</option><option value="+"' . ($v === '+' ? ' selected' : '') . '>+ New category</option>';
@@ -146,10 +128,6 @@ if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>
 if (or_get('feed_last') !== '') echo '<div class="flash info"><span>Last automatic update, ' . h(date('j M, H:i', strtotime(or_get('feed_seen') ?: 'now'))) . ': ' . h(or_get('feed_last')) . '. <a href="' . h(url('outreach_brands', ['w' => 'new'])) . '">See what’s new</a></span></div>';
 if (!$artists): ?><section class="card"><p class="empty">Add an artist first. <a href="<?= h(url('outreach_settings')) ?>">Open Outreach settings</a></p></section>
 <?php else: ?>
-<?php if ($edit): ?><section class="card stack"><h2><?= h($edit['brand']) ?></h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="person"><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>"><div class="fields">
-<label>Person’s name<input name="name" value="<?= h($edit['name']) ?>" maxlength="120"></label><label>Job title<input name="title" value="<?= h($edit['title']) ?>" maxlength="120"></label>
-<label>Email<input name="email" type="email" value="<?= h($edit['email']) ?>" maxlength="190" required></label></div><p class="hint">This changes the saved contact only. Emails already written stay as they are.</p><div><button class="btn pri" type="submit">Save</button></div></form>
-<form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="person_off"><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>"><button class="btn sm" type="submit" data-confirm="Remove <?= h($edit['email']) ?> from <?= h($edit['brand']) ?>?">Remove this contact</button></form></section><?php endif; ?>
 <section class="card stack"><h2>Add a contact</h2><form method="post" class="stack" data-orpick><?= csrf_field() ?><input type="hidden" name="act" value="one"><div class="fields">
 <label class="span2">Artist<?= $pick ?></label>
 <?= $catPick($one ? post('category', 60) : ($b0 && ($cat === '' || !in_array($cat, or_cats($b0), true)) ? $b0['category'] : $cat), $one ? post('category_new', 60) : '') ?>
@@ -178,9 +156,13 @@ if (!$artists): ?><section class="card"><p class="empty">Add an artist first. <a
 <input type="hidden" name="pickcat" value=""><div class="or-row"><label class="inline"><input type="checkbox" data-orall> Select all <?= $tick ?> in this list</label><label class="inline" data-orby hidden>or a category<select data-orcat><option value="">Choose a category</option></select></label></div>
 <div class="or-brands" data-orbrands hidden></div><p data-orcount role="status"></p><p class="hint">Tick or untick anyone here or in the list below, then choose the artist. Emails are written for you to approve. Nothing is sent.</p><div><button class="btn pri" type="submit">Write the emails</button></div></form></section><?php endif; ?>
 <section class="card flush"><?php if (!$rows): ?><p class="empty">No brands here.</p><?php else: ?><div class="tw"><table class="t" data-orlist><thead><tr><th scope="col">Brand</th><th scope="col">Category</th><th scope="col">Contacts</th><th scope="col">Your note</th></tr></thead><tbody>
-<?php foreach ($rows as $r): $mine = $saved[(int)$r['id']] ?? []; ?><tr data-b="<?= h($r['name']) ?>" data-c="<?= h(implode('|', or_cats($r))) ?>" data-t="<?= $mine ? (int)(max(array_map('strtotime', array_column($mine, 'created_at'))) / 86400) : 0 ?>" data-w="<?= count($people[mb_strtolower($r['name'])] ?? []) ?>" data-n="<?= $r['note'] !== '' ? 1 : 0 ?>"><th scope="row"><?= h($r['name']) ?></th><td><?= h(implode(', ', or_cats($r))) ?></td><td><?php
+<?php foreach ($rows as $r): $mine = $saved[(int)$r['id']] ?? []; ?><tr data-b="<?= h($r['name']) ?>" data-c="<?= h(implode('|', or_cats($r))) ?>" data-t="<?= $mine ? (int)(max(array_map('strtotime', array_column($mine, 'created_at'))) / 86400) : 0 ?>" data-w="<?= count($people[mb_strtolower($r['name'])] ?? []) ?>" data-n="<?= $r['note'] !== '' ? 1 : 0 ?>" data-p="<?= count($mine) ?>"><th scope="row"><a href="<?= $open((int)$r['id']) ?>"><?= h($r['name']) ?></a><br><a class="btn sm or-edit" href="<?= $open((int)$r['id']) ?>" aria-label="<?= h('Edit ' . $r['name']) ?>">Edit</a></th><td><?= h(implode(', ', or_cats($r))) ?></td><td><?php
 $p = $people[mb_strtolower($r['name'])] ?? [];
-foreach ($saved[(int)$r['id']] ?? [] as $x) echo '<div class="or-p or-w"><input type="checkbox" form="orwrite" name="ids[]" value="' . (int)$x['id'] . '" aria-label="' . h('Write to ' . $x['email'] . ' at ' . $r['name']) . '"><span><a href="' . $link(['who' => $x['id']]) . '">' . h($x['name'] !== '' ? $x['name'] : $x['email']) . '</a>' . ($x['title'] !== '' ? ', ' . h($x['title']) : '') . ($x['name'] !== '' ? '<br><span class="small">' . h($x['email']) . '</span>' : '') . '</span></div>';
+foreach ($mine as $x) {
+    $call = implode(', ', array_map(function ($t) { return '<a href="tel:' . h(preg_replace('/[^+\d]/', '', preg_replace('/(ext|x).*$/i', '', $t))) . '">' . h($t) . '</a>'; }, or_brands($x['phone'])));
+    $lines = array_filter([$x['name'] !== '' || $x['title'] !== '' ? h(implode(', ', array_filter([$x['name'], $x['title']], 'strlen'))) : '', $x['email'] !== null ? '<span class="small">' . h($x['email']) . '</span>' : '', $call !== '' ? '<span class="small">' . $call . '</span>' : ''], 'strlen');
+    echo '<div class="or-p or-w">' . ($x['email'] !== null ? '<input type="checkbox" form="orwrite" name="ids[]" value="' . (int)$x['id'] . '" aria-label="' . h('Write to ' . $x['email'] . ' at ' . $r['name']) . '">' : '') . '<span>' . implode('<br>', $lines) . '</span></div>';
+}
 foreach ($p as $c) echo '<div class="or-p"><a href="' . h(url('outreach_contact', ['id' => $c['id']])) . '">' . h($c['email']) . '</a> ' . or_chip($c) . '</div>';
 if (!$p && empty($saved[(int)$r['id']])) echo '<a class="small" href="' . h(url('outreach_brands', ['b' => $r['name'], 'c' => $cat !== '' ? $cat : $r['category']])) . '">+ Add a contact</a>'; ?></td>
 <td><details><summary class="small"><?= h($r['note'] !== '' ? mb_strimwidth($r['note'], 0, 60, '…') : 'Add a note') ?></summary><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="note"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><textarea name="note" rows="3" maxlength="500" aria-label="<?= h('Note about ' . $r['name']) ?>"><?= h($r['note']) ?></textarea><div><button class="btn sm" type="submit">Save</button></div></form></details></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>

@@ -1,6 +1,16 @@
 // Outreach, Brands & contacts: tick people by category and brand, and sort and filter the list from its headings.
 (function () {
   'use strict';
+  var ppl = document.querySelector('[data-orpeople]'); // a brand's own page: one more contact
+  if (ppl) {
+    var more = ppl.querySelector('[data-more]'), blank = ppl.querySelector('template'), made = 1;
+    more.hidden = false;
+    more.addEventListener('click', function () {
+      while (ppl.querySelector('[name="p[n' + made + '][name]"]')) made++;
+      var box = document.createElement('div'); box.innerHTML = blank.innerHTML.replace(/p\[nX\]/g, 'p[n' + made++ + ']');
+      var one = box.firstElementChild; ppl.insertBefore(one, blank); one.querySelector('input').focus();
+    });
+  }
   var table = document.querySelector('[data-orlist]');
   if (!table) return;
   var KEY = 'orlist', body = table.tBodies[0];
@@ -11,7 +21,7 @@
   function az(a, b) { return a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }); }
   var rows = $$('tr', body).map(function (tr, i) {
     var d = tr.dataset, w = +d.w;
-    return { tr: tr, i: i, brand: d.b, cats: d.c ? d.c.split('|') : ['No category'], day: +d.t, note: d.n === '1', mails: w, ticks: $$('.or-w input', tr), on: true };
+    return { tr: tr, i: i, brand: d.b, cats: d.c ? d.c.split('|') : ['No category'], day: +d.t, note: d.n === '1', people: +d.p, mails: w, ticks: $$('.or-w input', tr), on: true };
   });
   var size = {};
   rows.forEach(function (r) { r.cats.forEach(function (c) { size[c] = (size[c] || 0) + 1; }); });
@@ -20,7 +30,7 @@
   var KINDS = { ready: 'Contact saved, no email written', written: 'Email already written', none: 'No contact yet', note: 'Has a note' };
   var SORTS = {
     brand: { col: 'brand', dirs: { 1: 'A to Z', '-1': 'Z to A' }, say: 'brand', by: function (a, b) { return az(a.brand, b.brand); } },
-    people: { col: 'brand', dirs: { 1: 'Most contacts' }, say: '', by: function (a, b) { return b.ticks.length - a.ticks.length; } },
+    people: { col: 'brand', dirs: { 1: 'Most contacts' }, say: '', by: function (a, b) { return b.people - a.people; } },
     newest: { col: 'brand', dirs: { 1: 'Newest contacts' }, say: '', by: function (a, b) { return b.day - a.day; } },
     cat: { col: 'cat', dirs: { 1: 'A to Z', '-1': 'Z to A' }, say: 'category', by: function (a, b) { return az(first(a), first(b)); } },
     size: { col: 'cat', dirs: { 1: 'Biggest categories' }, say: '', by: function (a, b) { return size[first(b)] - size[first(a)] || az(first(a), first(b)); } }
@@ -30,7 +40,7 @@
   st.kind = st.kind.filter(function (k) { return KINDS[k]; });
   st.sort = st.sort.filter(function (s) { return s && SORTS[s[0]] && SORTS[s[0]].dirs[s[1]]; });
   function first(r) { return st.cat.length ? r.cats.filter(function (c) { return st.cat.indexOf(c) >= 0; })[0] || r.cats[0] : r.cats[0]; } // a brand sorts under the category being looked at
-  function is(r, k) { return k === 'ready' ? r.ticks.length > 0 && !r.mails : k === 'written' ? r.mails > 0 : k === 'none' ? !r.ticks.length && !r.mails : r.note; }
+  function is(r, k) { return k === 'ready' ? r.ticks.length > 0 && !r.mails : k === 'written' ? r.mails > 0 : k === 'none' ? !r.people && !r.mails : r.note; }
   function passes(r, but) {
     return (but === 'brand' || !st.brand.length || st.brand.indexOf(r.brand) >= 0) &&
       (but === 'cat' || !st.cat.length || r.cats.some(function (c) { return st.cat.indexOf(c) >= 0; })) &&

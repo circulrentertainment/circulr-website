@@ -247,7 +247,7 @@ function or_feed_brands(): array
     $busy = [];
     foreach (q('SELECT brands FROM outreach_contacts')->fetchAll(PDO::FETCH_COLUMN) as $l) foreach (or_brands($l) as $b) $busy[mb_strtolower($b)] = 1;
     $o = [];
-    foreach (q('SELECT * FROM outreach_brands b WHERE (tried_on IS NULL OR tried_on < CURDATE() - INTERVAL 90 DAY) AND NOT EXISTS (SELECT 1 FROM outreach_people p WHERE p.brand_id = b.id) ORDER BY category, name')->fetchAll() as $b) {
+    foreach (q('SELECT * FROM outreach_brands b WHERE (tried_on IS NULL OR tried_on < CURDATE() - INTERVAL 90 DAY) AND NOT EXISTS (SELECT 1 FROM outreach_people p WHERE p.brand_id = b.id AND p.email IS NOT NULL) ORDER BY category, name')->fetchAll() as $b) {
         if (!isset($busy[mb_strtolower($b['name'])])) $o[] = ['name' => $b['name'], 'categories' => or_cats($b)];
     }
     return $o;
@@ -290,6 +290,86 @@ function or_known(string $brand, string $cat): array
         foreach (or_cats($b) as $c) if (or_key($c) === or_key($cat)) $cat = $c;
     }
     return [$brand, $cat];
+}
+
+/**
+ * Saves a brand and its people from the edit page. $have is who is saved now, $f what was typed (new people have keys that aren't ids).
+ * Emails that haven't gone out follow the change and lose their approval. Returns ['error' => …] or ['say' => …, 'warn' => bool].
+ */
+function or_brand_save(array $b, array $have, array $f): array
+{
+    $spell = []; $keys = [];
+    foreach (q('SELECT id, name, category, also FROM outreach_brands')->fetchAll() as $x) {
+        if ((int)$x['id'] !== (int)$b['id']) $keys[or_key($x['name'])] = $x['name'];
+        foreach (or_cats($x) as $c) $spell += [or_key($c) => $c];
+    }
+    $cat = function (string $c) use ($spell): string { $c = mb_substr(trim(str_replace([',', '|'], ' ', $c)), 0, 60); return $c === '' || $c === '+' ? '' : ($spell[or_key($c)] ?? $c); };
+    $k = or_key($f['name']);
+    if ($k === '') return ['error' => 'Type the brand’s name.'];
+    if (isset($keys[$k])) return ['error' => $keys[$k] . ' is already in the list. Each brand can be there only once.'];
+    if ($f['category'] === '+' && $cat($f['category_new']) === '') return ['error' => 'Type the new category’s name.'];
+    $cats = array_values(array_unique(array_filter(array_map($cat, array_merge([$f['category'] === '+' ? $f['category_new'] : $f['category']], $f['also'], [$f['also_new']])), 'strlen')));
+    if (count($cats) > 8) return ['error' => 'Choose up to 7 other categories.'];
+    if (mb_strlen(implode(', ', array_slice($cats, 1))) > 500) return ['error' => 'Those category names are too long together. Untick one or two.'];
+    $seen = []; $people = [];
+    foreach ($f['people'] as $i => $p) {
+        $who = $p['name'] !== '' ? $p['name'] : ($p['email'] !== '' ? $p['email'] : 'One contact');
+        $e = or_email($p['email']);
+        if ($p['email'] !== '' && $e === '') return ['error' => $who . ': that email address doesn’t look right.'];
+        if ($e === '' && $p['phone'] === '') return ['error' => $who . ' needs an email or a phone number.' . (isset($have[$i]) ? ' To take them off, use “Remove this contact”.' : '')];
+        foreach (or_brands($p['phone']) as $t) if (!preg_match('/^[+\d\s().\/-]+(\s*(ext|x)\.?\s*\d{1,6})?$/i', $t) || strlen(preg_replace('/\D/', '', $t)) < 6 || strlen(preg_replace('/\D/', '', $t)) > 20) return ['error' => $who . ': “' . $t . '” doesn’t look like a phone number.'];
+        if ($e !== '' && isset($seen[$e])) return ['error' => $e . ' is there twice.'];
+        if ($e !== '') $seen[$e] = 1;
+        $people[$i] = ['name' => $p['name'], 'title' => $p['title'], 'email' => $e === '' ? null : $e, 'phone' => implode(', ', or_brands($p['phone']))];
+    }
+    // The written emails for this brand
+    $old = mb_strtolower($b['name']); $mine = [];
+    foreach (q('SELECT * FROM outreach_contacts ORDER BY id')->fetchAll() as $c) if (in_array($old, array_map('mb_strtolower', or_brands($c['brands'])), true)) {
+        $c['new_brands'] = implode(', ', array_map(function ($x) use ($old, $f) { return mb_strtolower($x) === $old ? $f['name'] : $x; }, or_brands($c['brands'])));
+        if (mb_strlen($c['new_brands']) > 400) return ['error' => 'That name is too long for an email that covers several brands. Use a shorter one.'];
+        $mine[] = $c;
+    }
+    db()->beginTransaction();
+    q('UPDATE outreach_brands SET name = ?, category = ?, also = ?, note = ? WHERE id = ?', [$f['name'], $cats[0] ?? '', implode(', ', array_slice($cats, 1)), $f['note'], $b['id']]);
+    foreach ($have as $i => $p) if (isset($people[$i]) && $people[$i]['email'] !== $p['email']) q('UPDATE outreach_people SET email = NULL WHERE id = ?', [$i]); // so two people can swap addresses
+    foreach ($people as $i => $p) {
+        if (isset($have[$i])) q('UPDATE outreach_people SET name = ?, title = ?, email = ?, phone = ? WHERE id = ?', array_merge(array_values($p), [$i]));
+        else q('INSERT INTO outreach_people (brand_id, name, title, email, phone, created_at) VALUES (?, ?, ?, ?, ?, NOW())', array_merge([$b['id']], array_values($p)));
+    }
+    $n = 0; $check = 0; $clash = 0; $held = 0;
+    foreach ($mine as $c) {
+        $set = $c['new_brands'] === $c['brands'] ? [] : ['brands' => $c['new_brands']];
+        if (!in_array($c['status'], ['Draft', 'Backup', 'Held'], true) || $c['sent_at']) { // sent, or being sent: only the brand's name on the record changes
+            if ($set) or_update((int)$c['id'], $set);
+            continue;
+        }
+        $a = or_artist((int)$c['artist_id']);
+        foreach ($have as $i => $p) if (isset($people[$i]) && $p['email'] !== null && $p['email'] === $c['email']) {
+            $new = $people[$i];
+            if ($new['email'] !== null && $new['email'] !== $p['email']) {
+                if (q('SELECT COUNT(*) FROM outreach_contacts WHERE artist_id = ? AND email = ? AND id <> ?', [$c['artist_id'], $new['email'], $c['id']])->fetchColumn()) $clash++;
+                else $set['email'] = $new['email'];
+            }
+            // The greeting follows, unless another first name was typed for this email
+            $was = $p['name'] !== '' ? preg_split('/\s+/u', $p['name'])[0] : or_guess($p['email'], $b['name'])[0];
+            if ($new['name'] !== $p['name'] && $new['name'] !== '' && $c['first_name'] === $was) $set['first_name'] = preg_split('/\s+/u', $new['name'])[0];
+        }
+        if (!isset($set['first_name']) && isset($set['brands']) && $c['first_name'] === $b['name'] . ' team') $set['first_name'] = mb_substr($f['name'] . ' team', 0, 120);
+        if ($c['category'] !== '' && $cats && !in_array($c['category'], $cats, true) && in_array($c['category'], or_cats($b), true)) $set['category'] = $cats[0];
+        if (!$set) continue;
+        $text = or_write($c, $a);
+        if ($c['body'] === $text['body'] && $c['subject'] === $text['subject']) $set += or_write($set + $c, $a);
+        elseif (array_diff_key($set, ['email' => 1, 'category' => 1])) $check++; // edited by hand, so the wording is left alone
+        $set['approved'] = 0;
+        $no = or_wont($a, ($set['brands'] ?? $c['brands']) . ' ' . ($set['category'] ?? $c['category']));
+        if ($no !== '' && $c['status'] !== 'Held') { $set += ['status' => 'Held', 'note' => $a['name'] . ' won’t do ' . $no . '.']; $held++; }
+        if (or_update((int)$c['id'], $set, $c['status'])) { $n++; or_log('Details changed', $set + $c); }
+    }
+    or_log('Brand edited', null, $f['name'] . ($f['name'] !== $b['name'] ? ' (was ' . $b['name'] . ')' : ''));
+    db()->commit();
+    return ['warn' => $check + $clash + $held > 0, 'say' => $f['name'] . ' is saved.' . ($n ? ' ' . $n . ($n === 1 ? ' unsent email was' : ' unsent emails were') . ' updated to match. Please read and approve ' . ($n === 1 ? 'it' : 'them') . ' again.' : '')
+        . ($check ? ' You had edited the wording of ' . $check . ', so check the names in ' . ($check === 1 ? 'it' : 'them') . '.' : '') . ($held ? ' ' . $held . ' stopped, because the artist won’t do this kind of brand.' : '')
+        . ($clash ? ' ' . $clash . ' kept the old address, because the new one already has an email for that artist.' : '')];
 }
 
 /** Lists a brand that's already here under one more category. */
