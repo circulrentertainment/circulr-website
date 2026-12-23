@@ -30,7 +30,7 @@ echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Artists & services',
     '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="import"><button class="btn" type="submit">Import from website roster</button></form>'
     . btn(url('product_edit'), '+ Add artist or service', true));
 ?>
-<p class="lead">Every artist and service (sponsorship, event planning, consulting, brand activations and more) can go on an invoice. None has a fixed price: you type the rate on each invoice. Check each service’s HSN/SAC code with your CA and change it here if needed.</p>
+<p class="lead">Every artist and service (sponsorship, event planning, consulting, brand activations and more) can go on an invoice. Add usual fees with Edit and they fill in for you. You can always type a different fee. Check each service’s HSN/SAC code with your CA and change it here if needed.</p>
 <?php if ($noSac && $total): ?>
 <form method="post" class="flash warn inline-form"><?= csrf_field() ?><input type="hidden" name="act" value="fill_sac">
   <span><?= $noSac ?> product<?= $noSac === 1 ? ' has' : 's have' ?> no HSN/SAC code.</span>
@@ -45,11 +45,11 @@ echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Artists & services',
 </form>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty"><?= $total ? 'No matches.' : 'No products yet. Click “Import from website roster” to add all your artists at once.' ?></p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Category</th><th scope="col">City</th><th scope="col">HSN/SAC</th><th scope="col">GST</th><th scope="col">Rate</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Category</th><th scope="col">City</th><th scope="col">HSN/SAC</th><th scope="col">GST</th><th scope="col" class="r">Usual client fee</th><th scope="col" class="r">Usual artist fee</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?>
-<tr class="<?= $r['active'] ? '' : 'off' ?>"><td class="mono"><?= h($r['code']) ?></td><th scope="row"><a href="<?= h(url('product_edit', ['id' => $r['id']])) ?>"><?= h($r['name']) ?></a></th><td><?= h($r['category']) ?></td><td><?= h($r['city']) ?></td>
-<td class="mono"><?= h($r['sac'] ?: '—') ?></td><td><?= h(rtrim(rtrim((string)$r['gst_rate'], '0'), '.')) ?>%</td><td><span class="chip s-issued">Typed per booking</span></td>
-<td><form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="toggle"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="linkbtn small" type="submit"><?= $r['active'] ? 'Hide' : 'Show' ?></button></form></td></tr>
+<tr class="<?= $r['active'] ? '' : 'off' ?>"><td class="mono"><?= h($r['code']) ?></td><th scope="row"><a href="<?= h(url('artist', ['id' => $r['id']])) ?>"><?= h($r['name']) ?></a></th><td><?= h($r['category']) ?></td><td><?= h($r['city']) ?></td>
+<td class="mono"><?= h($r['sac'] ?: '—') ?></td><td><?= h(rtrim(rtrim((string)$r['gst_rate'], '0'), '.')) ?>%</td><td class="r"><?= (float)$r['client_fee'] > 0 ? money((float)$r['client_fee']) : '—' ?></td><td class="r"><?= (float)$r['artist_fee'] > 0 ? money((float)$r['artist_fee']) : '—' ?></td>
+<td class="nowrap"><a class="small" href="<?= h(url('product_edit', ['id' => $r['id']])) ?>">Edit</a> <form method="post" class="inline-form ib"><?= csrf_field() ?><input type="hidden" name="act" value="toggle"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="linkbtn small" type="submit"><?= $r['active'] ? 'Hide' : 'Show' ?></button></form></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
 <?php

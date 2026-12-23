@@ -9,19 +9,20 @@
 const ACCESS_OPS = ['view' => 'View', 'add' => 'Add', 'edit' => 'Edit', 'delete' => 'Delete'];
 // area => [name, what it covers, what can be allowed]
 const ACCESS_AREAS = [
-    'dashboard' => ['Dashboard', 'Totals for the whole business: sales, costs, profit, bank and cash', ['view']],
-    'invoices' => ['Sales invoices', 'With their payments, and credit and debit notes', ['view', 'add', 'edit', 'delete']],
+    'dashboard' => ['Dashboard & profit', 'Totals for the whole business: sales, costs, bank and cash, and profit by show and artist', ['view']],
+    'deals' => ['Deals, calendar & quotes', 'With fees, margins, contracts and campaign steps. Deals from Outreach stay hidden', ['view', 'add', 'edit', 'delete']],
+    'invoices' => ['Sales invoices', 'With their payments, reminders, and credit and debit notes', ['view', 'add', 'edit', 'delete']],
     'bills' => ['Purchase bills', 'With their payments, commission and notes', ['view', 'add', 'edit', 'delete']],
     'vouchers' => ['Event vouchers', 'Vouchers and events', ['view', 'add', 'edit', 'delete']],
     'commissions' => ['Commission', 'The list only. Commission is set on purchase bills', ['view']],
     'expenses' => ['Expenses', '', ['view', 'add', 'edit', 'delete']],
     'cash' => ['Cash book', 'Lists all cash in and out, from every section', ['view', 'add', 'edit', 'delete']],
     'bank' => ['Bank statement', 'Shows every bank transaction. Add: upload. Edit: match, save and ignore lines', ['view', 'add', 'edit', 'delete']],
-    'products' => ['Artists & services', '', ['view', 'add', 'edit']],
-    'parties' => ['Clients & vendors', '', ['view', 'add', 'edit', 'delete']],
+    'products' => ['Artists & services', 'With the usual fees you typed for them', ['view', 'add', 'edit']],
+    'parties' => ['Clients & vendors', 'Their statements also need sales invoices or purchase bills', ['view', 'add', 'edit', 'delete']],
     'bookings' => ['Website bookings', 'Edit: change the status', ['view', 'edit']],
     'visitors' => ['Website visitors', 'Visitor counts for the public website', ['view']],
-    'reports' => ['GST reports', 'Sales and purchases for the whole business', ['view']],
+    'reports' => ['GST & TDS reports', 'Sales and purchases for the whole business', ['view']],
 ];
 
 /** The signed-in team member, or null for the owner (and before sign-in). */
@@ -99,6 +100,27 @@ function access_needs(string $route, array $get, ?array $post = null): ?array
         case 'logout': case 'security': return [];
         case 'dashboard': case 'commissions': case 'reports': case 'visitors': case 'invoices': case 'bills': case 'expenses': case 'parties': case 'events':
             return $isPost ? null : [[$route === 'events' ? 'vouchers' : $route, 'view']];
+        case 'deals': case 'quotes': case 'quote_print': case 'contract_print': return $isPost && $route !== 'deals' ? null : [['deals', $isPost ? 'edit' : 'view']];
+        case 'calendar': return [['deals', !$isPost ? 'view' : ($act === 'unblock' ? 'delete' : 'add')]];
+        case 'deal': return [['deals', !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
+        case 'deal_edit': case 'quote_edit': return $record('deals', $id > 0);
+        case 'contract': return $record('deals', $id > 0);
+        case 'quote':
+            if ($act === 'invoice') return [['deals', 'edit'], ['invoices', 'add']];
+            return [['deals', !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
+        case 'docfile': return $isPost ? null : [[($get['k'] ?? '') === 'tds' ? 'reports' : 'deals', 'view']];
+        case 'reminders': return $isPost ? null : [['invoices', 'view']];
+        case 'reminder': return [['invoices', $isPost ? 'edit' : 'view']];
+        case 'party': return $isPost ? null : [['parties', 'view']];
+        case 'statement': return $isPost ? null : [['parties', 'view'], ['invoices|bills', 'view']];
+        case 'artist': return $isPost ? null : [['products', 'view']];
+        case 'profit': return $isPost ? null : [['dashboard', 'view']];
+        case 'tds':
+            if (!$isPost) return [['reports', 'view']];
+            if ($act === 'deposit') return [['bills', 'edit']];
+            $side = $post['side'] ?? ''; // whose certificate it is
+            $n = $side === 'in' ? [['invoices', 'edit']] : ($side === 'out' ? [['bills', 'edit']] : [['invoices|bills', 'edit']]);
+            return array_merge([['reports', 'view']], $n);
         case 'bookings': return [['bookings', $isPost ? 'edit' : 'view']];
         case 'signature': return $isPost ? null : [['invoices|bills|vouchers', 'view']];
         case 'gstcert': return $isPost ? null : [['parties', 'view']];

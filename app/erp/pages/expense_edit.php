@@ -12,9 +12,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('expenses');
     }
     $v = expense_from_post() + $v;
+    [$v['deal_id'], $v['event_id']] = job_from_post();
     $err = doc_upload_error('doc', false) ?: expense_error($v, $id);
     if (!$err) {
         $new = expense_save($v, $id);
+        q('UPDATE erp_expenses SET deal_id = ?, event_id = ? WHERE id = ?', [$v['deal_id'], $v['event_id'], $new]);
         erp_log($id ? 'expense_edited' : 'expense_added', expense_label($v) . ' ' . $v['total']);
         flash('Expense saved: ' . money((float)$v['total']) . ' under ' . $v['category'] . '.');
         redirect(($_POST['act'] ?? '') === 'another' ? 'expense_edit' : 'expenses');
@@ -31,7 +33,8 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
   <div class="certbox"><label class="certpick"><span class="btn sm"><?= $hasFile ? 'Replace the bill' : 'Upload the bill or receipt' ?></span>
     <input type="file" name="doc" class="sr" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" data-one></label>
     <p class="hint" data-msg role="status"><?= $hasFile ? 'A bill is saved with this expense. A new file takes its place.' : 'Optional. PDF, JPG or PNG. It is read and the fields below are filled in for you to check.' ?></p></div>
-  <div class="fields"><?= expense_fields($v) ?></div>
+  <div class="fields"><?= expense_fields($v) ?>
+    <label class="span2">Was it for a show, campaign or event? (optional)<select name="job"><?= job_options((int)($v['deal_id'] ?? 0) ?: null, (int)($v['event_id'] ?? 0) ?: null) ?></select><span class="hint">It then counts as a cost of that show on the Profit page.</span></label></div>
   <p class="imp-total" data-total></p>
   <div class="actions"><button class="btn pri" type="submit" name="act" value="save">Save expense</button><?php if (!$e): ?><button class="btn" type="submit" name="act" value="another">Save and add another</button><?php endif; ?></div>
 </form>

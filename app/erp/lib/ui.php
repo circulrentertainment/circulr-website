@@ -41,9 +41,9 @@ function get_int(string $k): int
 }
 
 const ERP_NAV = [
-    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book', 'bank' => 'Bank statement',
+    'dashboard' => 'Dashboard', 'deals' => 'Deals', 'calendar' => 'Artist calendar', 'quotes' => 'Quotes', 'invoices' => 'Sales invoices', 'reminders' => 'Payment reminders', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book', 'bank' => 'Bank statement',
     'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings', 'visitors' => 'Website visitors', 'outreach' => 'Outreach',
-    'reports' => 'GST reports', 'settings' => 'Settings', 'users' => 'Users', 'bin' => 'Bin',
+    'profit' => 'Profit', 'tds' => 'TDS', 'reports' => 'GST reports', 'settings' => 'Settings', 'users' => 'Users', 'backups' => 'Backups', 'bin' => 'Bin',
 ];
 
 function page_start(string $title, string $active): void

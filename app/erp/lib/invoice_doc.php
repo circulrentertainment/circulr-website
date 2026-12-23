@@ -65,6 +65,7 @@ function invoice_doc(array $inv, bool $edit = false): string
     $footer = $lines(setting('invoice_footer', "100% advance payment to be made before the show.\nThis is a computer generated invoice."));
     $bizName = setting('biz_name', 'Circulr Entertainment');
     $isNote = isset($inv['doc_title']); // a credit or debit note, printed in the same layout
+    $isQuote = !empty($inv['quote']); // a price offer, printed in the same layout
     if ($isNote) $footer = ['This is a computer generated document.'];
 
     ob_start(); ?>
@@ -81,7 +82,7 @@ function invoice_doc(array $inv, bool $edit = false): string
   <div class="titlebar"><?= $E($form . '#sec-details', 'Edit date & number') ?>
     <div>Date: <b><?= h(long_date($inv['inv_date'])) ?></b></div>
     <div class="ti"><?= h($inv['doc_title'] ?? 'TAX INVOICE') ?></div>
-    <div><?= $isNote ? 'Note' : 'Invoice' ?> no: <b><?= h($draft ? 'DRAFT' : $inv['number']) ?></b></div>
+    <div><?= $isQuote ? 'Quote' : ($isNote ? 'Note' : 'Invoice') ?> no: <b><?= h($draft ? 'DRAFT' : $inv['number']) ?></b></div>
   </div>
 
   <div class="parties"><?= $E($form . '#sec-client', 'Edit bill to') ?>
@@ -101,7 +102,7 @@ function invoice_doc(array $inv, bool $edit = false): string
     <thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
     <tbody>
     <?php foreach ($inv['lines'] as $l): $q = (float)$l['qty']; ?>
-      <tr><td><b><?= h($l['description']) ?></b><?= $q != 1 ? '<span class="qty"> (' . h(rtrim(rtrim((string)$l['qty'], '0'), '.')) . ' × ' . amt((float)$l['rate']) . ')</span>' : '' ?><?= $isNote ? '<br>' . h($inv['against']) : '' ?></td><td class="r"><?= amt((float)$l['amount']) ?></td></tr>
+      <tr><td><b><?= h($l['description']) ?></b><?= $q != 1 ? '<span class="qty"> (' . h(rtrim(rtrim((string)$l['qty'], '0'), '.')) . ' × ' . amt((float)$l['rate']) . ')</span>' : '' ?><?= $isNote && !$isQuote ? '<br>' . h($inv['against']) : '' ?></td><td class="r"><?= amt((float)$l['amount']) ?></td></tr>
     <?php endforeach; ?>
     <?php if ($sacs): ?><tr><td class="r hsn">HSN Code: <?= h(implode(', ', $sacs)) ?></td><td></td></tr><?php endif; ?>
     <?php foreach ($taxRows as [$label, $val]): ?><tr><td class="r"><?= h($label) ?></td><td class="r"><?= amt((float)$val) ?></td></tr><?php endforeach; ?>
@@ -111,7 +112,11 @@ function invoice_doc(array $inv, bool $edit = false): string
   </table></div>
   <div class="words">In words: <b><?= h(invoice_words((float)$inv['total'])) ?></b></div>
 
-  <?php if (!$isNote || $inv['show_bank']): ?><div class="bank"><?= $E($set, 'Edit bank details') ?>
+  <?php if ($isQuote): ?><div class="bank qterms">
+    <?php if ($inv['about'] !== ''): ?><p>For: <b><?= h($inv['about']) ?></b></p><?php endif; ?>
+    <?php if ($inv['valid_until']): ?><p>Valid until: <b><?= h(long_date($inv['valid_until'])) ?></b></p><?php endif; ?>
+    <?php if (trim($inv['terms']) !== ''): ?><div class="bh">TERMS:</div><ul><?php foreach ($lines($inv['terms']) as $x) echo '<li>' . h($x) . '</li>'; ?></ul><?php endif; ?>
+  </div><?php elseif (!$isNote || $inv['show_bank']): ?><div class="bank"><?= $E($set, 'Edit bank details') ?>
     <div class="bh">BANK DETAILS:</div>
     <dl>
     <?php if (setting('bank_account_name')): ?><dt>Account Name:</dt><dd><?= h(setting('bank_account_name')) ?></dd><?php endif; ?>

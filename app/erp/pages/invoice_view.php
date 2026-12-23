@@ -59,6 +59,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fresh = invoice($id);
             flash($c[1] > 0 ? 'Commission of ' . money($c[1]) . ' recorded as income.' . ($c[2] === 'deduct' ? ($fresh['balance'] < -0.005 ? ' You have paid ' . money(-$fresh['balance']) . ' more than is now due.' : ' You now pay ' . money($fresh['payable']) . ' on this bill.') : '') : 'No commission on this bill.');
         }
+    } elseif ($act === 'tds' && $isSale && in_array($inv['status'], ['issued', 'paid'], true)) {
+        $rate = post('rate', 6);
+        $amt = $rate === 'other' ? round(to_num($_POST['tds_amount'] ?? 0), 2) : (float)round((float)$inv['taxable'] * (float)$rate / 100);
+        if ($e = tds_client_set($inv, $rate === 'other' ? 0 : (float)$rate, $amt, post('tds_on', 10))) flash($e, 'err');
+        else {
+            erp_log('client_tds', invoice_label($inv) . ' ' . $amt);
+            $fresh = invoice($id);
+            flash($amt > 0 ? 'TDS of ' . money($amt) . ' recorded. ' . ($fresh['balance'] > 0.005 ? money($fresh['balance']) . ' still due.' : 'Nothing more is due on this invoice.') : 'TDS taken off this invoice.');
+        }
     } elseif ($act === 'paymode') {
         $m = post('mode', 30);
         if (in_array($m, ['Bank transfer', 'UPI', 'Cheque', 'Cash', 'Card'], true)) {
@@ -87,6 +96,7 @@ $live = in_array($inv['status'], ['issued', 'paid'], true);
 $canPay = $live && $mayEdit && $inv['balance'] > 0.005;
 $canRefund = $live && $mayEdit && $inv['balance'] < -0.005;
 if ($live) $actions .= btn(url('note_edit', ['invoice' => $id]), 'Credit / debit note') . ($isSale || !$mayEdit ? '' : '<a class="btn" href="#commission">Commission</a>');
+if ($canPay && $isSale) $actions .= btn(url('reminder', ['id' => $id]), 'Remind the client');
 if ($canPay) $actions .= '<a class="btn" href="#pay">' . ($isSale ? 'Record money received' : 'Record a payment') . '</a>';
 
 page_start(invoice_label($inv), $isSale ? 'invoices' : 'bills');
@@ -101,7 +111,9 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
       <div><div class="eyebrow">STATUS</div><?= status_chip($inv['shown_status']) ?><?= $inv['uploaded'] ? ' <span class="chip">Uploaded</span>' : '' ?>
         <?= $inv['due_date'] ? '<br>Due ' . h(nice_date($inv['due_date'])) : '' ?>
         <?= $inv['event_ref'] ? '<br><span class="muted">' . h($inv['event_ref']) . '</span>' : '' ?>
-        <?php if (!$isSale && $inv['linked_id']) { $li = invoice((int)$inv['linked_id']); if ($li) echo '<br>For <a href="' . h(url('invoice', ['id' => $li['id']])) . '">' . h(invoice_label($li)) . '</a>'; } ?></div>
+        <?php if (!$isSale && $inv['linked_id']) { $li = invoice((int)$inv['linked_id']); if ($li) echo '<br>For <a href="' . h(url('invoice', ['id' => $li['id']])) . '">' . h(invoice_label($li)) . '</a>'; } ?>
+        <?php if ($inv['deal_id'] && can('deals') && ($dl = deal((int)$inv['deal_id']))) echo '<br>Deal: <a href="' . h(url('deal', ['id' => $dl['id']])) . '">' . h(deal_label($dl)) . '</a>';
+        if ($inv['event_id'] && ($ev = q('SELECT * FROM erp_events WHERE id = ?', [$inv['event_id']])->fetch())) echo '<br>Event: ' . h(event_label($ev)); ?></div>
     </div>
   </section>
   <section class="card flush">
@@ -136,6 +148,18 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
       <button class="btn pri" type="submit"><?= $canRefund ? 'Record refund' : 'Record payment' ?></button>
     </form>
     <?php endif; ?>
+  </section>
+  <?php endif; ?>
+  <?php if ($isSale && $live && $mayEdit): $rt = (float)$inv['tds'] > 0 ? ((float)$inv['tds_rate'] > 0 ? plain_num($inv['tds_rate']) : 'other') : '0'; ?>
+  <section class="card stack" id="tds">
+    <h2>TDS the client deducted</h2>
+    <p class="hint">Clients often keep back 1%, 2% or 10% of the amount before GST and pay it to the government for you. Record it here so the invoice isn’t left showing a small amount due.</p>
+    <form method="post" class="fields four" data-tds data-base="<?= h((string)(float)$inv['taxable']) ?>"><?= csrf_field() ?><input type="hidden" name="act" value="tds">
+      <label>How much<select name="rate"><?php foreach (array_unique(['0', '1', '2', '10', $rt === 'other' ? '0' : $rt]) as $x) echo '<option value="' . h($x) . '"' . ($x === $rt ? ' selected' : '') . '>' . ($x === '0' ? 'None' : h($x) . '% · ' . money(round((float)$inv['taxable'] * (float)$x / 100))) . '</option>'; ?><option value="other"<?= $rt === 'other' ? ' selected' : '' ?>>Another amount</option></select></label>
+      <label data-tds-amt>Amount (₹)<input name="tds_amount" inputmode="decimal" value="<?= $rt === 'other' ? h(plain_num($inv['tds'])) : '' ?>"></label>
+      <label>Deducted on<input type="date" name="tds_on" value="<?= h($inv['tds_on'] ?: date('Y-m-d')) ?>"></label>
+      <button class="btn" type="submit">Save TDS</button></form>
+    <?php if ((float)$inv['tds'] > 0): ?><a class="small" href="<?= h(url('tds')) ?>">Track the certificate on the TDS page →</a><?php endif; ?>
   </section>
   <?php endif; ?>
   <?php if (!$isSale && $live && $mayEdit): ?>

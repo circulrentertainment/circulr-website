@@ -26,7 +26,7 @@ if ($act === 'review' || $act === 'send') {
         if (post('n') !== (string)count($plan['emails'])) $err = 'Something changed since you opened this page. Please check the list again before sending.';
         elseif (!$plan['emails']) $err = 'There’s nothing to send.';
         else {
-            $n = or_send($a, $plan['emails']);
+            $n = or_send($a, $plan['emails'], $subject, $intro);
             flash($n . ($n === 1 ? ' email' : ' emails') . ' about ' . $a['name'] . ' ' . ($n === 1 ? 'is' : 'are') . ' on the way. ' . (or_live() ? 'You can follow them below.' : 'This is a test, so ' . ($n === 1 ? 'it comes' : 'they come') . ' only to ' . or_get('inbox') . '.'));
             redirect('outreach');
         }

@@ -66,6 +66,13 @@
     amt.addEventListener('input', show); show();
   });
 
+  // TDS a client deducted: the amount box only for "Another amount"
+  $$('form[data-tds]').forEach(function (f) {
+    var s = f.querySelector('[name=rate]'), l = f.querySelector('[data-tds-amt]');
+    function show() { l.hidden = s.value !== 'other'; l.querySelector('input').required = s.value === 'other'; }
+    s.addEventListener('change', show); show();
+  });
+
   // Commission on a purchase bill
   function wireCommission(box) {
     var pick = box.querySelector('[name=comm]'), mode = box.querySelector('[name=comm_mode]'), base = box.getAttribute('data-base'), say = box.querySelector('[data-comm-say]');
@@ -519,7 +526,7 @@
   function partyChanged() {
     var isNew = party.value === 'new';
     if (billBox) {
-      billBox.hidden = isNew || !party.value;
+      billBox.hidden = !billBox.hasAttribute('data-always') && (isNew || !party.value);
       var o = party.options[party.selectedIndex];
       if (o && o.hasAttribute('data-pname') && party.value !== lastParty) {
         var b = function (k) { return billBox.querySelector('[data-b="' + k + '"]'); };
@@ -566,7 +573,7 @@
     $$('[data-intra]', form).forEach(function (r) { r.hidden = !intra; });
     $$('[data-inter]', form).forEach(function (r) { r.hidden = intra; });
     var why = form.querySelector('[data-why]');
-    if (why) why.textContent = taxType && taxType.value ? 'GST split chosen by you.' : party.value ? (intra ? 'Same state as you, so GST is split into CGST and SGST.' : 'Different state from you, so the whole GST is IGST.') : 'Choose who this is for to work out the GST.';
+    if (why) why.textContent = taxType && taxType.value ? 'GST split chosen by you.' : party.value || pos.value ? (intra ? 'Same state as you, so GST is split into CGST and SGST.' : 'Different state from you, so the whole GST is IGST.') : 'Choose who this is for to work out the GST.';
   }
   function wireWork(tb) {
     var sel = tb.querySelector('[data-worksel]'), inp = tb.querySelector('[data-work]');
@@ -594,6 +601,9 @@
       if (!o || !o.value) return;
       if (o.getAttribute('data-sac')) tb.querySelector('input[name="l[sac][]"]').value = o.getAttribute('data-sac');
       tb.querySelector('[data-gstsel]').value = o.getAttribute('data-gst') || '18';
+      // The usual fee fills in, unless a rate was typed
+      var rate = tb.querySelector('[data-rate]');
+      if (!rate.value.trim() || rate.value === rate.getAttribute('data-filled')) { rate.value = o.getAttribute('data-fee') || ''; rate.setAttribute('data-filled', rate.value); }
       var w = tb.querySelector('[data-work]');
       if (!w.value.trim()) w.focus();
       recalc();
@@ -607,7 +617,7 @@
   $$('.line', table).forEach(wire);
   form.querySelector('[data-add]').addEventListener('click', function () {
     var src = table.querySelector('.line'), tb = src.cloneNode(true);
-    $$('input', tb).forEach(function (i) { i.value = i.hasAttribute('data-qty') ? '1' : (i.name === 'l[sac][]' ? src.querySelector('input[name="l[sac][]"]').value : ''); });
+    $$('input', tb).forEach(function (i) { i.removeAttribute('data-filled'); i.value = i.hasAttribute('data-qty') ? '1' : (i.name === 'l[sac][]' ? src.querySelector('input[name="l[sac][]"]').value : ''); });
     tb.querySelector('[data-prod]').value = '';
     tb.querySelector('[data-newart]').hidden = true;
     tb.querySelector('[data-newart]').required = false;

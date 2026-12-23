@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pid = party_save($v, $r ? $id : 0);
         party_cert_store($pid, 'gst_cert');
         flash('Saved ' . $v['name'] . '.');
-        redirect('parties');
+        redirect($r ? 'party' : 'parties', $r ? ['id' => $id] : []);
     }
 }
 page_start($r ? 'Edit' : 'New', 'parties');

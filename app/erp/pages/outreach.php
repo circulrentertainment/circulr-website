@@ -61,7 +61,7 @@ $nA = (int)q('SELECT COUNT(*) FROM outreach_artists')->fetchColumn();
 $card = function (string $r, string $title, string $sub, string $cls = ''): string { return '<a class="or-go' . $cls . '" href="' . h(url($r)) . '"><b>' . h($title) . '</b><span>' . h($sub) . '</span></a>'; };
 
 page_start('Outreach', 'outreach');
-echo head_row('BRANDS · ONLY YOU CAN SEE THIS', 'Outreach', btn(url('outreach_settings'), 'Settings'));
+echo head_row('BRANDS · ONLY YOU CAN SEE THIS', 'Outreach', btn(url('outreach_results'), 'Results') . btn(url('outreach_settings'), 'Settings'));
 echo or_state_card();
 ?>
 <nav class="or-gos" aria-label="Outreach"><?= $card('outreach_start', 'Start Outreach', 'Pick an artist and brands, then send', ' pri')

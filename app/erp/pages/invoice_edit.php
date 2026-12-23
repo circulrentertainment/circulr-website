@@ -16,7 +16,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $prodById = [];
 foreach (products(false) as $p) $prodById[(int)$p['id']] = $p;
 $np = array_merge(PARTY_BLANK, ['kind' => $isSale ? 'client' : 'vendor']);
-$GST_RATES = ['0', '5', '12', '18', '28'];
 $TDS_RATES = ['0' => 'No TDS', '1' => '1% (194C, individual)', '2' => '2% (194C, firm)', '10' => '10% (194J)'];
 $err = '';
 
@@ -46,6 +45,7 @@ if (!$inv && ($b = get_int('booking')) && can('bookings')) {
     $bk = q('SELECT * FROM bookings WHERE id = ?', [$b])->fetch();
     if ($bk) {
         $v['booking_id'] = $b;
+        $fromBooking = (int)q('SELECT id FROM erp_deals WHERE booking_id = ? LIMIT 1', [$b])->fetchColumn();
         $v['event_ref'] = trim($bk['request'] . ($bk['event_date'] ? ', ' . $bk['event_date'] : '') . ($bk['city'] ? ', ' . $bk['city'] : ''));
         $prod = $bk['artist'] ? q('SELECT * FROM erp_products WHERE name = ?', [$bk['artist']])->fetch() : null;
         $lines[] = ['product_id' => $prod['id'] ?? null, 'work' => $prod ? '' : (string)$bk['artist'], 'city' => (string)$bk['city'],
@@ -54,6 +54,25 @@ if (!$inv && ($b = get_int('booking')) && can('bookings')) {
         if ($pm) $v['party_id'] = (int)$pm;
     }
 }
+$job = [$inv['deal_id'] ?? (($fromBooking ?? 0) ?: null), $inv['event_id'] ?? null];
+if (!$inv && ($dl = get_int('deal')) && can('deals') && ($deal = deal($dl))) {
+    $job = [(int)$deal['id'], null];
+    $v['booking_id'] = (int)$deal['booking_id'];
+    $v['event_ref'] = mb_substr(implode(', ', array_filter([$deal['title'] ?: DEAL_TYPES[$deal['type']], $deal['event_date'] ? deal_dates($deal) : '', $deal['venue'], $deal['city']], 'strlen')), 0, 200);
+    $only = get_int('artist'); // a bill is made for one artist at a time
+    foreach ($deal['artists'] as $a) {
+        if ($only && (int)$a['id'] !== $only) continue;
+        $pr = $prodById[(int)$a['product_id']] ?? null;
+        $lines[] = ['product_id' => $pr ? (int)$pr['id'] : null, 'work' => $pr ? ($deal['type'] === 'brand' ? 'Brand Work' : '') : $a['name'], 'city' => mb_substr($deal['city'], 0, 80), 'sac' => $pr['sac'] ?? setting('default_sac', '999629'), 'qty' => 1,
+            'rate' => (float)$a[$isSale ? 'client_fee' : 'artist_fee'], 'gst_rate' => $pr['gst_rate'] ?? 18];
+    }
+    if ($isSale) $v['party_id'] = (int)$deal['party_id'];
+    else {
+        $v['linked_id'] = (int)q("SELECT id FROM erp_invoices WHERE deal_id = ? AND kind = 'sale' AND status IN ('issued','paid') ORDER BY id LIMIT 1", [$deal['id']])->fetchColumn();
+        foreach (parties('vendor') as $pv) if (count($lines) === 1 && name_key($pv['name']) === name_key($prodById[(int)$lines[0]['product_id']]['name'] ?? '-')) $v['party_id'] = (int)$pv['id'];
+    }
+}
+if (!$inv && $v['party_id'] && $v['bill_name'] === '' && ($pp = party((int)$v['party_id']))) foreach (['name', 'address', 'gstin', 'pan'] as $k) $v['bill_' . $k] = (string)$pp[$k];
 if (!$lines) $lines[] = ['product_id' => null, 'new_artist' => null, 'work' => '', 'city' => '', 'sac' => setting('default_sac', '999629'), 'qty' => 1, 'rate' => 0, 'gst_rate' => 18];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -75,28 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v['linked_id'] = (int)($_POST['linked_id'] ?? 0);
     $v['tds_rate'] = isset($TDS_RATES[$_POST['tds_rate'] ?? '']) ? (string)$_POST['tds_rate'] : '0';
     $v['booking_id'] = (int)($_POST['booking_id'] ?? 0);
-    $L = $_POST['l'] ?? [];
-    $lines = [];
-    foreach ((array)($L['work'] ?? []) as $i => $w) {
-        $isNewArtist = ($L['product_id'][$i] ?? '') === 'new';
-        $pid = (int)($L['product_id'][$i] ?? 0);
-        $pr = $isNewArtist ? null : ($prodById[$pid] ?? null);
-        $newArtist = $isNewArtist ? clean_text($L['new_artist'][$i] ?? '', 200) : '';
-        if ($isNewArtist && $newArtist !== '') $pr = ['name' => $newArtist];
-        $row = [
-            'product_id' => ($pr && !$isNewArtist) ? $pid : null,
-            'new_artist' => $isNewArtist ? $newArtist : null,
-            'work' => clean_text($w, 200),
-            'city' => clean_text($L['city'][$i] ?? '', 80),
-            'sac' => preg_replace('/[^0-9]/', '', clean_text($L['sac'][$i] ?? '', 10)),
-            'qty' => to_num($L['qty'][$i] ?? 1) ?: 1,
-            'rate' => to_num($L['rate'][$i] ?? 0),
-            'gst_rate' => in_array((string)($L['gst_rate'][$i] ?? '18'), $GST_RATES, true) ? (float)$L['gst_rate'][$i] : 18.0,
-        ];
-        $row['description'] = line_description($pr, $row['work'], $row['city']);
-        if ($row['description'] === '' && $row['rate'] == 0) continue;
-        $lines[] = $row;
-    }
+    $lines = lines_from_post($prodById);
+    if (isset($_POST['job'])) $job = job_from_post();
     $party = $newParty ? $np : party((int)$v['party_id']);
     if ($newParty && !can('parties', 'add')) $err = 'You don’t have access to add a ' . ($isSale ? 'client' : 'vendor') . '. Ask the owner to add them first.';
     elseif ($newParty) $err = party_error($np) ?: party_cert_error('np_cert');
@@ -125,18 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $v = ['commission_rate' => $comm[0], 'commission' => $comm[1], 'commission_mode' => $comm[2], 'commission_got' => $comm[3]] + $v;
     }
     if (!$err) {
-        foreach ($lines as &$ln) {
-            if ($ln['new_artist'] === null) continue;
-            $found = q('SELECT id FROM erp_products WHERE LOWER(name) = LOWER(?) LIMIT 1', [$ln['new_artist']])->fetchColumn();
-            if (!$found) {
-                q("INSERT INTO erp_products (code, name, category, city, sac, gst_rate, active, source, created_at) VALUES (?, ?, 'Added in ERP', ?, ?, ?, 1, 'erp', NOW())",
-                  [next_product_code(), $ln['new_artist'], $ln['city'], $ln['sac'], $ln['gst_rate']]);
-                $found = db()->lastInsertId();
-                erp_log('artist_added', $ln['new_artist']);
-            }
-            $ln['product_id'] = (int)$found;
-        }
-        unset($ln);
+        $lines = lines_new_artists($lines);
         if ($newParty) {
             foreach (['name', 'address', 'gstin', 'pan'] as $k) $v['bill_' . $k] = $np[$k];
             $v['party_id'] = party_save($np);
@@ -155,6 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $intra = $v['tax_type'] !== '' ? $v['tax_type'] === 'intra' : $v['pos'] === $home;
         $t = gst_totals($lines, $intra, (float)$v['tds_rate']);
         $t['total'] = round($t['total'] + $v['round_off'], 2);
+        if ($isSale) { $v['tds_rate'] = (float)($inv['tds_rate'] ?? 0); $t['tds'] = (float)($inv['tds'] ?? 0); } // what the client deducted is set on the invoice's own page
         $due = preg_match('/^\d{4}-\d{2}-\d{2}$/', $v['due_date']) ? $v['due_date'] : null;
         $linked = $v['linked_id'] ?: null;
         $pdo = db();
@@ -180,6 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q('INSERT INTO erp_invoice_lines (invoice_id, pos_no, product_id, description, work, city, sac, qty, rate, gst_rate, amount, tax) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
               [$id, $n + 1, $l['product_id'], $l['description'], $l['work'], $l['city'], $l['sac'], $l['qty'], $l['rate'], $l['gst_rate'], $l['amount'], $l['tax']]);
         }
+        q('UPDATE erp_invoices SET deal_id = ?, event_id = ? WHERE id = ?', [$job[0], $job[1], $id]);
         if (!$isSale) commission_store((int)$id, $comm);
         if ($ownNumber) {
             $fy = fy_of($v['inv_date']);
@@ -201,12 +191,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $plist = parties($isSale ? 'client' : 'vendor');
-$groups = [];
-foreach (products() as $p) $groups[$p['category'] ?: 'Other'][] = $p;
-ksort($groups);
-if (isset($groups['Services'])) $groups = ['Services' => $groups['Services']] + $groups; // services first, then artists
-$works = ['Corporate Show', 'Brand Work', 'College Fest', 'Wedding', 'Private Party', 'Club Gig', 'Concert', 'Content Collaboration', 'Hosting', 'Travel & Stay'];
-foreach (q("SELECT DISTINCT work FROM erp_invoice_lines WHERE work <> '' ORDER BY work LIMIT 100")->fetchAll(PDO::FETCH_COLUMN) as $w) if (!in_array($w, $works, true)) $works[] = $w;
 $showNew = $v['party_id'] === 'new';
 $sales = $isSale || !can('invoices') ? [] : q("SELECT i.id, i.number, p.name FROM erp_invoices i LEFT JOIN erp_parties p ON p.id = i.party_id WHERE i.kind = 'sale' AND i.status <> 'draft' ORDER BY i.inv_date DESC LIMIT 200")->fetchAll();
 $title = $inv ? ($ownNumber ? 'Edit uploaded invoice' : ($isSale ? 'Edit draft invoice' : 'Edit purchase bill')) : ($isSale ? 'New sales invoice' : 'New purchase bill');
@@ -258,38 +242,20 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
     <?php endif; ?>
     <?php if ($isSale): ?>
     <label class="span2">Event / reference (for your records)<input name="event_ref" value="<?= h($v['event_ref']) ?>" maxlength="200" placeholder="e.g. Annual day, 10 Jan 2027, Mumbai"></label>
+    <?php if (can('deals')): ?><label class="span2">Deal (optional)<select name="job"><?= job_options($job[0] ? (int)$job[0] : null, $job[1] ? (int)$job[1] : null) ?></select></label><?php endif; ?>
     <?php else: ?>
     <label class="span2">For sales invoice
       <select name="linked_id"><option value="0">Not linked</option><?php if ($v['linked_id'] && !can('invoices')) echo '<option value="' . (int)$v['linked_id'] . '" selected>Keep the invoice it is linked to</option>'; ?>
       <?php foreach ($sales as $s): ?><option value="<?= (int)$s['id'] ?>"<?= (int)$s['id'] === (int)$v['linked_id'] ? ' selected' : '' ?>><?= h($s['number'] . ' · ' . $s['name']) ?></option><?php endforeach; ?></select>
     </label>
+    <?php if (can('deals')): ?><label class="span2">Which deal or event is it for? (so its profit is right)<select name="job"><?= job_options($job[0] ? (int)$job[0] : null, $job[1] ? (int)$job[1] : null) ?></select></label><?php endif; ?>
     <label>TDS to deduct<select name="tds_rate" data-tds><?php foreach ($TDS_RATES as $k => $l) echo '<option value="' . h($k) . '"' . ((string)$k === $v['tds_rate'] ? ' selected' : '') . '>' . h($l) . '</option>'; ?></select></label>
     <?php endif; ?>
   </section>
 
   <section class="card flush" id="sec-lines">
-    <div class="card-h"><h2>Lines</h2><span class="muted small">Pick the artist, say what it was, type the rate</span></div>
-    <datalist id="works"><?php foreach ($works as $w) echo '<option value="' . h($w) . '">'; ?></datalist>
-    <div class="lines" data-lines>
-    <?php foreach ($lines as $l): ?>
-      <div class="line">
-        <div class="l-art"><label>Artist or service<select name="l[product_id][]" data-prod><option value="">— Neither (type it in “What”) —</option>
-          <?php if (can('products', 'add')): ?><option value="new"<?= ($l['new_artist'] ?? null) !== null ? ' selected' : '' ?>>+ New artist or service (type the name)</option><?php endif; ?>
-          <?php foreach ($groups as $cat => $ps): ?><optgroup label="<?= h($cat) ?>"><?php foreach ($ps as $p): ?><option value="<?= (int)$p['id'] ?>" data-name="<?= h($p['name']) ?>" data-sac="<?= h($p['sac']) ?>" data-gst="<?= h(rtrim(rtrim((string)$p['gst_rate'], '0'), '.')) ?>"<?= (int)$p['id'] === (int)($l['product_id'] ?? 0) ? ' selected' : '' ?>><?= h($p['name']) ?></option><?php endforeach; ?></optgroup><?php endforeach; ?>
-        </select></label>
-          <input name="l[new_artist][]" value="<?= h((string)($l['new_artist'] ?? '')) ?>" maxlength="200" placeholder="Name of the artist or service" aria-label="New artist or service" data-newart<?= ($l['new_artist'] ?? null) !== null ? '' : ' hidden' ?>></div>
-        <div class="l-work"><label>What<select data-worksel hidden><option value="">Choose…</option><?php foreach ($works as $w) echo '<option>' . h($w) . '</option>'; ?><option value="__other">+ Something else (type it)</option></select>
-          <input name="l[work][]" value="<?= h($l['work'] ?? '') ?>" maxlength="200" list="works" placeholder="Corporate Show" aria-label="What it was" data-work></label></div>
-        <label class="l-city">City<input name="l[city][]" value="<?= h($l['city'] ?? '') ?>" maxlength="80" placeholder="Mumbai" data-city></label>
-        <label class="l-sac">HSN/SAC<input name="l[sac][]" value="<?= h($l['sac']) ?>" maxlength="10" inputmode="numeric"></label>
-        <label class="l-qty">Qty<input name="l[qty][]" value="<?= h((float)$l['qty'] ? plain_num($l['qty']) : '1') ?>" inputmode="decimal" data-qty></label>
-        <label class="l-rate">Rate (₹)<input name="l[rate][]" value="<?= (float)$l['rate'] ? h(plain_num($l['rate'])) : '' ?>" inputmode="decimal" class="rate" data-rate></label>
-        <label class="l-gst">GST<select name="l[gst_rate][]" data-gstsel><?php foreach ($GST_RATES as $g) echo '<option value="' . $g . '"' . ((float)$g === (float)$l['gst_rate'] ? ' selected' : '') . '>' . $g . '%</option>'; ?></select></label>
-        <button type="button" class="x l-x" data-remove aria-label="Remove this line">×</button>
-        <p class="l-prints">Prints as: <b data-prints>—</b></p>
-      </div>
-    <?php endforeach; ?>
-    </div>
+    <div class="card-h"><h2>Lines</h2><span class="muted small">Pick the artist, say what it was, check the rate</span></div>
+    <?= lines_fields($lines, $isSale ? 'client_fee' : 'artist_fee') ?>
     <div class="card-f"><button type="button" class="linkbtn" data-add>+ Add a line</button></div>
   </section>
   <section class="card fields">

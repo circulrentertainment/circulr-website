@@ -27,8 +27,9 @@ require_once __DIR__ . '/lib/cash.php';
 require_once __DIR__ . '/lib/bank.php';
 require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
+foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '29';
+const ERP_ASSET_VER = '30';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -46,6 +47,11 @@ const ERP_PAGES = [
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true], 'visitors' => ['visitors', true],
     'outreach' => ['outreach', true], 'outreach_contact' => ['outreach_contact', true], 'outreach_brands' => ['outreach_brands', true], 'outreach_brand' => ['outreach_brand', true], 'outreach_settings' => ['outreach_settings', true], 'outreach_artist' => ['outreach_artist', true], 'outreach_artists' => ['outreach_artists', true], 'outreach_start' => ['outreach_start', true], 'outreach_mode' => ['outreach_mode', true],
+    'deals' => ['deals', true], 'deal' => ['deal', true], 'deal_edit' => ['deal_edit', true], 'calendar' => ['calendar', true],
+    'quotes' => ['quotes', true], 'quote' => ['quote', true], 'quote_edit' => ['quote_edit', true], 'quote_print' => ['quote_print', true],
+    'contract' => ['contract', true], 'contract_print' => ['contract_print', true], 'docfile' => ['docfile', true],
+    'reminders' => ['reminders', true], 'reminder' => ['reminder', true], 'party' => ['party', true], 'statement' => ['statement', true], 'artist' => ['artist', true],
+    'profit' => ['profit', true], 'tds' => ['tds', true], 'outreach_results' => ['outreach_results', true], 'backups' => ['backups', true],
     'users' => ['users', true], 'user_edit' => ['user_edit', true],
     'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true], 'gstcert' => ['gstcert', true],
 ];
@@ -78,6 +84,8 @@ function erp_main(): void
         ob_start('team_html');
     }
 
+    if ($needsAuth) backup_daily();
+    if (!$isPost && in_array($route, ['dashboard', 'deals', 'deal', 'calendar', 'bookings', 'profit'], true)) deal_sync();
     require __DIR__ . '/pages/' . $file . '.php';
 }
 

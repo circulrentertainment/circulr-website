@@ -6,7 +6,7 @@
  */
 
 const BIN_DAYS = 30;
-const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'user' => 'User', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item', 'bank' => 'Bank line', 'or_brand' => 'Outreach brand', 'or_artist' => 'Outreach artist', 'or_contact' => 'Outreach email'];
+const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'user' => 'User', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item', 'bank' => 'Bank line', 'deal' => 'Deal', 'quote' => 'Quote', 'contract' => 'Contract', 'block' => 'Blocked date', 'tdscert' => 'TDS certificate', 'or_brand' => 'Outreach brand', 'or_artist' => 'Outreach artist', 'or_contact' => 'Outreach email'];
 
 /** "Invoice CE/…/004", "Client Name", but "Draft #9" rather than "Draft Draft #9". */
 function bin_name(array $e): string
@@ -282,6 +282,13 @@ function bin_restore(int $binId): string
             else bin_insert('erp_bank', $r);
         }
         if ($why) { $pdo->rollBack(); return $why; }
+        q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
+        $pdo->commit();
+        return '';
+    }
+    if (in_array($e['kind'], ['deal', 'quote', 'contract', 'block', 'tdscert'], true)) {
+        $pdo->beginTransaction();
+        if ($why = deal_unbin($e['kind'], $d, $e['files'])) { $pdo->rollBack(); return $why; }
         q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
         $pdo->commit();
         return '';

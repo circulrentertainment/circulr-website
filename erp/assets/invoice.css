@@ -71,3 +71,26 @@ body.inv-print{margin:0;background:#d9d4cd;-webkit-print-color-adjust:exact;prin
   .noprint{display:none!important}
   .page{margin:0;box-shadow:none;min-height:296.9mm}
 }
+
+/* Quote terms, contracts and statements */
+.page .qterms{white-space:normal}
+.long-print{line-height:1.45}
+.long-print .page{display:block;padding:16mm 17mm;font-size:10pt;line-height:1.55}
+.long-print .page h1{font-size:16pt;line-height:1.25;color:#ec5100;margin:0 0 5mm;text-transform:none;letter-spacing:0}
+.contract .c-logo{display:block;width:38mm;margin:0 0 8mm}
+.contract h2{font-size:10.5pt;margin:5mm 0 1mm;text-transform:none;break-after:avoid}
+.contract p{margin:0 0 2mm;white-space:normal}
+.contract section{break-inside:avoid}
+.c-two{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin:4mm 0}
+.c-sign{margin-top:12mm;break-inside:avoid}
+.c-line{border-bottom:1px solid #000;height:18mm;margin-bottom:2mm}
+.stmt .s-top{display:flex;justify-content:space-between;gap:10mm;margin-bottom:8mm}
+.stmt .s-top img{width:38mm;height:auto;align-self:flex-start}
+.st{width:100%;border-collapse:collapse;margin-top:6mm;font-size:9pt;line-height:1.4}
+.st th,.st td{border-bottom:1px solid #bbb;padding:2mm;text-align:left;vertical-align:top}
+.st th{background:#ec5100;color:#fff}
+.st .r{text-align:right;white-space:nowrap}
+.st td:first-child{white-space:nowrap}
+.st tr{break-inside:avoid}.st thead{display:table-header-group}
+.s-end{font-size:12pt;margin:6mm 0 2mm}.s-foot{color:#555;font-size:8.5pt}
+@media print{.long-print .page{margin:0;padding:0;width:auto;min-height:0}}

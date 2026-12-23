@@ -474,11 +474,17 @@ function or_plan(array $a, array $pick, array $again, string $cat, string $subje
 }
 
 /** Puts the planned emails in line. The Gmail script picks them up within 5 minutes. */
-function or_send(array $a, array $emails): int
+function or_send(array $a, array $emails, string $subject = '', string $intro = ''): int
 {
     db()->beginTransaction();
+    // Which wording was used, before the names were filled in, so the results page can compare them
+    $w = null;
+    if ($intro !== '') {
+        q('INSERT IGNORE INTO outreach_wordings (hash, subject, intro, first_at) VALUES (?, ?, ?, NOW())', [sha1($subject . "\n" . $intro), $subject, $intro]);
+        $w = (int)q('SELECT id FROM outreach_wordings WHERE hash = ?', [sha1($subject . "\n" . $intro)])->fetchColumn() ?: null;
+    }
     foreach ($emails as $e) {
-        $e['id'] = or_insert($e + ['artist_id' => (int)$a['id'], 'artist_name' => $a['name'], 'status' => 'Draft', 'approved' => 1, 'test' => or_live() ? 0 : 1]);
+        $e['id'] = or_insert($e + ['artist_id' => (int)$a['id'], 'artist_name' => $a['name'], 'status' => 'Draft', 'approved' => 1, 'test' => or_live() ? 0 : 1, 'wording_id' => $w]);
         or_log('Outreach started', $e, $e['brands'], !or_live());
     }
     db()->commit();

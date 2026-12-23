@@ -53,6 +53,7 @@ page_start('Dashboard', 'dashboard');
 echo head_row(strtoupper($per['label']), 'Dashboard',
     btn(url('expense_edit'), '+ Expense') . btn(url('voucher_edit'), '+ Event vouchers') . btn(url('invoice_edit', ['kind' => 'purchase']), '+ Purchase bill') . btn(url('invoice_edit', ['kind' => 'sale']), '+ New sales invoice', true));
 if ($needsSetup && !erp_user()) echo '<div class="flash warn">Add your GSTIN, address and bank details in <a href="' . h(url('settings')) . '">Settings</a> so they print on your invoices.</div>';
+if (($bw = backup_warning()) !== '') echo '<div class="flash warn">' . h($bw) . ' <a href="' . h(url('backups')) . '">Open Backups</a></div>';
 echo period_bar('dashboard', $per);
 ?>
 <div class="kpis">
@@ -82,6 +83,7 @@ echo period_bar('dashboard', $per);
     <div class="muted small">Everything unpaid as of today, whatever the period</div>
     <div class="big"><?= money($recv) ?></div>
     <div class="muted">from <?= $recvN ?> invoice<?= $recvN === 1 ? '' : 's' ?><?= $recvOver > 0 ? ' · <b class="neg">' . money($recvOver) . ' overdue</b>' : '' ?></div>
+    <?php if ($recvN && can('invoices')): ?><a href="<?= h(url('reminders')) ?>">Prepare payment reminders →</a><?php endif; ?>
     <hr>
     <div class="row"><span>Artist fees to pay</span><b><?= money($pay) ?></b></div>
     <div class="muted"><?= $payN ?> unpaid bill<?= $payN === 1 ? '' : 's' ?></div>

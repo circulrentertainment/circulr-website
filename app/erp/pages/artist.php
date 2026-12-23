@@ -1,0 +1,27 @@
+<?php
+// Everything with one artist or service: what they earned you, their dates, and their account.
+$id = get_int('id');
+$p = q('SELECT * FROM erp_products WHERE id = ?', [$id])->fetch();
+if (!$p) { flash('That artist or service isn’t in the ERP.', 'warn'); redirect('products'); }
+$seeDeals = can('deals');
+$deals = $seeDeals ? deal_rows('EXISTS (SELECT 1 FROM erp_deal_artists x WHERE x.deal_id = d.id AND x.product_id = ?)', [$id]) : [];
+$docs = q("SELECT i.*, COALESCE(NULLIF(i.bill_name, ''), pt.name) party_name, SUM(l.amount) part FROM erp_invoice_lines l JOIN erp_invoices i ON i.id = l.invoice_id LEFT JOIN erp_parties pt ON pt.id = i.party_id
+    WHERE l.product_id = ? AND i.status <> 'cancelled' GROUP BY i.id ORDER BY i.inv_date DESC, i.id DESC", [$id])->fetchAll();
+$docs = array_filter($docs, function ($r) { return can($r['kind'] === 'sale' ? 'invoices' : 'bills'); });
+$vendor = null; // the same person among the vendors, matched by name
+foreach (parties('vendor') as $x) if (name_key($x['name']) === name_key($p['name'])) $vendor = $x;
+$jobs = [];
+if (can('dashboard')) foreach (profit_jobs('0000-00-00', '9999-12-31') as $j) if (isset($j['artists'][$id])) $jobs[] = $j + ['mine' => $j['artists'][$id]];
+$in = array_sum(array_map(function ($j) { return $j['mine']['in']; }, $jobs));
+$out = array_sum(array_map(function ($j) { return $j['mine']['fees']; }, $jobs));
+page_start($p['name'], 'products');
+echo head_row(strtoupper($p['category'] . ($p['city'] !== '' ? ' · ' . $p['city'] : '')), $p['name'], (can('products', 'edit') ? btn(url('product_edit', ['id' => $id]), 'Edit') : '') . ($seeDeals ? btn(url('calendar', ['artist' => $id]), 'Calendar') : '') . ($vendor && can('parties') && can('bills') ? btn(url('statement', ['id' => $vendor['id']]), 'Statement to send') : '') . (can('deals', 'add') ? btn(url('deal_edit', ['artist' => $id]), '+ New deal', true) : '')); ?>
+<?php if (can('dashboard')): ?><div class="kpis"><div class="kpi dark"><div class="lab">Earned for you, all time</div><div class="val"><?= money($in - $out) ?></div><div class="sub">Before GST and shared costs</div></div><div class="kpi"><div class="lab">Clients paid for them</div><div class="val"><?= money($in) ?></div><div class="sub"><?= $nj = count(array_filter($jobs, function ($j) { return !$j['loose']; })) ?> job<?= $nj === 1 ? '' : 's' ?></div></div><div class="kpi"><div class="lab">Their fees</div><div class="val"><?= money($out) ?></div><div class="sub"><?= $in > 0 ? round(($in - $out) / $in * 100) . '% margin' : '—' ?></div></div></div><?php endif; ?>
+<div class="grid-main"><div class="stack">
+<?php if ($seeDeals): ?><section class="card flush"><div class="card-h"><h2>Deals</h2></div><?php if (!$deals): ?><p class="empty">No deals yet.</p><?php else: ?><div class="tw"><table class="t"><thead><tr><th scope="col">Deal</th><th scope="col">Date</th><th scope="col">Stage</th><th scope="col" class="r">Client fee</th><th scope="col" class="r">Artist fee</th></tr></thead><tbody><?php foreach ($deals as $d): $cf = $af = 0.0; foreach ($d['artists'] as $a) if ((int)$a['product_id'] === $id) { $cf += (float)$a['client_fee']; $af += (float)$a['artist_fee']; } ?><tr><td><a href="<?= h(url('deal', ['id' => $d['id']])) ?>"><b><?= h(deal_label($d)) ?></b></a></td><td><?= h(deal_dates($d)) ?></td><td><?= deal_chip($d['stage']) ?></td><td class="r"><?= $cf > 0 ? money($cf) : '—' ?></td><td class="r"><?= $af > 0 ? money($af) : '—' ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section><?php endif; ?>
+<?php if ($docs): ?><section class="card flush"><div class="card-h"><h2>Invoices and bills with their name</h2></div><div class="tw"><table class="t"><thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">With</th><th scope="col" class="r">Their lines, before GST</th></tr></thead><tbody><?php foreach ($docs as $r): ?><tr><td><a class="mono" href="<?= h(url('invoice', ['id' => $r['id']])) ?>"><?= h(invoice_label($r)) ?></a><br><span class="muted small"><?= $r['kind'] === 'sale' ? 'Invoice' : 'Bill' ?></span></td><td class="nowrap"><?= h(nice_date($r['inv_date'])) ?></td><td><?= h($r['party_name']) ?></td><td class="r"><?= money((float)$r['part']) ?></td></tr><?php endforeach; ?></tbody></table></div></section><?php endif; ?>
+</div><aside class="stack"><section class="card stack"><h2>Usual fees</h2><div class="row"><span>Client pays</span><b><?= (float)$p['client_fee'] > 0 ? money((float)$p['client_fee']) : 'Not set' ?></b></div><div class="row"><span>Artist gets</span><b><?= (float)$p['artist_fee'] > 0 ? money((float)$p['artist_fee']) : 'Not set' ?></b></div><p class="hint">Before GST. These fill in on new deals, quotes, invoices and bills, and can be changed on each.</p></section>
+<?php if ($vendor && can('bills') && can('parties')): $rows = array_filter(statement_rows((int)$vendor['id']), function ($r) { return true; }); $b = array_sum(array_column($rows, 'amt')); ?><section class="card stack"><h2>Their account</h2><p class="big"><?= money(abs($b)) ?></p><p><?= h(abs($b) <= 0.005 ? 'All settled' : ($b < 0 ? 'You owe them this' : 'They owe you this')) ?></p><a href="<?= h(url('party', ['id' => $vendor['id']])) ?>">All their bills and payments →</a></section>
+<?php elseif (can('parties')): ?><section class="card"><p class="hint">Payments and balance show here once <?= h($p['name']) ?> is also saved under Clients &amp; vendors as a vendor, with the same name.</p></section><?php endif; ?></aside></div>
+<?php
+page_end();

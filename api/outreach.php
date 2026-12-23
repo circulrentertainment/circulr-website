@@ -21,6 +21,7 @@ try {
         case 'end': or_set('last', clean_text($in['summary'] ?? '', 300)); $out = []; break;
         default: json_out(['ok' => false, 'error' => 'act'], 400);
     }
+    if (($in['act'] ?? '') === 'end') backup_daily(); // the script checks in all day, so the daily copy is made even when nobody opens the ERP
     json_out(['ok' => true] + $out);
 } catch (Throwable $e) {
     error_log('outreach: ' . $e->getMessage());
