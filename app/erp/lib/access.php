@@ -94,6 +94,7 @@ function access_needs(string $route, array $get, ?array $post = null): ?array
         if (!$exists) return [[$area, 'add']];
         return [[$area, !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
     };
+    if (strpos($route, 'outreach') === 0) return null; // the owner only, always
     switch ($route) {
         case 'logout': case 'security': return [];
         case 'dashboard': case 'commissions': case 'reports': case 'visitors': case 'invoices': case 'bills': case 'expenses': case 'parties': case 'events':

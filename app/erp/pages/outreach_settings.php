@@ -1,0 +1,85 @@
+<?php
+// Outreach: the Gmail connection, going live, limits, the texts, artists and the do-not-contact list. Owner only.
+$err = '';
+$NUM = ['per_artist' => ['New emails per artist per day', 1, 10], 'gap' => ['Days between follow-ups', 1, 60], 'max' => ['Number of follow-ups', 0, 10], 'cap' => ['Most emails per day, follow-ups included', 1, 200], 'from' => ['Send from (hour, 0 to 23)', 0, 23], 'until' => ['Send until (hour)', 1, 24]];
+$P = $_SERVER['REQUEST_METHOD'] === 'POST';
+$act = $P ? post('act') : '';
+if ($act === 'key') {
+    $key = 'cot_' . bin2hex(random_bytes(24));
+    or_set('key', hash('sha256', $key));
+    or_set('seen', '');
+    or_log('New connection key');
+    $_SESSION['outreach_key'] = $key; // shown once
+    redirect('outreach_settings');
+} elseif ($act === 'live') {
+    if (or_live()) $err = 'It is already live.';
+    elseif (post('word') !== 'LIVE') $err = 'Still in test mode. Type LIVE in capitals to go live.';
+    elseif (!or_connected()) $err = 'Connect the outreach Gmail first.';
+    elseif (or_get('signature') !== '1') $err = 'No signature was found in the Gmail settings of ' . or_get('mailbox') . '. Add it there first.';
+    else { or_go_live(); erp_log('outreach_live'); flash('Live. Approve the emails you want to send. They go out Monday to Friday, during your sending hours.'); redirect('outreach'); }
+} elseif ($act === 'rules') {
+    $v = ['inbox' => or_email(post('inbox', 190)), 'name' => post('name', 80), 'first' => post('first', 60), 'role' => post('role', 60)];
+    foreach ($v as $x) if ($x === '') $err = 'Fill in your name, first name, role and a valid inbox address.';
+    if ($v['inbox'] !== '' && $v['inbox'] === mb_strtolower(or_get('mailbox'))) $err = 'The test and alert inbox must be a different address from the one that sends.';
+    foreach ($NUM as $k => [$l, $lo, $hi]) { $v[$k] = post($k, 5); if (!ctype_digit($v[$k]) || (int)$v[$k] < $lo || (int)$v[$k] > $hi) $err = $l . ' needs to be a number from ' . $lo . ' to ' . $hi . '.'; }
+    if (!$err && (int)$v['until'] <= (int)$v['from']) $err = '“Send until” must be later than “Send from”.';
+    if (!$err) { foreach ($v as $k => $x) or_set($k, (string)$x); flash('Saved.'); redirect('outreach_settings'); }
+} elseif ($act === 'texts') {
+    $sub = post('subject', 250); $intro = str_replace("\r\n", "\n", post('intro', 5000));
+    $f = [];
+    for ($i = 1; $i <= max(1, (int)or_get('max')); $i++) $f[$i] = str_replace("\r\n", "\n", post('f' . $i, 3000));
+    $bad = or_unknown($sub . $intro . implode('', $f));
+    if ($sub === '' || $intro === '') $err = 'The subject and first email can’t be empty.';
+    elseif ($bad) $err = '{' . $bad[0] . '} isn’t a field. Use one from the list.';
+    else {
+        or_set('subject', $sub); or_set('intro', $intro);
+        foreach ($f as $i => $x) q('INSERT INTO outreach_followups (n, body) VALUES (?, ?) ON DUPLICATE KEY UPDATE body = VALUES(body)', [$i, $x]);
+        flash('Saved. Follow-ups use the new text from now on. First emails already written stay as they are: open one and choose “Write again” to update it.');
+        redirect('outreach_settings');
+    }
+} elseif ($act === 'block') {
+    $v = ltrim(mb_strtolower(post('value', 190)), '@');
+    if (or_email($v) === '' && !preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $v)) $err = 'Type an email address, or a company’s domain such as brand.com.';
+    else {
+        q('INSERT IGNORE INTO outreach_block (value, why, created_at) VALUES (?, ?, NOW())', [$v, post('why', 250)]);
+        $n = q("UPDATE outreach_contacts SET status = 'Do not contact', approved = 0, next_at = NULL, note = 'On the do-not-contact list.' WHERE status IN ('Draft','Backup','Emailed','Held','No reply') AND (email = ? OR SUBSTRING_INDEX(email, '@', -1) = ?)", [$v, $v])->rowCount();
+        flash($v . ' won’t be emailed.' . ($n ? ' ' . $n . ($n === 1 ? ' contact' : ' contacts') . ' stopped.' : '')); redirect('outreach_settings');
+    }
+} elseif ($act === 'unblock') {
+    q('DELETE FROM outreach_block WHERE value = ?', [post('value', 190)]);
+    flash('Taken off the list. Their contacts stay stopped until you start them again.'); redirect('outreach_settings');
+}
+$key = $_SESSION['outreach_key'] ?? '';
+unset($_SESSION['outreach_key']);
+$g = function (string $k) use ($err, $act): string { return $err !== '' && isset($_POST[$k]) && in_array($act, ['rules', 'texts'], true) ? post($k, 5000) : or_get($k); };
+$ft = q('SELECT n, body FROM outreach_followups')->fetchAll(PDO::FETCH_KEY_PAIR);
+$artists = q('SELECT * FROM outreach_artists ORDER BY name')->fetchAll();
+$block = q('SELECT * FROM outreach_block ORDER BY value')->fetchAll();
+page_start('Outreach settings', 'outreach');
+echo head_row('OUTREACH · ONLY YOU CAN SEE THIS', 'Outreach settings', btn(url('outreach'), 'Back to Outreach'));
+if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
+if ($key !== ''): ?>
+<section class="card warn-card stack"><h2>Your connection key: copy it now</h2><p>This is shown <b>once</b>. In the outreach Google Sheet, choose <b>Circulr Outreach (v7) → 1. Connect to the ERP</b> and paste it there.</p><code class="key"><?= h($key) ?></code><p class="hint">Treat it like a password. Don’t send it to anyone or paste it into a chat.</p></section>
+<?php endif; ?>
+<section class="card stack"><h2>Outreach Gmail</h2>
+<p><?= or_connected() ? 'Connected to <b>' . h(or_get('mailbox')) . '</b>. Last heard from ' . h(date('j M Y, H:i', strtotime(or_get('seen')))) . '. Signature: ' . (or_get('signature') === '1' ? 'found.' : '<b>not found</b> in its Gmail settings.') : (or_get('key') === '' ? 'Not connected yet.' : (or_get('seen') === '' ? 'Waiting for the script to connect with the key.' : 'Not heard from since ' . h(date('j M Y, H:i', strtotime(or_get('seen')))) . '. In the outreach sheet, choose “2. Sync now” to see what’s wrong.')) ?></p>
+<form method="post"<?= or_get('key') !== '' ? ' data-confirm="Make a new key? The old one stops working at once, so you’ll need to connect the sheet again."' : '' ?>><?= csrf_field() ?><input type="hidden" name="act" value="key"><button class="btn<?= or_get('key') === '' ? ' pri' : '' ?>" type="submit"><?= or_get('key') === '' ? 'Make a connection key' : 'Make a new key' ?></button></form></section>
+<?php if (!or_live()): ?>
+<section class="card stack"><h2>Go live</h2><p>Outreach is in <b>test mode</b>: every email goes to <?= h(or_get('inbox') ?: 'your own inbox') ?>, never to a brand. Going live clears the test results and every approval, so nothing is sent until you approve it again. To stop later, use Pause.</p>
+<form method="post" class="inline-form" data-confirm="From now on, approved emails go to real brands. Go live?"><?= csrf_field() ?><input type="hidden" name="act" value="live"><label class="inline">Type LIVE<input name="word" size="8" autocomplete="off" required></label><button class="btn danger" type="submit">Go live</button></form></section>
+<?php endif; ?>
+<section class="card stack"><h2>Sending</h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="rules"><div class="fields">
+<label>Test and alert inbox<input name="inbox" type="email" value="<?= h($g('inbox')) ?>" required></label><label>Sender name<input name="name" value="<?= h($g('name')) ?>" required></label>
+<label>Your first name<input name="first" value="<?= h($g('first')) ?>" required></label><label>Your role<input name="role" value="<?= h($g('role')) ?>" required></label>
+<?php foreach ($NUM as $k => [$l, $lo, $hi]) echo '<label>' . h($l) . '<input name="' . $k . '" type="number" min="' . $lo . '" max="' . $hi . '" value="' . h($g($k)) . '" required></label>'; ?></div>
+<p class="hint">Emails go out Monday to Friday, India time.</p><div><button class="btn pri" type="submit">Save</button></div></form></section>
+<section class="card stack"><h2>The words</h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="texts">
+<label>Subject<input name="subject" value="<?= h($g('subject')) ?>" maxlength="250" required></label><label>First email<textarea name="intro" rows="13" maxlength="5000" required><?= h($g('intro')) ?></textarea></label>
+<?php for ($i = 1; $i <= max(1, (int)or_get('max')); $i++) echo '<label>Follow-up ' . $i . '<textarea name="f' . $i . '" rows="5" maxlength="3000">' . h($err !== '' && $act === 'texts' ? post('f' . $i, 3000) : ($ft[$i] ?? '')) . '</textarea></label>'; ?>
+<details><summary>Fields you can use</summary><p class="hint"><b>{first}</b> their first name · <b>{brand}</b> · <b>{category}</b> · <b>{artist}</b> full name · <b>{artistFirst}</b> first name · <b>{act}</b> such as stand-up comedian · <b>{fit}</b> why a good fit · <b>{reach}</b> the followers sentence · <b>{audience}</b> · <b>{past}</b> past brand work · <b>{she}</b> <b>{her}</b> <b>{their}</b> the right word for each artist · <b>{me}</b> your first name · <b>{role}</b></p></details>
+<p class="hint">“on Instagram” and “on YouTube” become links to the artist’s profiles by themselves.</p><div><button class="btn pri" type="submit">Save</button></div></form></section>
+<section class="card flush"><div class="card-h"><h2>Artists</h2><?= btn(url('outreach_artist'), '+ Add an artist') ?></div><?php if (!$artists): ?><p class="empty">No artists yet.</p><?php else: ?><div class="tw"><table class="t"><tbody><?php foreach ($artists as $a) echo '<tr><th scope="row"><a href="' . h(url('outreach_artist', ['id' => $a['id']])) . '">' . h($a['name']) . '</a></th><td>' . h($a['act']) . '</td><td>' . h(implode(' · ', array_filter([$a['instagram'], $a['youtube']]))) . '</td><td>' . ($a['wont_do'] !== '' ? 'Won’t do: ' . h($a['wont_do']) : '') . '</td></tr>'; ?></tbody></table></div><?php endif; ?></section>
+<section class="card stack"><h2>Do not contact</h2><form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="act" value="block"><label class="inline">Email or domain<input name="value" maxlength="190" required></label><label class="inline">Why<input name="why" maxlength="250"></label><button class="btn sm" type="submit">Add</button></form>
+<?php if ($block): ?><div class="tw"><table class="t"><tbody><?php foreach ($block as $b) echo '<tr><th scope="row">' . h($b['value']) . '</th><td>' . h($b['why']) . '</td><td><form method="post" data-confirm="' . h('Allow emails to ' . $b['value'] . ' again?') . '">' . csrf_field() . '<input type="hidden" name="act" value="unblock"><input type="hidden" name="value" value="' . h($b['value']) . '"><button class="linkbtn small" type="submit">Take off</button></form></td></tr>'; ?></tbody></table></div><?php endif; ?></section>
+<?php
+page_end();

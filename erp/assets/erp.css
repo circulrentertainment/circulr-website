@@ -245,3 +245,6 @@ form[data-ro] .bulk,form[data-ro] .bank-help,form[data-ro] .b-split{display:none
 .vb::after{content:attr(data-tip);position:absolute;bottom:calc(100% - 26px);left:50%;transform:translateX(-50%);background:#111;color:#fff;font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;z-index:3}
 .vb:hover::after,.vb:focus-visible::after{opacity:1}
 .vb:nth-child(-n+4)::after{left:0;transform:none}.vb:nth-last-child(-n+4)::after{left:auto;right:0;transform:none}
+/* Outreach */
+.t tbody th .small{font-weight:400}.or-state{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}.or-state span{flex:1 1 300px}.or-state form{margin:0}
+.mailview{border:1px solid var(--line);border-radius:12px;padding:16px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}.mailview p{margin:14px 0 0}.or-p{margin-bottom:6px;overflow-wrap:anywhere}
