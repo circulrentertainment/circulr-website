@@ -47,7 +47,7 @@ $seeInv = can('invoices');
 $seeBill = can('bills');
 $sales = $seeInv ? invoice_rows('sale', 'i.deal_id = ?', [$id], 100) : [];
 $bills = $seeBill ? invoice_rows('purchase', 'i.deal_id = ? OR (i.deal_id IS NULL AND i.linked_id IN (SELECT id FROM erp_invoices WHERE deal_id = ?))', [$id, $id], 100) : [];
-$quotes = quote_rows('q.deal_id = ?', [$id]);
+$quotes = !can('quotes') ? [] : quote_rows('q.deal_id = ?', [$id]);
 $contracts = contracts_for($id);
 $clash = deal_clashes($d, $id);
 $busy = deal_busy($d);
@@ -89,7 +89,7 @@ if ($clash) { echo '<div class="flash ' . (in_array($busy, ['booked', 'hold'], t
   <?php endif; ?>
   <?php if ($free): ?><section class="card"><form method="post" class="linkform"><?= csrf_field() ?><input type="hidden" name="act" value="link"><label>Already have an invoice or bill for this deal?<select name="doc" required><option value="">Choose…</option><?php foreach ($free as $x) if (can($x['kind'] === 'sale' ? 'invoices' : 'bills')) echo '<option value="' . (int)$x['id'] . '">' . h(($x['kind'] === 'sale' ? '' : 'Bill: ') . invoice_label($x) . ' · ' . $x['party'] . ' · ' . money((float)$x['total'])) . '</option>'; ?></select></label><button class="btn sm" type="submit">Link it</button></form></section><?php endif; ?>
 
-  <section class="card flush"><div class="card-h"><h2>Quotes</h2><a href="<?= h(url('quote_edit', ['deal' => $id])) ?>">+ New quote</a></div><?php if (!$quotes): ?><p class="empty">No quote yet.</p><?php else: ?><div class="tw"><table class="t"><tbody><?php foreach ($quotes as $r): ?><tr><td><a class="mono" href="<?= h(url('quote', ['id' => $r['id']])) ?>"><?= h($r['number']) ?></a></td><td><?= h(nice_date($r['quote_date'])) ?></td><td class="r"><b><?= money((float)$r['total']) ?></b></td><td><?= quote_chip($r['shown']) ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>
+  <?php if (can('quotes')): ?><section class="card flush"><div class="card-h"><h2>Quotes</h2><a href="<?= h(url('quote_edit', ['deal' => $id])) ?>">+ New quote</a></div><?php if (!$quotes): ?><p class="empty">No quote yet.</p><?php else: ?><div class="tw"><table class="t"><tbody><?php foreach ($quotes as $r): ?><tr><td><a class="mono" href="<?= h(url('quote', ['id' => $r['id']])) ?>"><?= h($r['number']) ?></a></td><td><?= h(nice_date($r['quote_date'])) ?></td><td class="r"><b><?= money((float)$r['total']) ?></b></td><td><?= quote_chip($r['shown']) ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section><?php endif; ?>
   <section class="card flush"><div class="card-h"><h2>Contracts</h2><a href="<?= h(url('contract', ['deal' => $id])) ?>">+ Agreement with the client</a></div><?php if (!$contracts): ?><p class="empty">No contract yet. It is filled in from this deal, and the signed copy is kept here.</p><?php else: ?><div class="tw"><table class="t"><tbody><?php foreach ($contracts as $r): ?><tr><td><a href="<?= h(url('contract', ['id' => $r['id']])) ?>"><b><?= h($r['title']) ?></b></a><br><span class="muted small"><?= h($r['who']) ?></span></td><td><?= h(nice_date($r['contract_date'])) ?></td><td><?= contract_chip($r) ?></td><td><?= contract_file($r) !== '' ? '<a target="_blank" rel="noopener" href="' . h(url('docfile', ['k' => 'contract', 'id' => $r['id']])) . '">Signed copy</a>' : '' ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>
 </div>
 <aside class="card dark stack sticky"><div class="eyebrow">STAGE</div><div class="big"><?= h($d['stage']) ?></div>

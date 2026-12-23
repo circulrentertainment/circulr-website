@@ -4,7 +4,7 @@ $id = get_int('id');
 $u = $id ? (q('SELECT * FROM erp_users WHERE id = ?', [$id])->fetch() ?: null) : null;
 if ($id && !$u) { flash('That user isn’t in the ERP.', 'warn'); redirect('users'); }
 $v = $u ?: ['name' => '', 'username' => '', 'active' => 1];
-$can = $u ? access_clean(json_decode($u['perms'], true)) : [];
+$can = $u ? access_load($u['perms']) : [];
 $err = '';
 $typed = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$err && (!$u || $typed !== '')) $err = user_password_error($typed, $v['username']);
     if (!$err && $v['active'] && !$can) $err = 'Tick at least one section they can view.';
     if (!$err) {
-        $vals = [$v['username'], $v['name'], json_encode($can), $v['active']];
+        $vals = [$v['username'], $v['name'], access_json($can), $v['active']];
         if ($u) {
             q('UPDATE erp_users SET username = ?, name = ?, perms = ?, active = ? WHERE id = ?', array_merge($vals, [$id]));
             if ($typed !== '') q('UPDATE erp_users SET pass_hash = ?, pass_changed_at = NOW() WHERE id = ?', [password_hash($typed, PASSWORD_DEFAULT), $id]);
@@ -59,11 +59,16 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
   <section class="card flush" data-perms>
     <div class="card-h acc-head"><h2>What they can do</h2><div class="row-actions"><button type="button" class="btn sm" data-preset="view">View everything</button><button type="button" class="btn sm" data-preset="all">Allow everything</button><button type="button" class="btn sm" data-preset="">Clear</button></div></div>
     <div class="tw"><table class="t acc"><thead><tr><th scope="col">Section</th><?php foreach (ACCESS_OPS as $l) echo '<th scope="col" class="c">' . $l . '</th>'; ?><th scope="col" class="c">All</th></tr></thead><tbody>
-    <?php foreach (ACCESS_AREAS as $a => [$label, $what, $ops]): ?>
+    <?php $inGroup = array_merge(...array_values(ERP_NAV_GROUPS)); // the same pages, names and order as the menu
+    foreach (['' => array_diff(array_keys(ERP_NAV), $inGroup)] + ERP_NAV_GROUPS as $group => $pages):
+      if ($group !== '') echo '<tr class="acc-g"><th scope="colgroup" colspan="6">' . h($group) . '</th></tr>';
+      foreach ($pages as $a):
+        if (!isset(ACCESS_AREAS[$a])) { echo '<tr><th scope="row">' . h(ERP_NAV[$a]) . '</th><td class="c muted small" colspan="5">Only you</td></tr>'; continue; }
+        [, $what, $ops] = ACCESS_AREAS[$a]; $label = ERP_NAV[$a]; ?>
       <tr><th scope="row"><?= h($label) ?><?= $what !== '' ? '<br><span class="muted small">' . h($what) . '</span>' : '' ?></th>
       <?php foreach (ACCESS_OPS as $o => $l) echo '<td class="c">' . (in_array($o, $ops, true) ? '<input type="checkbox" name="perm[' . $a . '][' . $o . ']" value="1" data-op="' . $o . '" aria-label="' . h($label . ': ' . strtolower($l)) . '"' . (in_array($o, $can[$a] ?? [], true) ? ' checked' : '') . '>' : '<span class="muted" aria-label="Not needed">–</span>') . '</td>'; ?>
       <td class="c"><?php if (count($ops) > 1): ?><input type="checkbox" data-rowall aria-label="<?= h($label) ?>: all"><?php endif; ?></td></tr>
-    <?php endforeach; ?></tbody></table></div>
+    <?php endforeach; endforeach; ?></tbody></table></div>
     <div class="card-f"><p class="hint">View alone means view only. Anything they delete goes to the Bin, which only you can open. To add new clients, vendors or artists while making invoices and bills, they also need Add for those sections.</p></div>
   </section>
   <div class="actions"><button class="btn pri" type="submit" name="act" value="save"><?= $u ? 'Save user' : 'Add user' ?></button></div>

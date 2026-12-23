@@ -83,7 +83,7 @@ echo period_bar('dashboard', $per);
     <div class="muted small">Everything unpaid as of today, whatever the period</div>
     <div class="big"><?= money($recv) ?></div>
     <div class="muted">from <?= $recvN ?> invoice<?= $recvN === 1 ? '' : 's' ?><?= $recvOver > 0 ? ' · <b class="neg">' . money($recvOver) . ' overdue</b>' : '' ?></div>
-    <?php if ($recvN && can('invoices')): ?><a href="<?= h(url('reminders')) ?>">Prepare payment reminders →</a><?php endif; ?>
+    <?php if ($recvN && can('reminders')): ?><a href="<?= h(url('reminders')) ?>">Prepare payment reminders →</a><?php endif; ?>
     <hr>
     <div class="row"><span>Artist fees to pay</span><b><?= money($pay) ?></b></div>
     <div class="muted"><?= $payN ?> unpaid bill<?= $payN === 1 ? '' : 's' ?></div>

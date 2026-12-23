@@ -219,6 +219,7 @@ label[hidden]{display:none!important}
 .bline[hidden]{display:none}.b-gone{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:14px;background:#f7f5f1}
 
 /* Users and their access */
+.acc .acc-g th{background:#f7f5f1;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding-top:14px}
 .flash.info{background:#efece7;color:#4a453f}
 .acc th,.acc td{vertical-align:middle}.t.acc .c{text-align:center;width:76px}.acc tbody th .small{font-weight:400}
 .acc-head{flex-wrap:wrap}.acc-make{align-self:center}.acc-cell{min-width:240px}.acc-list{margin:0;padding-left:18px;line-height:1.8}

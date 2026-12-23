@@ -8,7 +8,7 @@ $seeBill = can('bills');
 $sales = $seeInv ? invoice_rows('sale', 'i.party_id = ?', [$id], 5000) : [];
 $bills = $seeBill ? invoice_rows('purchase', 'i.party_id = ?', [$id], 5000) : [];
 $deals = can('deals') ? deal_rows('d.party_id = ? OR (d.party_id IS NULL AND d.email <> \'\' AND d.email = ?)', [$id, $p['email']]) : [];
-$quotes = can('deals') ? quote_rows('q.party_id = ?', [$id]) : [];
+$quotes = can('quotes') ? quote_rows('q.party_id = ?', [$id]) : [];
 $rows = $seeInv || $seeBill ? statement_rows($id) : [];
 $live = function (array $l, string $k): float { return array_sum(array_map(function ($r) use ($k) { return in_array($r['status'], ['issued', 'paid'], true) ? (float)$r[$k] : 0.0; }, $l)); };
 $bal = array_sum(array_column($rows, 'amt'));

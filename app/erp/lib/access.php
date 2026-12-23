@@ -7,23 +7,31 @@
  */
 
 const ACCESS_OPS = ['view' => 'View', 'add' => 'Add', 'edit' => 'Edit', 'delete' => 'Delete'];
-// area => [name, what it covers, what can be allowed]
+// area => [name, what it covers, what can be allowed]. One for each page of the menu (ERP_NAV), by the same key and in
+// the same order. A page of the menu that is not here shows as "Only you" on the user's page.
 const ACCESS_AREAS = [
-    'dashboard' => ['Dashboard & profit', 'Totals for the whole business: sales, costs, bank and cash, and profit by show and artist', ['view']],
-    'deals' => ['Deals, calendar & quotes', 'With fees, margins, contracts and campaign steps. Deals from Outreach stay hidden', ['view', 'add', 'edit', 'delete']],
-    'invoices' => ['Sales invoices', 'With their payments, reminders, and credit and debit notes', ['view', 'add', 'edit', 'delete']],
+    'dashboard' => ['Dashboard', 'Totals for the whole business: sales, costs, bank and cash', ['view']],
+    'deals' => ['Deals', 'With fees, margins, agreements and campaign steps. Deals from Outreach stay hidden', ['view', 'add', 'edit', 'delete']],
+    'calendar' => ['Artist calendar', 'Who is booked or free, with deal names but no fees. Add or delete: dates an artist can’t work', ['view', 'add', 'delete']],
+    'quotes' => ['Quotes', 'Turning one into an invoice also needs Add for sales invoices', ['view', 'add', 'edit', 'delete']],
+    'bookings' => ['Website bookings', 'Edit: change the status', ['view', 'edit']],
+    'parties' => ['Clients & vendors', 'Their statements also need sales invoices or purchase bills', ['view', 'add', 'edit', 'delete']],
+    'products' => ['Artists & services', 'With the usual fees you typed for them', ['view', 'add', 'edit']],
+    'invoices' => ['Sales invoices', 'With their payments, agreements, and credit and debit notes', ['view', 'add', 'edit', 'delete']],
+    'reminders' => ['Payment reminders', 'Who owes you and how much. Edit: note that someone was reminded', ['view', 'edit']],
     'bills' => ['Purchase bills', 'With their payments, commission and notes', ['view', 'add', 'edit', 'delete']],
     'vouchers' => ['Event vouchers', 'Vouchers and events', ['view', 'add', 'edit', 'delete']],
     'commissions' => ['Commission', 'The list only. Commission is set on purchase bills', ['view']],
     'expenses' => ['Expenses', '', ['view', 'add', 'edit', 'delete']],
     'cash' => ['Cash book', 'Lists all cash in and out, from every section', ['view', 'add', 'edit', 'delete']],
     'bank' => ['Bank statement', 'Shows every bank transaction. Add: upload. Edit: match, save and ignore lines', ['view', 'add', 'edit', 'delete']],
-    'products' => ['Artists & services', 'With the usual fees you typed for them', ['view', 'add', 'edit']],
-    'parties' => ['Clients & vendors', 'Their statements also need sales invoices or purchase bills', ['view', 'add', 'edit', 'delete']],
-    'bookings' => ['Website bookings', 'Edit: change the status', ['view', 'edit']],
+    'profit' => ['Profit', 'Profit by show and by artist', ['view']],
+    'tds' => ['TDS', 'They also need sales invoices or purchase bills: View to see each side, Edit to add certificates and deposits', ['view']],
+    'reports' => ['GST reports', 'Sales and purchases for the whole business', ['view']],
     'visitors' => ['Website visitors', 'Visitor counts for the public website', ['view']],
-    'reports' => ['GST & TDS reports', 'Sales and purchases for the whole business', ['view']],
 ];
+// Pages that used to share a tick with another one => that one. Access saved before they were split keeps working the same.
+const ACCESS_SPLIT = ['calendar' => 'deals', 'quotes' => 'deals', 'reminders' => 'invoices', 'profit' => 'dashboard', 'tds' => 'reports'];
 
 /** The signed-in team member, or null for the owner (and before sign-in). */
 function erp_user(): ?array
@@ -35,7 +43,7 @@ function erp_user(): ?array
             $u = db()->prepare('SELECT * FROM erp_users WHERE id = ?');
             $u->execute([(int)$_SESSION['staff']]);
             $u = $u->fetch() ?: null;
-            if ($u) $u['can'] = access_clean(json_decode($u['perms'], true));
+            if ($u) $u['can'] = access_load($u['perms']);
         }
     }
     return $u;
@@ -51,6 +59,22 @@ function access_clean($in): array
         if ($got) $out[$a] = $got;
     }
     return $out;
+}
+
+/** What someone was allowed, as saved. '_v' marks access saved since each page of the menu got its own ticks. */
+function access_load(?string $json): array
+{
+    $in = json_decode((string)$json, true);
+    if (is_array($in) && empty($in['_v'])) {
+        $was = access_clean($in);
+        foreach (ACCESS_SPLIT as $new => $old) if (isset($was[$old])) $in[$new] = $was[$old];
+    }
+    return access_clean($in);
+}
+
+function access_json(array $can): string
+{
+    return json_encode(['_v' => 2] + $can);
 }
 
 /** May this person do it? "a|b" means either one is enough. */
@@ -104,12 +128,14 @@ function access_needs(string $route, array $get, ?array $post = null): ?array
     if (strpos($route, 'outreach') === 0) return null; // the owner only, always
     switch ($route) {
         case 'logout': case 'security': return [];
-        case 'dashboard': case 'commissions': case 'reports': case 'visitors': case 'invoices': case 'bills': case 'expenses': case 'parties': case 'events':
+        case 'dashboard': case 'commissions': case 'reports': case 'visitors': case 'profit': case 'reminders': case 'invoices': case 'bills': case 'expenses': case 'parties': case 'events':
             return $isPost ? null : [[$route === 'events' ? 'vouchers' : $route, 'view']];
-        case 'deals': case 'quotes': case 'quote_print': return $isPost && $route !== 'deals' ? null : [['deals', $isPost ? 'edit' : 'view']];
-        case 'calendar': return [['deals', !$isPost ? 'view' : ($act === 'unblock' ? 'delete' : 'add')]];
+        case 'deals': return [['deals', $isPost ? 'edit' : 'view']];
+        case 'quotes': case 'quote_print': return $isPost ? null : [['quotes', 'view']];
+        case 'calendar': return [['calendar', !$isPost ? 'view' : ($act === 'unblock' ? 'delete' : 'add')]];
         case 'deal': return [['deals', !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
-        case 'deal_edit': case 'quote_edit': return $record('deals', $id > 0);
+        case 'deal_edit': return $record('deals', $id > 0);
+        case 'quote_edit': return $record('quotes', $id > 0);
         case 'contract': case 'contract_print':
             if ($isPost && $route === 'contract_print') return null;
             // One made with an invoice goes with the invoices, the rest with the deals
@@ -117,23 +143,21 @@ function access_needs(string $route, array $get, ?array $post = null): ?array
             return !empty($get['invoice']) ? [['invoices', 'edit']] : [['deals', 'add']];
         case 'agreement_text': return [['invoices', 'add|edit']];
         case 'quote':
-            if ($act === 'invoice') return [['deals', 'edit'], ['invoices', 'add']];
-            return [['deals', !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
-        case 'docfile': return $isPost ? null : [[($get['k'] ?? '') === 'tds' ? 'reports' : access_contract($id), 'view']];
-        case 'reminders': return $isPost ? null : [['invoices', 'view']];
-        case 'reminder': return [['invoices', $isPost ? 'edit' : 'view']];
+            if ($act === 'invoice') return [['quotes', 'edit'], ['invoices', 'add']];
+            return [['quotes', !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
+        case 'docfile': return $isPost ? null : [[($get['k'] ?? '') === 'tds' ? 'tds' : access_contract($id), 'view']];
+        case 'reminder': return [['reminders', $isPost ? 'edit' : 'view']];
         case 'party': return $isPost ? null : [['parties', 'view']];
         case 'statement': return $isPost ? null : [['parties', 'view'], ['invoices|bills', 'view']];
         case 'artist': return $isPost ? null : [['products', 'view']];
-        case 'profit': return $isPost ? null : [['dashboard', 'view']];
         case 'tds':
-            if (!$isPost) return [['reports', 'view']];
-            if ($act === 'deposit') return [['bills', 'edit']];
+            if (!$isPost) return [['tds', 'view']];
+            if ($act === 'deposit') return [['tds', 'view'], ['bills', 'edit']];
             $side = $post['side'] ?? ''; // whose certificate it is
             $n = $side === 'in' ? [['invoices', 'edit']] : ($side === 'out' ? [['bills', 'edit']] : [['invoices|bills', 'edit']]);
-            return array_merge([['reports', 'view']], $n);
+            return array_merge([['tds', 'view']], $n);
         case 'bookings': return [['bookings', $isPost ? 'edit' : 'view']];
-        case 'signature': return $isPost ? null : [['invoices|bills|vouchers|deals', 'view']]; // quotes and agreements print it too
+        case 'signature': return $isPost ? null : [['invoices|bills|vouchers|deals|quotes', 'view']]; // quotes and agreements print it too
         case 'gstcert': return $isPost ? null : [['parties', 'view']];
         case 'notes': return $isPost ? null : [[$kindArea, 'view']];
         case 'invoice_print': return $isPost ? null : [['invoices', 'view']];

@@ -13,7 +13,7 @@ $v = $r ?: ['quote_date' => date('Y-m-d'), 'valid_until' => date('Y-m-d', strtot
 $lines = $r['lines'] ?? [];
 $copy = !$r && ($c = get_int('copy')) ? quote($c) : null;
 if ($copy) { $lines = $copy['lines']; foreach (['deal_id', 'party_id', 'bill_name', 'bill_address', 'bill_gstin', 'bill_pan', 'email', 'phone', 'pos', 'event_ref', 'terms'] as $k) $v[$k] = $copy[$k]; }
-$dl = !$r && !$copy && ($x = get_int('deal')) ? deal($x) : null;
+$dl = !$r && !$copy && can('deals') && ($x = get_int('deal')) ? deal($x) : null;
 if ($dl) {
     $v['deal_id'] = (int)$dl['id'];
     $v['bill_name'] = $dl['client'];
@@ -27,7 +27,7 @@ $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v = ['party_id' => (int)post('party_id', 10) ?: null, 'bill_name' => post('bill_name', 200), 'bill_address' => post('bill_address', 1000), 'bill_gstin' => strtoupper(str_replace(' ', '', post('bill_gstin', 20))), 'bill_pan' => strtoupper(str_replace(' ', '', post('bill_pan', 12))),
         'email' => post('email', 190), 'phone' => post('phone', 40), 'pos' => post('pos', 2), 'quote_date' => post('quote_date', 10), 'valid_until' => real_date(post('valid_until', 10)) ? post('valid_until', 10) : null, 'event_ref' => post('event_ref', 200), 'terms' => post('terms', 3000),
-        'deal_id' => ($x = (int)post('deal_id', 10)) && q('SELECT COUNT(*) FROM erp_deals WHERE id = ?', [$x])->fetchColumn() ? $x : null] + $v;
+        'deal_id' => !can('deals') ? $v['deal_id'] : (($x = (int)post('deal_id', 10)) && q('SELECT COUNT(*) FROM erp_deals WHERE id = ?', [$x])->fetchColumn() ? $x : null)] + $v;
     $party = $v['party_id'] ? party($v['party_id']) : null;
     if (!$party) $v['party_id'] = null;
     if ($party && $v['bill_name'] === '') $v['bill_name'] = $party['name'];
@@ -62,7 +62,7 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>'; ?>
     <label class="span2">Client’s state (for GST)<select name="pos" data-pos><option value="">Same as the client’s state, or yours</option><?= state_options((string)$v['pos']) ?></select></label>
     <label>Date<input type="date" name="quote_date" value="<?= h($v['quote_date']) ?>" required></label><label>Valid until<input type="date" name="valid_until" value="<?= h((string)$v['valid_until']) ?>"></label>
     <label class="span2">Event (printed on the quote)<input name="event_ref" value="<?= h($v['event_ref']) ?>" maxlength="200" placeholder="Annual day, 10 Jan 2027, Mumbai"></label>
-    <label class="span2">Deal (optional)<select name="deal_id"><?= deal_options((int)$v['deal_id']) ?></select></label></section>
+    <?php if (can('deals')): ?><label class="span2">Deal (optional)<select name="deal_id"><?= deal_options((int)$v['deal_id']) ?></select></label><?php endif; ?></section>
   <section class="card flush" id="sec-lines"><div class="card-h"><h2>Lines</h2><span class="muted small">Your usual fees fill in by themselves. Change any of them</span></div><?= lines_fields($lines, 'client_fee') ?><div class="card-f"><button type="button" class="linkbtn" data-add>+ Add a line</button></div></section>
   <section class="card fields"><label class="span2">Terms (one on each line)<textarea name="terms" rows="4" maxlength="3000"><?= h($v['terms']) ?></textarea></label><?php if (!erp_user()): ?><label class="check span2"><input type="checkbox" name="keep_terms" value="1"> Use these terms on new quotes too</label><?php endif; ?></section>
 </div>

@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $note = '';
         if ($r['deal_id'] && $act === 'accepted' && ($d = deal((int)$r['deal_id']))) {
             $c = deal_clashes(['stage' => 'Confirmed'] + $d, (int)$d['id']);
-            if ($c) $note = ' The deal is not confirmed yet: ' . clash_line($c[0]) . '.';
+            if ($c) $note = ' The deal is not confirmed yet: ' . (can('deals') ? clash_line($c[0]) : 'the artist is busy that day') . '.';
             else { deal_stage((int)$r['deal_id'], 'Confirmed', true); $note = ' The deal is now Confirmed.'; }
         }
         flash('Marked as ' . strtolower(QUOTE_STATUSES[$act]) . '.' . $note, $note !== '' && strpos($note, 'not confirmed') ? 'warn' : 'ok');
@@ -35,7 +35,7 @@ page_start($r['number'], 'quotes');
 echo head_row('QUOTE · ' . strtoupper(nice_date($r['quote_date'])), $r['number'], (!$done ? btn(url('quote_edit', ['id' => $id]), 'Edit') : '') . btn(url('quote_edit', ['copy' => $id]), 'Copy') . btn(url('quote_print', ['id' => $id]), 'Print / save PDF', true));
 echo invoice_missing_note(); ?>
 <div class="grid2 q-top">
-<section class="card dark stack"><div class="row"><span>For</span><b><?= h($r['bill_name']) ?></b></div><div class="row"><span>Status</span><?= quote_chip($r['shown']) ?></div><?php if ($r['deal_id'] && ($d = deal((int)$r['deal_id']))): ?><div class="row"><span>Deal</span><a href="<?= h(url('deal', ['id' => $d['id']])) ?>"><?= h(deal_label($d)) ?></a></div><?php endif; ?>
+<section class="card dark stack"><div class="row"><span>For</span><b><?= h($r['bill_name']) ?></b></div><div class="row"><span>Status</span><?= quote_chip($r['shown']) ?></div><?php if ($r['deal_id'] && can('deals') && ($d = deal((int)$r['deal_id']))): ?><div class="row"><span>Deal</span><a href="<?= h(url('deal', ['id' => $d['id']])) ?>"><?= h(deal_label($d)) ?></a></div><?php endif; ?>
 <div class="row total"><span>Total</span><b><?= money((float)$r['total']) ?></b></div><p class="why"><?= h(amount_in_words((float)$r['total'])) ?></p>
 <?php if ($inv): ?><a class="btn pri wide" href="<?= h(url('invoice', ['id' => $inv['id']])) ?>">Open <?= h(invoice_label($inv)) ?></a>
 <?php elseif (!$done): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="invoice"><button class="btn pri wide" type="submit">Turn into an invoice</button></form><p class="hint">Makes a draft with the same client and lines.<?= $r['party_id'] ? '' : ' The client is saved too.' ?></p><?php endif; ?>
