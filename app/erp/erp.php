@@ -25,7 +25,7 @@ require_once __DIR__ . '/lib/voucher.php';
 require_once __DIR__ . '/lib/cash.php';
 require_once __DIR__ . '/lib/bank.php';
 
-const ERP_ASSET_VER = '15';
+const ERP_ASSET_VER = '16';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]

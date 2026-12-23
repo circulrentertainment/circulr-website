@@ -214,3 +214,5 @@ label[hidden]{display:none!important}
 .bank-help{margin:0;padding:10px 16px}
 @media (max-width:640px){.b-form{margin-left:0}.b-form>label,.b-form>.b-ref{flex:1 1 100%;max-width:none}.b-top{flex-wrap:wrap}.b-amt{margin-left:34px}.b-what{flex:1 1 calc(100% - 40px)}}
 .bank-pre{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px}.badrow td{background:#fdf1e6}
+.b-new{flex:1 1 100%;order:1;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px;border:1px dashed var(--line);border-radius:12px}.b-new>label{flex:1 1 170px;min-width:0}
+.b-new[hidden],.b-evmsg[hidden]{display:none}.b-evmsg{flex:1 1 100%;order:1;margin:0}

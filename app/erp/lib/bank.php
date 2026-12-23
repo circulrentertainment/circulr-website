@@ -317,7 +317,7 @@ function bank_book_inner(int $id, array $f): string
         if ($t !== 'e' || !event_get($rid)) return 'Choose the event.';
         $link = 'e:' . $rid;
     } elseif ($k === 'voucher') {
-        if ($t !== 'e' || !event_get($rid)) return 'Choose the event. Add it under Event vouchers first if it is new.';
+        if ($t !== 'e' || !event_get($rid)) return 'Choose the event, or pick “+ Add a new event” in the list.';
         $n = max(1, min(VOUCHER_MAX, (int)$f['qty']));
         $price = round($amt / $n, 2);
         if (abs($price * $n - $amt) > 0.004) return money($amt) . ' doesn’t divide evenly into ' . $n . ' vouchers.';

@@ -12,6 +12,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo json_encode(['ok' => true, 'url' => url('bank')]);
         exit;
     }
+    if (post('act') === 'event') { // a new event, typed on a ticket line
+        header('Content-Type: application/json; charset=utf-8');
+        $ev = ['name' => post('ev_name', 160), 'event_date' => post('ev_date', 10), 'venue' => post('ev_venue', 160), 'state_code' => setting('biz_state', '18'), 'notes' => ''];
+        if ($why = event_error($ev)) { echo json_encode(['ok' => false, 'error' => $why], JSON_UNESCAPED_UNICODE); exit; }
+        $same = (int)q('SELECT id FROM erp_events WHERE name = ? AND event_date = ? AND venue = ? LIMIT 1', [$ev['name'], $ev['event_date'], $ev['venue']])->fetchColumn();
+        $eid = $same ?: event_save($ev, 0);
+        if (!$same) erp_log('event_saved', $ev['name']);
+        echo json_encode(['ok' => true, 'ref' => 'e:' . $eid, 'label' => event_label($ev), 'old' => (bool)$same], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     $back = array_filter(['f' => clean_text($_GET['f'] ?? '', 6), 'd' => clean_text($_GET['d'] ?? '', 3), 'find' => clean_text($_GET['find'] ?? '', 80), 'per' => clean_text($_GET['per'] ?? '', 10),
         'from' => clean_text($_GET['from'] ?? '', 10), 'to' => clean_text($_GET['to'] ?? '', 10), 'pg' => get_int('pg')], 'strlen');
     if (isset($_POST['undo'])) {
@@ -140,6 +150,12 @@ echo period_bar('bank', $per, $keep); ?>
   <div class="b-form">
     <label>What is it?<select name="<?= $n ?>[kind]" data-k><option value="">Choose…</option><?php foreach ($in ? BANK_IN : BANK_OUT as $k => $l) echo '<option value="' . $k . '"' . ($k === $s['kind'] ? ' selected' : '') . '>' . h($l) . '</option>'; ?></select></label>
     <label data-c="ref" class="b-ref" hidden><span data-reflabel>Which one?</span><select name="<?= $n ?>[ref]"></select></label>
+    <?php if ($in): ?><div class="b-new" data-c="ev" hidden>
+      <label>Event name<input data-ev="name" maxlength="160" placeholder="F1 Watch Party, Trivia Night…"></label>
+      <label>Event date<input type="date" data-ev="date" value="<?= h($r['bdate']) ?>"></label>
+      <label>Venue (optional)<input data-ev="venue" maxlength="160"></label>
+      <button class="btn sm pri" type="button" data-ev-save>Save event</button>
+    </div><p class="hint b-evmsg" data-evmsg role="status" hidden></p><?php endif; ?>
     <label data-c="cat" hidden>Category<select name="<?= $n ?>[cat]"></select></label>
     <label data-c="who" hidden><span data-wholabel>Paid to</span><input name="<?= $n ?>[who]" value="<?= h($s['who']) ?>" maxlength="200"></label>
     <label data-c="qty" hidden>Vouchers<input name="<?= $n ?>[qty]" value="1" inputmode="numeric"></label>

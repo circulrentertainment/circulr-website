@@ -265,29 +265,66 @@
   if (lines) (function () {
     var refs = JSON.parse(lines.getAttribute('data-refs')), cats = JSON.parse(lines.getAttribute('data-cats'));
     var FIELDS = { inv: ['ref'], have: ['ref'], tickets: ['ref'], comm: ['ref'], voucher: ['ref', 'who', 'qty', 'rate'], expense: ['cat', 'who', 'note'], income: ['cat', 'who', 'note'], own: ['cat', 'note'], tax: ['cat', 'note'], cash: [], skip: ['note'] };
+    var NEW = ['new', '+ Add a new event…'];
     function part(l, n) { return l.querySelector('[data-c="' + n + '"]'); }
-    function fill(sel, list, val, empty) {
+    function fill(sel, list, val, empty, k) {
       sel.textContent = '';
       sel.appendChild(new Option(list.length ? 'Choose…' : empty, ''));
       list.forEach(function (o) { sel.appendChild(typeof o === 'string' ? new Option(o, o) : new Option(o[1], o[0])); });
+      if (k === 'voucher') sel.appendChild(new Option(NEW[1], NEW[0]));
       sel.value = val; if (sel.selectedIndex < 0) sel.value = '';
     }
     function set(l, ref, cat) {
       var k = l.querySelector('[data-k]').value, want = FIELDS[k] || [], dir = l.getAttribute('data-line');
       ['ref', 'cat', 'who', 'qty', 'rate', 'note'].forEach(function (n) { part(l, n).hidden = want.indexOf(n) < 0; });
       if (want.indexOf('ref') >= 0) {
-        fill(part(l, 'ref').querySelector('select'), k === 'have' ? JSON.parse(l.getAttribute('data-have')) : refs[dir][k] || [], ref, k === 'have' ? 'Nothing recorded with this amount' : k === 'voucher' || k === 'tickets' ? 'No events yet' : 'None open');
+        fill(part(l, 'ref').querySelector('select'), k === 'have' ? JSON.parse(l.getAttribute('data-have')) : refs[dir][k] || [], ref, k === 'have' ? 'Nothing recorded with this amount' : k === 'voucher' || k === 'tickets' ? (k === 'voucher' ? 'No events yet' : 'No event has UPI or bank vouchers yet') : 'None open', k);
         l.querySelector('[data-reflabel]').textContent = { inv: dir === 'in' ? 'Which invoice?' : 'Which bill?', have: 'Which entry?', comm: 'Which bill?' }[k] || 'Which event?';
       } else part(l, 'ref').querySelector('select').textContent = '';
       if (want.indexOf('cat') >= 0) fill(part(l, 'cat').querySelector('select'), cats[k], cat, '');
       else part(l, 'cat').querySelector('select').textContent = '';
       l.querySelector('[data-wholabel]').textContent = k === 'voucher' ? 'Issued to' : dir === 'in' ? 'Received from' : 'Paid to';
     }
+    /** The boxes for a new event show while "Add a new event" is chosen. */
+    function evBox(l) {
+      var box = part(l, 'ev');
+      if (box) box.hidden = l.querySelector('[data-k]').value !== 'voucher' || part(l, 'ref').querySelector('select').value !== 'new';
+      return !!box && !box.hidden;
+    }
+    function evSay(l, t, c) { var m = l.querySelector('[data-evmsg]'); m.textContent = t; m.className = 'hint b-evmsg ' + (c || ''); m.hidden = !t; }
+    /** Saves the event typed on a line, adds it to every line's list and picks it on this one. */
+    function saveEvent(l) {
+      var get = function (n) { return l.querySelector('[data-ev="' + n + '"]'); }, b = l.querySelector('[data-ev-save]');
+      if (!get('name').value.trim()) { evSay(l, 'Type the event’s name.', 'bad'); get('name').focus(); return Promise.resolve(false); }
+      if (b.disabled) return Promise.resolve(false);
+      var fd = new FormData(document.querySelector('[data-send]'));
+      fd.append('act', 'event');
+      ['name', 'date', 'venue'].forEach(function (n) { fd.append('ev_' + n, get(n).value); });
+      b.disabled = true;
+      return fetch(location.pathname + '?p=bank', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+        b.disabled = false;
+        if (!j.ok) { evSay(l, j.error, 'bad'); return false; }
+        var list = refs['in'].voucher;
+        if (!list.some(function (o) { return o[0] === j.ref; })) {
+          list.unshift([j.ref, j.label]);
+          all.forEach(function (x) { if (x.querySelector('[data-k]').value === 'voucher') { var s = part(x, 'ref').querySelector('select'); s.options[0].text = 'Choose…'; s.add(new Option(j.label, j.ref), 1); } });
+        }
+        part(l, 'ref').querySelector('select').value = j.ref;
+        get('name').value = get('venue').value = '';
+        evBox(l);
+        evSay(l, j.old ? 'That event was already saved, so it is used here.' : 'Event saved. You can pick it on other lines too, and add more details under Event vouchers.', 'good');
+        return true;
+      }).catch(function () { b.disabled = false; evSay(l, 'The event couldn’t be saved. Check your connection and that you are still signed in, then try again.', 'bad'); return false; });
+    }
     var all = Array.prototype.slice.call(lines.querySelectorAll('.bline'));
     function tick(l) { return l.querySelector('[name="ids[]"]'); }
     all.forEach(function (l) {
       set(l, l.getAttribute('data-ref'), l.getAttribute('data-cat'));
-      l.querySelector('[data-k]').addEventListener('change', function () { set(l, '', ''); tick(l).checked = !!this.value; });
+      l.querySelector('[data-k]').addEventListener('change', function () { set(l, '', ''); if (part(l, 'ev')) { evBox(l); evSay(l, ''); } tick(l).checked = !!this.value; });
+      if (part(l, 'ev')) {
+        part(l, 'ref').querySelector('select').addEventListener('change', function () { evSay(l, ''); if (evBox(l)) l.querySelector('[data-ev=name]').focus(); });
+        l.querySelector('[data-ev-save]').addEventListener('click', function () { saveEvent(l).then(function (ok) { if (ok) part(l, 'ref').querySelector('select').focus(); }); });
+      }
       l.querySelector('.b-form').addEventListener('change', function (e) { if (!/\[(kind|split)\]$/.test(e.target.name)) tick(l).checked = true; });
     });
     lines.querySelector('[data-copy]').addEventListener('click', function () {
@@ -295,16 +332,28 @@
       if (on.length < 2) { window.alert('Tick two or more lines. The first one’s choice is copied to the others.'); return; }
       var k = a.querySelector('[data-k]').value, v = function (n) { return part(a, n).querySelector('select,input').value; };
       if (!k) { window.alert('Choose what the first ticked line is, then copy it.'); return; }
+      if (v('ref') === 'new') { window.alert('Save the new event first, then copy it.'); return; }
       var skipped = 0;
       on.slice(1).forEach(function (l) {
         if (l.getAttribute('data-line') !== a.getAttribute('data-line')) { skipped++; tick(l).checked = false; return; }
-        l.querySelector('[data-k]').value = k; set(l, v('ref'), v('cat'));
+        l.querySelector('[data-k]').value = k; set(l, v('ref'), v('cat')); if (part(l, 'ev')) { evBox(l); evSay(l, ''); }
         part(l, 'rate').querySelector('select').value = v('rate');
         if (k !== 'voucher') part(l, 'note').querySelector('input').value = v('note');
       });
       if (skipped) window.alert(skipped + ' line' + (skipped === 1 ? ' goes' : 's go') + ' the other way (in or out), so ' + (skipped === 1 ? 'it was' : 'they were') + ' unticked.');
     });
+    // Saving lines while a new event is still typed in: the event is saved first
+    lines.addEventListener('submit', function (e) {
+      var by = e.submitter;
+      if (!by || by.value !== 'book') return;
+      var wait = all.filter(function (l) { return tick(l).checked && evBox(l); });
+      if (!wait.length) return;
+      e.preventDefault();
+      wait.reduce(function (p, l) { return p.then(function (ok) { return ok && saveEvent(l); }); }, Promise.resolve(true)).then(function (ok) {
+        if (ok) lines.requestSubmit(by); else wait[0].scrollIntoView({ block: 'center' });
+      });
+    });
     // Enter in a box must not press the first button, which could be Remove
-    lines.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
+    lines.addEventListener('keydown', function (e) { if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return; e.preventDefault(); if (e.target.hasAttribute('data-ev')) saveEvent(e.target.closest('.bline')); });
   })();
 })();
