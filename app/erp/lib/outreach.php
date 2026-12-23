@@ -75,6 +75,12 @@ function or_blocked(string $email): string
     return (string)q('SELECT value FROM outreach_block WHERE value IN (?, ?) LIMIT 1', [$email, (string)substr((string)strrchr($email, '@'), 1)])->fetchColumn();
 }
 
+/** A category in small letters for the middle of a sentence, keeping short forms such as FMCG and OTT. */
+function or_low(string $s): string
+{
+    return preg_replace_callback('/\S+/u', function ($m) { return preg_match('/^[A-Z]{2,}$/', $m[0]) ? $m[0] : mb_strtolower($m[0]); }, $s);
+}
+
 /** What the artist won't do, when the brand or category mentions it. */
 function or_wont(array $artist, string $text): string
 {
@@ -88,9 +94,62 @@ function or_values(array $c, array $a): array
 {
     $reach = array_filter([$a['instagram'] !== '' ? $a['instagram'] . ' on Instagram' : '', $a['youtube'] !== '' ? $a['youtube'] . ' on YouTube' : '']);
     $has = $a['she'] === 'they' ? 'They have ' : ucfirst($a['she']) . ' has ';
-    return ['first' => $c['first_name'], 'artist' => $a['name'], 'artistFirst' => $a['first_name'] ?: $a['name'], 'brand' => or_list(or_brands($c['brands'])), 'category' => mb_strtolower($c['category']), 'act' => $a['act'],
-        'fit' => str_replace('{category}', mb_strtolower($c['category']), $a['fit']), 'reach' => $reach ? $has . implode(' and ', $reach) . '.' : '', 'audience' => $a['audience'], 'past' => $a['past'],
+    return ['first' => $c['first_name'], 'artist' => $a['name'], 'artistFirst' => $a['first_name'] ?: $a['name'], 'brand' => or_list(or_brands($c['brands'])), 'category' => or_low($c['category']), 'act' => $a['act'],
+        'fit' => str_replace('{category}', or_low($c['category']), $a['fit']), 'reach' => $reach ? $has . implode(' and ', $reach) . '.' : '', 'audience' => $a['audience'], 'past' => or_past($a, $c),
         'she' => $a['she'], 'her' => $a['her'], 'their' => ['her' => 'her', 'him' => 'his'][$a['her']] ?? 'their', 'me' => or_get('first'), 'role' => or_get('role')];
+}
+
+/**
+ * Past brand work, one entry for each brand: "Blinkit: Food, Quick commerce; Airtel: Telecom". Returns [[words, [categories]]].
+ * The words are a brand's name, or a whole sentence that starts with He, She or They.
+ */
+function or_past_list(string $s): array
+{
+    $o = [];
+    foreach (preg_split('/[;\r\n]+/', $s) as $x) {
+        $i = strrpos($x, ':');
+        $w = trim(preg_replace('/\s+/u', ' ', $i === false ? $x : substr($x, 0, $i)));
+        if ($w !== '') $o[] = [$w, $i === false ? [] : or_brands(substr($x, $i + 1))];
+    }
+    return $o;
+}
+
+function or_past_text(array $l, string $sep = '; '): string
+{
+    return implode($sep, array_map(function ($x) { return $x[0] . ($x[1] ? ': ' . implode(', ', $x[1]) : ''); }, $l));
+}
+
+/** The past-work sentence for this email: only brands in its category, and never the brand being written to. */
+function or_past(array $a, array $c): string
+{
+    $to = array_map('or_key', or_brands($c['brands'])); $cat = or_key($c['category']);
+    $names = []; $own = [];
+    foreach ($cat === '' ? [] : or_past_list($a['past']) as [$w, $cats]) {
+        if (!in_array($cat, array_map('or_key', $cats), true)) continue;
+        $k = or_key($w);
+        if (preg_match('/^(he|she|they)\s/i', $w)) {
+            foreach ($to as $t) if (strlen($t) > 2 && strpos($k, $t) !== false) continue 2;
+            $own[] = rtrim($w, '.') . '.';
+            continue;
+        }
+        foreach ($to as $t) if ($t !== '' && ($t === $k || (min(strlen($t), strlen($k)) > 3 && (strpos($t, $k) === 0 || strpos($k, $t) === 0)))) continue 2;
+        $names[] = $w;
+    }
+    if ($names) array_unshift($own, ($a['she'] === 'they' ? 'They have' : ucfirst($a['she']) . ' has') . ' worked with ' . or_list($names) . '.');
+    return implode(' ', $own);
+}
+
+/** Past work that no email can mention: [brands with no category, categories that aren't on the list]. */
+function or_past_check(string $s): array
+{
+    static $have = null;
+    if ($have === null) $have = array_flip(array_map('or_key', or_all_cats()));
+    $o = [[], []];
+    foreach (or_past_list($s) as [$w, $cats]) {
+        if (!$cats) $o[0][] = $w;
+        foreach ($cats as $c) if (!isset($have[or_key($c)])) $o[1][$c] = $c;
+    }
+    return $o;
 }
 
 function or_fill(string $t, array $c, array $a): string
@@ -438,6 +497,12 @@ function or_cat_change(string $old, string $new): int
         q('UPDATE outreach_brands SET category = ?, also = ? WHERE id = ?', [$l[0] ?? '', mb_substr(implode(', ', array_slice($l, 1)), 0, 500), $b['id']]);
     }
     foreach (q('SELECT id, cats FROM outreach_artists')->fetchAll() as $a) if (in_array($old, or_brands((string)$a['cats']), true)) q('UPDATE outreach_artists SET cats = ? WHERE id = ?', [implode(', ', $swap(or_brands((string)$a['cats']))), $a['id']]);
+    foreach (q("SELECT id, past FROM outreach_artists WHERE past <> ''")->fetchAll() as $a) {
+        $l = or_past_list($a['past']);
+        foreach ($l as &$x) if (in_array($old, $x[1], true)) $x[1] = $swap($x[1]);
+        unset($x);
+        if (($t = or_past_text($l)) !== or_past_text(or_past_list($a['past'])) && mb_strlen($t) <= 1000) q('UPDATE outreach_artists SET past = ? WHERE id = ?', [$t, $a['id']]);
+    }
     q('DELETE FROM outreach_cats WHERE name = ?', [$old]);
     if ($new !== '') {
         q('INSERT IGNORE INTO outreach_cats (name) VALUES (?)', [$new]);

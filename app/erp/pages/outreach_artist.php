@@ -5,7 +5,7 @@ $a = $id ? or_artist($id) : null;
 if ($id && !$a) { flash('That artist isn’t in Outreach.', 'warn'); redirect('outreach_artists'); }
 $F = ['name' => ['Full name', 120], 'first_name' => ['First name', 60], 'act' => ['What they do, such as stand-up comedian', 80],
     'instagram' => ['Instagram, such as 50k+ followers', 80], 'ig_url' => ['Instagram link', 250], 'youtube' => ['YouTube, such as 100k+ subscribers', 80], 'yt_url' => ['YouTube link', 250],
-    'fit' => ['Why brands should work with them (a full sentence). {category} becomes the brand’s category', 500], 'audience' => ['Their audience (a full sentence, optional)', 500], 'past' => ['Past brand work (a full sentence, optional)', 500],
+    'fit' => ['Why brands should work with them (a full sentence). {category} becomes the brand’s category', 500], 'audience' => ['Their audience (a full sentence, optional)', 500], 'past' => ['Past brand work, one brand on each line, then a colon and the brand categories it suits', 1000],
     'wont_do' => ['Won’t do (use commas), such as Alcohol, Tobacco, Betting', 250], 'note' => ['Private note. Never put in an email', 1000]];
 $v = $a ?: array_fill_keys(array_keys($F), '') + ['gender' => '', 'cats' => ''];
 $cats = or_brands((string)$v['cats']);
@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash($a['name'] . ' is in the Bin for 30 days. Their outreach history is kept.');
         redirect('outreach_artists');
     }
-    foreach ($F as $k => $x) $v[$k] = $k === 'note' ? post($k, $x[1]) : preg_replace('/\s+/u', ' ', post($k, $x[1]));
+    foreach ($F as $k => $x) $v[$k] = $k === 'past' ? or_past_text(or_past_list(post($k, $x[1]))) : ($k === 'note' ? post($k, $x[1]) : preg_replace('/\s+/u', ' ', post($k, $x[1])));
     $v['gender'] = isset(OR_GENDERS[post('gender')]) ? post('gender') : '';
     $cats = array_values(array_intersect(or_all_cats(), array_filter((array)($_POST['cats'] ?? []), 'is_string')));
     if ($v['name'] === '' || $v['first_name'] === '' || $v['act'] === '') $err = 'Fill in the name, first name and what they do.';
@@ -31,13 +31,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q('UPDATE outreach_artists SET ' . implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($o))) . ' WHERE id = ?', array_merge(array_values($o), [$id]));
             q('UPDATE outreach_contacts SET artist_name = ? WHERE artist_id = ?', [$v['name'], $id]);
         } else q('INSERT INTO outreach_artists (' . implode(', ', array_keys($o)) . ') VALUES (' . implode(', ', array_fill(0, count($o), '?')) . ')', array_values($o));
-        flash($v['name'] . ' is saved.');
+        [$bare, $odd] = or_past_check($v['past']);
+        flash($v['name'] . ' is saved.' . ($bare ? ' Never mentioned in emails until you add categories: ' . implode(', ', $bare) . '.' : '') . ($odd ? ' Not on your category list, so never matched: ' . implode(', ', $odd) . '.' : ''), $bare || $odd ? 'warn' : 'ok');
         redirect('outreach_artists');
     }
 }
 $in = function (string $k) use ($F, $v): string {
     [$l, $n] = $F[$k];
-    return '<label' . ($n >= 500 ? ' class="span2"' : '') . '>' . h($l) . ($n >= 500 ? '<textarea name="' . $k . '" rows="3" maxlength="' . $n . '">' . h($v[$k]) . '</textarea>' : '<input name="' . $k . '" value="' . h($v[$k]) . '" maxlength="' . $n . '"' . (in_array($k, ['name', 'first_name', 'act'], true) ? ' required' : '') . '>') . '</label>';
+    return '<label' . ($n >= 500 ? ' class="span2"' : '') . '>' . h($l) . ($n >= 500 ? '<textarea name="' . $k . '" rows="3" maxlength="' . $n . '">' . h($k === 'past' ? or_past_text(or_past_list($v[$k]), "\n") : $v[$k]) . '</textarea>' : '<input name="' . $k . '" value="' . h($v[$k]) . '" maxlength="' . $n . '"' . (in_array($k, ['name', 'first_name', 'act'], true) ? ' required' : '') . '>') . '</label>';
 };
 page_start($a ? $a['name'] : 'Add an artist', 'outreach');
 echo head_row('OUTREACH · ARTIST', $a ? $a['name'] : 'Add an artist', btn(url('outreach_artists'), 'Back to artists'));
@@ -50,7 +51,7 @@ if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>
 <div class="or-chips" role="group" aria-label="Brand categories"><?php foreach (or_all_cats() as $c) echo '<label class="or-chip"><input type="checkbox" name="cats[]" value="' . h($c) . '"' . (in_array($c, $cats, true) ? ' checked' : '') . '><span>' . h($c) . '</span></label>'; ?></div>
 <div class="fields"><?= $in('wont_do') ?></div><p class="hint">Any brand or category that contains one of these words is never emailed for this artist.</p></section>
 <section class="card stack"><h2>Followers</h2><div class="fields"><?= $in('instagram') . $in('ig_url') . $in('youtube') . $in('yt_url') ?></div></section>
-<section class="card stack"><h2>For the emails</h2><div class="fields"><?= $in('fit') . $in('audience') . $in('past') . $in('note') ?></div></section>
+<section class="card stack"><h2>For the emails</h2><div class="fields"><?= $in('fit') . $in('audience') . $in('past') . $in('note') ?></div><p class="hint">Past work example: <b>Blinkit: Quick commerce &amp; e-commerce, Food</b>. An email mentions a past brand only when it goes to a brand in one of those categories, and never to that same brand. To use your own words, start the line with He, She or They.</p></section>
 <div class="row-actions"><button class="btn pri" type="submit">Save</button><?= btn(url('outreach_artists'), 'Cancel') ?></div></form>
 <?php if ($a): ?><form method="post" data-confirm="<?= h('Move ' . $a['name'] . ' to the Bin? You can restore them for 30 days.') ?>"><?= csrf_field() ?><input type="hidden" name="act" value="delete"><button class="btn sm danger" type="submit">Delete this artist</button></form><?php endif;
 page_end(['outreach.js']);
