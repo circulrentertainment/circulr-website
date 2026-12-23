@@ -75,7 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $p = $isSale ? array_merge($inv['party'], bill_to($inv)) : $inv['party'];
 $actions = '';
-$editable = $inv['status'] === 'draft' || ($inv['uploaded'] && $inv['status'] !== 'cancelled'); // ones you uploaded stay editable
+$mayEdit = can($isSale ? 'invoices' : 'bills', 'edit');
+$editable = $mayEdit && ($inv['status'] === 'draft' || ($inv['uploaded'] && $inv['status'] !== 'cancelled')); // ones you uploaded stay editable
 $hasFile = invoice_file_path($inv) !== '';
 if ($hasFile) $actions .= '<a class="btn" target="_blank" rel="noopener" href="' . h(url('invoicefile', ['id' => $id])) . '">Open uploaded file</a>';
 if ($isSale && $editable) $actions .= btn(url('invoice_edit', ['id' => $id]), $inv['status'] === 'draft' ? 'Edit draft' : 'Edit invoice');
@@ -83,9 +84,9 @@ if (!$isSale && $inv['status'] !== 'cancelled') $actions .= btn(url('invoice_edi
 if ($isSale) $actions .= btn(url('invoice_print', ['id' => $id]), $inv['status'] === 'draft' ? 'Preview' : 'Print / save PDF', $inv['status'] !== 'draft');
 
 $live = in_array($inv['status'], ['issued', 'paid'], true);
-$canPay = $live && $inv['balance'] > 0.005;
-$canRefund = $live && $inv['balance'] < -0.005;
-if ($live) $actions .= btn(url('note_edit', ['invoice' => $id]), 'Credit / debit note') . ($isSale ? '' : '<a class="btn" href="#commission">Commission</a>');
+$canPay = $live && $mayEdit && $inv['balance'] > 0.005;
+$canRefund = $live && $mayEdit && $inv['balance'] < -0.005;
+if ($live) $actions .= btn(url('note_edit', ['invoice' => $id]), 'Credit / debit note') . ($isSale || !$mayEdit ? '' : '<a class="btn" href="#commission">Commission</a>');
 if ($canPay) $actions .= '<a class="btn" href="#pay">' . ($isSale ? 'Record money received' : 'Record a payment') . '</a>';
 
 page_start(invoice_label($inv), $isSale ? 'invoices' : 'bills');
@@ -137,7 +138,7 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
     <?php endif; ?>
   </section>
   <?php endif; ?>
-  <?php if (!$isSale && $live): ?>
+  <?php if (!$isSale && $live && $mayEdit): ?>
   <section class="card stack" id="commission">
     <h2>Commission you earn</h2>
     <form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="commission">

@@ -1,6 +1,6 @@
 <?php
 /**
- * Circulr ERP: billing and invoicing for the owner only.
+ * Circulr ERP: billing and invoicing for the owner, and the people they add (lib/access.php).
  * Lives in ~/circulr-app/erp (outside public_html). public_html/erp/index.php only calls erp_main().
  * Works on PHP 7.4 and 8.x.
  */
@@ -12,6 +12,7 @@ require_once __DIR__ . '/lib/money.php';
 require_once __DIR__ . '/lib/gst.php';
 require_once __DIR__ . '/lib/period.php';
 require_once __DIR__ . '/lib/auth.php';
+require_once __DIR__ . '/lib/access.php';
 require_once __DIR__ . '/lib/ui.php';
 require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/party.php';
@@ -24,8 +25,9 @@ require_once __DIR__ . '/lib/commission.php';
 require_once __DIR__ . '/lib/voucher.php';
 require_once __DIR__ . '/lib/cash.php';
 require_once __DIR__ . '/lib/bank.php';
+require_once __DIR__ . '/lib/users.php';
 
-const ERP_ASSET_VER = '18';
+const ERP_ASSET_VER = '19';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -42,6 +44,7 @@ const ERP_PAGES = [
     'bin' => ['bin', true],
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true],
+    'users' => ['users', true], 'user_edit' => ['user_edit', true],
     'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true], 'gstcert' => ['gstcert', true],
 ];
 
@@ -59,7 +62,19 @@ function erp_main(): void
 
     if (!erp_owner() && $route !== 'setup') redirect('setup');
     if ($needsAuth && !erp_signed_in()) redirect('login');
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_check();
+    $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
+    if ($isPost) {
+        csrf_check();
+        if (isset($_POST['act'])) $_POST['act'] = clean_text($_POST['act']); // so the access check and the page read the same thing
+    }
+    if ($needsAuth && erp_user()) {
+        if (!access_ok(access_needs($route, $_GET, $isPost ? $_POST : null))) {
+            if ($route === 'dashboard' && !$isPost) redirect(home_route());
+            access_denied($route);
+            return;
+        }
+        ob_start('team_html');
+    }
 
     require __DIR__ . '/pages/' . $file . '.php';
 }
@@ -92,5 +107,5 @@ function set_setting(string $k, string $v): void
 
 function erp_log(string $action, string $detail = ''): void
 {
-    db()->prepare('INSERT INTO erp_log (at, action, detail, ip_hash) VALUES (NOW(), ?, ?, ?)')->execute([$action, mb_substr($detail, 0, 500), client_ip_hash()]);
+    db()->prepare('INSERT INTO erp_log (at, action, detail, ip_hash, who) VALUES (NOW(), ?, ?, ?, ?)')->execute([$action, mb_substr($detail, 0, 500), client_ip_hash(), erp_user()['username'] ?? '']);
 }

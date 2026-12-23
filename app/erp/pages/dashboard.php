@@ -52,7 +52,7 @@ $needsSetup = setting('biz_gstin') === '' || setting('bank_account_no') === '';
 page_start('Dashboard', 'dashboard');
 echo head_row(strtoupper($per['label']), 'Dashboard',
     btn(url('expense_edit'), '+ Expense') . btn(url('voucher_edit'), '+ Event vouchers') . btn(url('invoice_edit', ['kind' => 'purchase']), '+ Purchase bill') . btn(url('invoice_edit', ['kind' => 'sale']), '+ New sales invoice', true));
-if ($needsSetup) echo '<div class="flash warn">Add your GSTIN, address and bank details in <a href="' . h(url('settings')) . '">Settings</a> so they print on your invoices.</div>';
+if ($needsSetup && !erp_user()) echo '<div class="flash warn">Add your GSTIN, address and bank details in <a href="' . h(url('settings')) . '">Settings</a> so they print on your invoices.</div>';
 echo period_bar('dashboard', $per);
 ?>
 <div class="kpis">
@@ -67,7 +67,7 @@ echo period_bar('dashboard', $per);
   <div class="kpi"><div class="lab">Left after expenses</div><div class="val <?= $left < 0 ? 'neg' : 'acc' ?>"><?= money($left) ?></div><div class="sub">Gross margin + commission<?= $otherIn > 0 ? ' + ' . money($otherIn) . ' other income' : '' ?> − expenses</div></div>
 </div>
 <div class="grid-main">
-  <section class="card flush">
+  <?php if (can('invoices')): ?><section class="card flush">
     <div class="card-h"><h2>Latest sales invoices</h2><a href="<?= h(url('invoices', $per['q'])) ?>">View all</a></div>
     <?php if (!$recent): ?><p class="empty">No sales invoices in this period. <a href="<?= h(url('invoice_edit', ['kind' => 'sale'])) ?>">Create one</a>.</p>
     <?php else: ?>
@@ -76,7 +76,7 @@ echo period_bar('dashboard', $per);
       <tr><td><a class="mono" href="<?= h(url('invoice', ['id' => $r['id']])) ?>"><?= h(invoice_label($r)) ?></a></td><td><?= h($r['party_name']) ?></td><td><?= h(nice_date($r['inv_date'])) ?></td><td class="r"><?= money((float)$r['total']) ?></td><td><?= status_chip($r['shown_status']) ?></td></tr>
     <?php endforeach; ?>
     </tbody></table></div><?php endif; ?>
-  </section>
+  </section><?php endif; ?>
   <section class="card stack">
     <h2>Money to collect</h2>
     <div class="muted small">Everything unpaid as of today, whatever the period</div>

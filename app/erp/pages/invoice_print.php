@@ -3,7 +3,7 @@
 $inv = invoice(get_int('id'));
 if (!$inv || $inv['kind'] !== 'sale') { flash('That invoice doesn’t exist.', 'warn'); redirect('invoices'); }
 $draft = $inv['status'] === 'draft';
-$editable = $draft || ($inv['uploaded'] && $inv['status'] !== 'cancelled');
+$editable = can('invoices', 'edit') && ($draft || ($inv['uploaded'] && $inv['status'] !== 'cancelled'));
 $fileTitle = 'TAX INVOICE - ' . mb_strtoupper(trim(explode(' - ', $inv['lines'][0]['description'] ?? '')[0])) . ' - ' . date('dmy', strtotime($inv['inv_date']));
 ?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">

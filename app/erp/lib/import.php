@@ -78,6 +78,7 @@ function import_invoice(string $kind): array
     if ($v['gstin'] !== '' && $v['gstin'] === strtoupper(setting('biz_gstin'))) return $fail('That GSTIN is your own. Type the ' . $v['kind'] . '’s GSTIN, or leave it empty.');
     $have = party_match($v);
     if ($e = party_error($v, $have ? (int)$have['id'] : 0)) return $fail($e);
+    if (!$have && !can('parties', 'add')) return $fail('“' . $v['name'] . '” isn’t saved as a ' . $v['kind'] . ' yet, and you don’t have access to add one. Ask the owner to add them first.');
     if (!$isSale && $number !== '' && $have
         && q("SELECT COUNT(*) FROM erp_invoices WHERE kind = 'purchase' AND party_id = ? AND number = ? AND status <> 'cancelled'", [$have['id'], $number])->fetchColumn()) {
         return $fail('Bill ' . $number . ' from ' . $have['name'] . ' is already saved.');
@@ -132,7 +133,7 @@ function import_invoice(string $kind): array
             foreach (['gstin', 'pan', 'address', 'city', 'state_code', 'email', 'phone'] as $k) if ((string)$row[$k] === '') $row[$k] = $v[$k];
             if ($have['gstin'] === '' && $v['gstin'] !== '') $row['state_code'] = substr($v['gstin'], 0, 2);
             if ($have['kind'] !== $v['kind']) $row['kind'] = 'both';
-            party_save($row, $partyId);
+            if (can('parties', 'edit')) party_save($row, $partyId);
         } else {
             $partyId = party_save($v);
             erp_log('party_added', $v['name']);

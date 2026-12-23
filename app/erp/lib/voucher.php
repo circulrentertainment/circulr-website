@@ -72,7 +72,7 @@ function event_options(int $sel): string
 {
     $last = [];
     foreach (q('SELECT v.* FROM erp_vouchers v JOIN (SELECT MAX(id) id FROM erp_vouchers GROUP BY event_id) x ON x.id = v.id')->fetchAll() as $v) $last[(int)$v['event_id']] = $v;
-    $o = '<option value="">Choose…</option><option value="new"' . ($sel === -1 ? ' selected' : '') . '>+ New event…</option>';
+    $o = '<option value="">Choose…</option>' . (can('vouchers', 'add') ? '<option value="new"' . ($sel === -1 ? ' selected' : '') . '>+ New event…</option>' : '');
     foreach (q('SELECT * FROM erp_events ORDER BY event_date DESC, id DESC')->fetchAll() as $e) {
         $l = $last[(int)$e['id']] ?? null;
         $o .= '<option value="' . (int)$e['id'] . '"' . ((int)$e['id'] === $sel ? ' selected' : '')

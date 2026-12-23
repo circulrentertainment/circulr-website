@@ -36,6 +36,12 @@ function erp_signed_in(): bool
 {
     $o = erp_owner();
     if (!$o || empty($_SESSION['uid'])) return false;
+    if (!empty($_SESSION['staff'])) {
+        $o = erp_user(); // read afresh each time, so switching someone off works at once
+        if (!$o || !$o['active']) { erp_sign_out(); return false; }
+    } elseif ($_SESSION['uid'] !== 1) {
+        return false;
+    }
     $now = time();
     if ($now - (int)($_SESSION['last'] ?? 0) > ERP_IDLE_SECONDS || $now - (int)($_SESSION['started'] ?? 0) > ERP_MAX_SESSION
         || ($_SESSION['pv'] ?? '') !== $o['pass_changed_at']) {
@@ -50,6 +56,13 @@ function erp_sign_in(): void
 {
     session_regenerate_id(true);
     $_SESSION = ['uid' => 1, 'started' => time(), 'last' => time(), 'pv' => erp_owner()['pass_changed_at'], 'csrf' => bin2hex(random_bytes(32))];
+}
+
+/** Signs in someone the owner added. */
+function erp_sign_in_staff(array $u): void
+{
+    session_regenerate_id(true);
+    $_SESSION = ['uid' => 'staff', 'staff' => (int)$u['id'], 'started' => time(), 'last' => time(), 'pv' => $u['pass_changed_at'], 'csrf' => bin2hex(random_bytes(32))];
 }
 
 function erp_sign_out(): void

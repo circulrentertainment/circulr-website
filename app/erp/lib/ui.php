@@ -43,7 +43,7 @@ function get_int(string $k): int
 const ERP_NAV = [
     'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book', 'bank' => 'Bank statement',
     'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings',
-    'reports' => 'GST reports', 'settings' => 'Settings', 'bin' => 'Bin',
+    'reports' => 'GST reports', 'settings' => 'Settings', 'users' => 'Users', 'bin' => 'Bin',
 ];
 
 function page_start(string $title, string $active): void
@@ -51,6 +51,7 @@ function page_start(string $title, string $active): void
     bin_purge(); // anything in the Bin longer than 30 days is deleted for good
     $nav = '';
     foreach (ERP_NAV as $r => $label) {
+        if (!access_ok(access_needs($r, []))) continue;
         $nav .= '<a href="' . h(url($r)) . '"' . ($r === $active ? ' class="on" aria-current="page"' : '') . '>' . h($label) . '</a>';
     }
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -59,7 +60,7 @@ function page_start(string $title, string $active): void
         . '<link rel="stylesheet" href="/erp/assets/invoice.css?v=' . ERP_ASSET_VER . '"></head><body>'
         . '<div class="shell"><nav class="side" aria-label="ERP"><a class="brand" href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP · PRIVATE</span></a>'
         . '<div class="links">' . $nav . '</div>'
-        . '<div class="who"><a href="' . h(url('security')) . '">Password &amp; sign-in</a>'
+        . '<div class="who">' . (($u = erp_user()) ? '<span>' . h($u['name'] !== '' ? $u['name'] : $u['username']) . '</span>' : '') . '<a href="' . h(url('security')) . '">Password &amp; sign-in</a>'
         . '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit" class="linkbtn">Sign out</button></form></div></nav>'
         . '<main class="main">' . take_flash();
 }

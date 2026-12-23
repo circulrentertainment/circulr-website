@@ -1,4 +1,5 @@
 <?php
+if (erp_user()) { require __DIR__ . '/security_team.php'; return; }
 $o = erp_owner();
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

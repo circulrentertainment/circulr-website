@@ -6,7 +6,7 @@
  */
 
 const BIN_DAYS = 30;
-const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item', 'bank' => 'Bank line'];
+const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'user' => 'User', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item', 'bank' => 'Bank line'];
 
 /** "Invoice CE/…/004", "Client Name", but "Draft #9" rather than "Draft Draft #9". */
 function bin_name(array $e): string
@@ -281,6 +281,14 @@ function bin_restore(int $binId): string
             else bin_insert('erp_bank', $r);
         }
         if ($why) { $pdo->rollBack(); return $why; }
+        q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
+        $pdo->commit();
+        return '';
+    }
+    if ($e['kind'] === 'user') {
+        if (q('SELECT COUNT(*) FROM erp_users WHERE username = ?', [$d['user']['username']])->fetchColumn()) return 'That username is in use again. Change that user’s username first.';
+        $pdo->beginTransaction();
+        bin_insert('erp_users', $d['user']);
         q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
         $pdo->commit();
         return '';

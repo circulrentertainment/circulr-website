@@ -114,7 +114,7 @@ $self = $keep + $per['q'] + ($pg > 1 ? ['pg' => $pg] : []);
 page_start('Bank statement', 'bank');
 echo head_row('MONEY IN AND OUT OF THE BANK', 'Bank statement', $any ? '<a class="btn" href="' . h(url('bank', array_diff_key($keep, ['f' => 1]) + $per['q'] + ['csv' => 1])) . '">Download (CSV)</a>' : '');
 ?>
-<section class="card stack" data-bank>
+<?php if (can('bank', 'add')): ?><section class="card stack" data-bank>
   <h2>Upload a statement</h2>
   <p class="hint">Excel or CSV from your net banking works best. PDF, JPG and PNG also work. It is read in your browser: the file itself isn’t kept, only its transactions. If it asks for a password to open, save a copy without one first. Uploading the same dates twice is fine.</p>
   <div class="fields"><label>Which account?<input name="account" value="<?= h($acc) ?>" maxlength="60" data-account></label></div>
@@ -123,7 +123,7 @@ echo head_row('MONEY IN AND OUT OF THE BANK', 'Bank statement', $any ? '<a class
   <p class="hint" data-msg role="status"></p>
   <div class="stack" data-preview hidden></div>
   <form data-send hidden><?= csrf_field() ?><button class="btn pri" type="submit">Add these lines to check</button></form>
-</section>
+</section><?php endif; ?>
 <?php if ($any):
 echo period_bar('bank', $per, $keep); ?>
 <form class="filters" method="get"><input type="hidden" name="p" value="bank"><?php foreach ($per['q'] + ($f ? ['f' => $f] : []) as $k => $v) echo '<input type="hidden" name="' . h($k) . '" value="' . h($v) . '">'; ?>
@@ -149,7 +149,7 @@ echo period_bar('bank', $per, $keep); ?>
 <td><?= h($label) ?><?= $detail !== '' ? '<br>' . ($href ? '<a class="small" href="' . h($href) . '">' . h($detail) . '</a>' : '<span class="muted small">' . h($detail) . '</span>') : '' ?><?= $r['note'] !== '' ? '<br><span class="muted small">' . h($r['note']) . '</span>' : '' ?></td>
 <td><button class="linkbtn small" type="submit" name="undo" value="<?= (int)$r['id'] ?>"<?= $r['made'] ? ' data-confirm="Undo this line? What it made goes to the Bin."' : '' ?>><?= $f === 'skip' ? 'Move back to check' : 'Undo' ?></button></td></tr>
 <?php endforeach; ?></tbody></table></div></form>
-<?php else: $ctx = bank_context(); $refs = bank_refs($ctx); ?>
+<?php else: $ctx = bank_context(); $refs = bank_refs($ctx); $kinds = [bank_kinds(false), bank_kinds(true)]; ?>
 <form method="post" action="<?= h(url('bank', $self)) ?>" data-lines data-refs="<?= h(json_encode($refs, JSON_UNESCAPED_UNICODE)) ?>" data-cats="<?= h(json_encode(['expense' => expense_categories(), 'income' => BANK_INCOME, 'own' => BANK_OWN, 'tax' => ['GST', 'TDS or income tax']], JSON_UNESCAPED_UNICODE)) ?>"><?= csrf_field() ?>
 <div class="bulk"><label class="check"><input type="checkbox" data-checkall> Select all on this page</label>
   <button class="btn sm" type="button" data-copy>Copy the first ticked line’s choice to the rest</button>
@@ -157,13 +157,13 @@ echo period_bar('bank', $per, $keep); ?>
   <button class="btn sm danger" type="submit" name="act" value="remove" data-confirm="Move the ticked lines to the Bin? Use this if you uploaded the wrong file.">Remove</button>
   <button class="btn sm pri" type="submit" name="act" value="book">Save ticked lines</button></div>
 <p class="hint bank-help">Lines the ERP is sure about are ticked already. Nothing counts in your books until you save it.</p>
-<?php foreach ($rows as $r): $a = (float)$r['amount']; $in = $a > 0; $s = bank_suggest($r, $ctx); $n = 'l[' . (int)$r['id'] . ']'; $m = array_map(function ($y) { return [$y['link'], $y['label']]; }, bank_matches($r, $ctx)); ?>
+<?php foreach ($rows as $r): $a = (float)$r['amount']; $in = $a > 0; $s = bank_suggest($r, $ctx); if (!isset($kinds[(int)$in][$s['kind']])) $s = ['kind' => '', 'ref' => '', 'category' => '', 'why' => '', 'sure' => false] + $s; $n = 'l[' . (int)$r['id'] . ']'; $m = array_map(function ($y) { return [$y['link'], $y['label']]; }, bank_matches($r, $ctx)); ?>
 <div class="bline" data-line="<?= $in ? 'in' : 'out' ?>" data-have="<?= h(json_encode($m, JSON_UNESCAPED_UNICODE)) ?>" data-ref="<?= h($s['ref']) ?>" data-cat="<?= h($s['category']) ?>">
   <div class="b-top"><input type="checkbox" name="ids[]" value="<?= (int)$r['id'] ?>" aria-label="Save this line"<?= $s['sure'] ? ' checked' : '' ?>>
     <div class="b-what"><b><?= h(nice_date($r['bdate'])) ?></b> <span class="narr"><?= h($r['narration']) ?></span><?= $s['why'] !== '' ? ' <span class="chip ' . ($s['sure'] ? 's-paid' : 's-draft') . '">' . h($s['why']) . '</span>' : '' ?></div>
     <b class="b-amt <?= $in ? 'pos' : 'neg' ?>"><?= $in ? '+' : '−' ?><?= money(abs($a)) ?></b></div>
   <div class="b-form">
-    <label>What is it?<select name="<?= $n ?>[kind]" data-k><option value="">Choose…</option><?php foreach ($in ? BANK_IN : BANK_OUT as $k => $l) echo '<option value="' . $k . '"' . ($k === $s['kind'] ? ' selected' : '') . '>' . h($l) . '</option>'; ?></select></label>
+    <label>What is it?<select name="<?= $n ?>[kind]" data-k><option value="">Choose…</option><?php foreach ($kinds[(int)$in] as $k => $l) echo '<option value="' . $k . '"' . ($k === $s['kind'] ? ' selected' : '') . '>' . h($l) . '</option>'; ?></select></label>
     <label data-c="ref" class="b-ref" hidden><span data-reflabel>Which one?</span><select name="<?= $n ?>[ref]"></select></label>
     <?php if ($in): ?><div class="b-new" data-c="ev" hidden>
       <label>Event name<input data-ev="name" maxlength="160" placeholder="F1 Watch Party, Trivia Night…"></label>

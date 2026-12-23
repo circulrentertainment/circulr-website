@@ -59,6 +59,35 @@
     c.addEventListener('change', function () { $$('input[name="ids[]"]', c.form).forEach(function (x) { x.checked = c.checked; }); });
   });
 
+  // Users: what each person can do. Anything beyond viewing needs viewing too.
+  $$('[data-perms]').forEach(function (box) {
+    function ops(tr) { return $$('[data-op]', tr); }
+    function sync(tr) { var a = tr.querySelector('[data-rowall]'), o = ops(tr); if (a) a.checked = o.every(function (x) { return x.checked; }); }
+    var rows = $$('tbody tr', box);
+    box.addEventListener('change', function (e) {
+      var tr = e.target.closest('tr'), v = tr && tr.querySelector('[data-op="view"]');
+      if (!v) return;
+      if (e.target.hasAttribute('data-rowall')) ops(tr).forEach(function (x) { x.checked = e.target.checked; });
+      else if (e.target === v) { if (!v.checked) ops(tr).forEach(function (x) { x.checked = false; }); }
+      else if (e.target.checked) v.checked = true;
+      sync(tr);
+    });
+    $$('[data-preset]', box).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var p = b.getAttribute('data-preset');
+        rows.forEach(function (tr) { ops(tr).forEach(function (x) { x.checked = p === 'all' || x.getAttribute('data-op') === p; }); sync(tr); });
+      });
+    });
+    rows.forEach(sync);
+  });
+  $$('[data-makepass]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var set = 'abcdefghjkmnpqrstuvwxyz23456789', out = '', r = new Uint8Array(64);
+      while (out.length < 16) { window.crypto.getRandomValues(r); for (var i = 0; i < 64 && out.length < 16; i++) if (r[i] < 248) out += set[r[i] % 31]; }
+      b.form.querySelector('[data-newpass]').value = out.match(/.{4}/g).join('-');
+    });
+  });
+
   // Event vouchers: shows the total, GST and numbers before they are made
   $$('form[data-voucher]').forEach(function (f) {
     function el(n) { return f.querySelector('[name="' + n + '"]'); }

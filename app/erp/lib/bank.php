@@ -17,6 +17,20 @@ const BANK_PAGE = 60;
 const BANK_STOP = ['UPI', 'NEFT', 'IMPS', 'RTGS', 'TRF', 'TRANSFER', 'TFR', 'BY', 'TO', 'FROM', 'INB', 'INF', 'MB', 'NET', 'BANK', 'BANKING', 'PAYMENT', 'PAY', 'CR', 'DR', 'POS', 'ACH', 'NACH', 'ECS',
     'ECOM', 'PUR', 'REF', 'NO', 'TXN', 'TPT', 'FT', 'CHQ', 'CLG', 'PAID', 'THE', 'AND', 'SENT', 'USING', 'VIA', 'MMT', 'BIL', 'ONL', 'IB', 'CARD', 'DEBIT', 'CREDIT', 'MR', 'MRS', 'MS', 'COLLECT', 'P2A', 'P2M', 'UTR'];
 
+/** The choices for a line, less those that reach into a section this person has no access to. */
+function bank_kinds(bool $in): array
+{
+    $k = $in ? BANK_IN : BANK_OUT;
+    if (!can('invoices|bills', 'edit')) unset($k['inv']);
+    if (!can('bills', 'edit')) unset($k['comm']);
+    if (!can('expenses', 'add')) unset($k['expense']);
+    if (!can('cash', 'add')) unset($k['cash']);
+    if (!can('vouchers', 'add')) unset($k['voucher']);
+    if (!can('vouchers')) unset($k['tickets']);
+    if (!can('invoices|bills|expenses|cash|vouchers')) unset($k['have']);
+    return $k;
+}
+
 function bank_line(int $id): ?array
 {
     return q('SELECT * FROM erp_bank WHERE id = ?', [$id])->fetch() ?: null;
@@ -124,10 +138,10 @@ function bank_context(): array
         if (!isset($c['used'][$link])) $rec[number_format($amt, 2, '.', '')][] = ['link' => $link, 'date' => $date, 'label' => $label . ' · ' . nice_date($date)];
     };
     foreach (q("SELECT p.id, p.paid_on, p.amount, i.id iid, i.kind, i.number, COALESCE(NULLIF(i.bill_name, ''), c.name) party FROM erp_payments p JOIN erp_invoices i ON i.id = p.invoice_id LEFT JOIN erp_parties c ON c.id = i.party_id WHERE p.mode <> 'Cash'")->fetchAll() as $r) {
-        $add('p:' . $r['id'], ($r['kind'] === 'sale' ? 1 : -1) * (float)$r['amount'], $r['paid_on'], 'Payment on ' . invoice_label(['id' => $r['iid']] + $r) . ', ' . $r['party']);
+        if (can($r['kind'] === 'sale' ? 'invoices' : 'bills')) $add('p:' . $r['id'], ($r['kind'] === 'sale' ? 1 : -1) * (float)$r['amount'], $r['paid_on'], 'Payment on ' . invoice_label(['id' => $r['iid']] + $r) . ', ' . $r['party']);
     }
-    foreach (q("SELECT * FROM erp_expenses WHERE pay_mode <> 'Cash'")->fetchAll() as $r) $add('x:' . $r['id'], -(float)$r['total'], $r['exp_date'], 'Expense, ' . expense_label($r));
-    foreach (q("SELECT * FROM erp_cash WHERE kind IN ('to_bank', 'from_bank')")->fetchAll() as $r) $add('c:' . $r['id'], -(float)$r['amount'], $r['cdate'], CASH_KINDS[$r['kind']][0]);
+    foreach (q("SELECT * FROM erp_expenses WHERE pay_mode <> 'Cash'")->fetchAll() as $r) if (can('expenses')) $add('x:' . $r['id'], -(float)$r['total'], $r['exp_date'], 'Expense, ' . expense_label($r));
+    foreach (q("SELECT * FROM erp_cash WHERE kind IN ('to_bank', 'from_bank')")->fetchAll() as $r) if (can('cash')) $add('c:' . $r['id'], -(float)$r['amount'], $r['cdate'], CASH_KINDS[$r['kind']][0]);
     $full = []; // events whose UPI and bank money is all matched already
     $c['events'] = q("SELECT e.id, e.name, e.venue, e.event_date, COALESCE(SUM(v.pay_upi + v.pay_bank), 0) got,
         (SELECT COALESCE(SUM(b.amount), 0) FROM erp_bank b WHERE b.link = CONCAT('e:', e.id)) matched
@@ -138,6 +152,13 @@ function bank_context(): array
     $c['days'] = [];
     foreach (q('SELECT event_id, vdate, SUM(pay_upi) upi, SUM(pay_bank) bank, SUM(pay_upi + pay_bank) both_ FROM erp_vouchers WHERE cancelled = 0 AND CONCAT(\'s:\', set_id) NOT IN (SELECT link FROM erp_bank WHERE link LIKE \'s:%\') GROUP BY event_id, vdate')->fetchAll() as $r) if (!isset($full[$r['event_id']])) {
         foreach (['upi', 'bank', 'both_'] as $k) if ((float)$r[$k] > 0) $c['days'][number_format((float)$r[$k], 2, '.', '')][] = $r;
+    }
+    // Only what this person has access to
+    if (!can('invoices', 'edit')) $c['sale'] = [];
+    if (!can('bills', 'edit')) $c['purchase'] = $c['comm'] = [];
+    if (!can('vouchers')) {
+        $c['events'] = $c['days'] = [];
+        foreach ($c['rec'] as $k => $xs) $c['rec'][$k] = array_values(array_filter($xs, function ($x) { return $x['link'][0] !== 'v'; }));
     }
     return $c;
 }
@@ -278,7 +299,7 @@ function bank_book_inner(int $id, array $f): string
     $amt = abs((float)$l['amount']);
     $on = $l['bdate'];
     $k = $f['kind'];
-    if (!isset(($in ? BANK_IN : BANK_OUT)[$k])) return 'Choose what this line is.';
+    if (!isset(bank_kinds($in)[$k])) return 'Choose what this line is.';
     $mode = bank_mode($l['narration']);
     $ref = mb_substr($l['ref'] !== '' ? $l['ref'] : $l['narration'], 0, 120);
     [$t, $rid] = array_pad(explode(':', $f['ref'], 2), 2, '');
@@ -287,6 +308,8 @@ function bank_book_inner(int $id, array $f): string
     $cat = $f['cat'];
     if ($k === 'have') {
         if (!preg_match('/^[pxcv]:\d+$/', $f['ref'])) return 'Choose which recorded entry it is, or pick another kind.';
+        $area = ['x' => 'expenses', 'c' => 'cash', 'v' => 'vouchers'][$t] ?? (access_doc((int)q('SELECT invoice_id FROM erp_payments WHERE id = ?', [$rid])->fetchColumn()) ?: 'invoices');
+        if (!can($area)) return 'You don’t have access to that entry.';
         if (q("SELECT COUNT(*) FROM erp_bank WHERE link = ?", [$f['ref']])->fetchColumn()) return 'Another line is already tied to that entry.';
         if (abs(bank_worth($t, $rid) - (float)$l['amount']) > 0.005) return 'That entry no longer matches this line’s amount.';
         if ($t === 'p') q("UPDATE erp_payments SET mode = ? WHERE id = ? AND mode = ''", [$mode, $rid]);
@@ -295,6 +318,7 @@ function bank_book_inner(int $id, array $f): string
     } elseif ($k === 'inv') {
         $inv = $t === 'i' ? invoice($rid) : null;
         if (!$inv || !in_array($inv['status'], ['issued', 'paid'], true)) return $in ? 'Choose the invoice.' : 'Choose the bill.';
+        if (!can($inv['kind'] === 'sale' ? 'invoices' : 'bills', 'edit')) return 'You don’t have access to record payments on that one.';
         $natural = ($inv['kind'] === 'sale') === $in; // otherwise it is a refund
         if (!$natural && $inv['balance'] >= -0.005) return invoice_label($inv) . ' has nothing to refund.';
         if ($natural && $inv['balance'] <= 0.005) return invoice_label($inv) . ' is already paid in full.';
@@ -346,6 +370,11 @@ function bank_undo(int $id): string
     $l = bank_line($id);
     if (!$l || $l['kind'] === '') return 'That line is not done yet.';
     $rid = (int)substr($l['link'], 2);
+    if ($l['made']) { // what the line made goes to the Bin, so it needs the right to delete it
+        $t = $l['link'][0];
+        $area = ['x' => 'expenses', 'c' => 'cash', 's' => 'vouchers', 'm' => 'bills'][$t] ?? (access_doc((int)q('SELECT invoice_id FROM erp_payments WHERE id = ?', [$rid])->fetchColumn()) ?: 'invoices|bills');
+        if (!can($area, $t === 'm' ? 'edit' : 'delete')) return 'Undoing this line would delete what it made, and you don’t have access to do that. Ask the owner.';
+    }
     if ($l['made']) switch ($l['link'][0]) {
         case 'p':
             $inv = q('SELECT invoice_id FROM erp_payments WHERE id = ?', [$rid])->fetchColumn();
