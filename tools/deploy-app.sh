@@ -63,7 +63,7 @@ for pair in "erp/.htaccess:$WEB/erp/.htaccess:CIRCULR-ERP" "erp/assets/.htaccess
 done
 
 mkdir -p "$WEB/api"
-cp api/booking.php api/hit.php api/outreach.php "$WEB/api/"
+cp api/booking.php api/hit.php api/outreach.php api/contacts.php "$WEB/api/"
 if [ -f "$WEB/api/.htaccess" ]; then
   grep -q "CIRCULR-API" "$WEB/api/.htaccess" || { printf '\n' >> "$WEB/api/.htaccess"; cat api/.htaccess >> "$WEB/api/.htaccess"; }
 else

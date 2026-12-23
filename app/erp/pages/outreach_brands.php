@@ -2,7 +2,7 @@
 // Every brand, who we know there, and a place to add more. Owner only.
 $s = clean_text($_GET['s'] ?? '', 80);
 $cat = clean_text($_GET['c'] ?? '', 60);
-$who = ($_GET['w'] ?? '') === 'none' ? 'none' : '';
+$who = in_array($_GET['w'] ?? '', ['none', 'new'], true) ? $_GET['w'] : '';
 $artists = q('SELECT * FROM outreach_artists ORDER BY name')->fetchAll();
 $err = ''; $paste = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -128,7 +128,9 @@ foreach (q('SELECT * FROM outreach_people ORDER BY id')->fetchAll() as $p) $save
 $empty = function (array $b) use ($people, $saved): bool { return empty($people[mb_strtolower($b['name'])]) && empty($saved[(int)$b['id']]); };
 $none = count(array_filter($every, $empty));
 $edit = q('SELECT p.*, b.name brand FROM outreach_people p JOIN outreach_brands b ON b.id = p.brand_id WHERE p.id = ?', [get_int('who')])->fetch();
-if ($who) $rows = array_values(array_filter($rows, $empty));
+$fresh = function (array $b) use ($saved): bool { foreach ($saved[(int)$b['id']] ?? [] as $p) if (strtotime($p['created_at']) > time() - 7 * 86400) return true; return false; };
+$new = count(array_filter($every, $fresh));
+if ($who) $rows = array_values(array_filter($rows, $who === 'new' ? $fresh : $empty));
 $tick = array_sum(array_map(function ($r) use ($saved) { return count($saved[(int)$r['id']] ?? []); }, $rows));
 $link = function (array $o) use ($s, $cat, $who): string { return h(url('outreach_brands', array_filter($o + ['s' => $s, 'c' => $cat, 'w' => $who], 'strlen'))); };
 $catPick = function (string $v, string $new) use ($cats): string {
@@ -140,6 +142,7 @@ $pick = '<select name="artist" required>' . (count($artists) === 1 ? '' : '<opti
 page_start('Outreach brands', 'outreach');
 echo head_row('OUTREACH', 'Brands & contacts', btn(url('outreach'), 'Back to Outreach'));
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
+if (or_get('feed_key') !== '' && or_get('feed_last') !== '') echo '<div class="flash info"><span>Last automatic update, ' . h(date('j M, H:i', strtotime(or_get('feed_seen') ?: 'now'))) . ': ' . h(or_get('feed_last')) . '. <a href="' . h(url('outreach_brands', ['w' => 'new'])) . '">See what’s new</a></span></div>';
 if (!$artists): ?><section class="card"><p class="empty">Add an artist first. <a href="<?= h(url('outreach_settings')) ?>">Open Outreach settings</a></p></section>
 <?php else: ?>
 <?php if ($edit): ?><section class="card stack"><h2><?= h($edit['brand']) ?></h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="person"><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>"><div class="fields">
@@ -165,7 +168,7 @@ if (!$artists): ?><section class="card"><p class="empty">Add an artist first. <a
 <details<?= $err !== '' && post('act') === 'sheet' ? ' open' : '' ?>><summary>Or paste it</summary><label>The whole tab, headings included<textarea name="sheet" rows="8"></textarea></label></details>
 <div><button class="btn pri" type="submit">Add these</button></div></form></section>
 <form class="filters" method="get"><input type="hidden" name="p" value="outreach_brands"><input type="hidden" name="w" value="<?= h($who) ?>">
-<a class="pill<?= $cat === '' && !$who && !$only && $s === '' ? ' on' : '' ?>" href="<?= h(url('outreach_brands')) ?>">All (<?= $total ?>)</a><a class="pill<?= $who ? ' on' : '' ?>" href="<?= $link(['w' => $who ? '' : 'none']) ?>">No contact yet (<?= $none ?>)</a>
+<a class="pill<?= $cat === '' && !$who && !$only && $s === '' ? ' on' : '' ?>" href="<?= h(url('outreach_brands')) ?>">All (<?= $total ?>)</a><a class="pill<?= $who === 'none' ? ' on' : '' ?>" href="<?= $link(['w' => $who === 'none' ? '' : 'none']) ?>">No contact yet (<?= $none ?>)</a><?php if ($new || $who === 'new'): ?><a class="pill<?= $who === 'new' ? ' on' : '' ?>" href="<?= $link(['w' => $who === 'new' ? '' : 'new']) ?>">New this week (<?= $new ?>)</a><?php endif; ?>
 <label class="inline">Category<select name="c" data-autosubmit><option value="">All categories</option><?php foreach ($cats as $k => $x) if ((string)$k !== '') echo '<option value="' . h((string)$k) . '"' . ($cat === (string)$k ? ' selected' : '') . '>' . h((string)$k) . ' (' . (int)$x . ')</option>'; ?></select></label>
 <label class="inline">Brand<select name="n" data-autosubmit><option value="">All brands</option><?php foreach ($every as $b) if ($cat === '' || in_array($cat, or_cats($b), true)) echo '<option value="' . h($b['name']) . '"' . ($only && $only['id'] === $b['id'] ? ' selected' : '') . '>' . h($b['name']) . '</option>'; ?></select></label>
 <label class="inline"><span class="sr">Search</span><input name="s" value="<?= h($only ? '' : $s) ?>" placeholder="Search brands"></label><button class="btn sm" type="submit">Search</button></form>

@@ -4,6 +4,20 @@ $err = '';
 $NUM = ['per_artist' => ['New emails per artist per day', 1, 10], 'gap' => ['Days between follow-ups', 1, 60], 'max' => ['Number of follow-ups', 0, 10], 'cap' => ['Most emails per day, follow-ups included', 1, 200], 'from' => ['Send from (hour, 0 to 23)', 0, 23], 'until' => ['Send until (hour)', 1, 24]];
 $P = $_SERVER['REQUEST_METHOD'] === 'POST';
 $act = $P ? post('act') : '';
+if ($act === 'feed_key') {
+    $key = 'cot_' . bin2hex(random_bytes(24));
+    or_set('feed_key', hash('sha256', $key));
+    or_set('feed_seen', '');
+    or_log('New import key');
+    $_SESSION['outreach_feed_key'] = $key; // shown once
+    redirect('outreach_settings');
+}
+if ($act === 'feed_off') {
+    or_set('feed_key', '');
+    or_log('Automatic contacts turned off');
+    flash('Automatic contacts are off. The old key no longer works. Contacts already added are kept.');
+    redirect('outreach_settings');
+}
 if ($act === 'key') {
     $key = 'cot_' . bin2hex(random_bytes(24));
     or_set('key', hash('sha256', $key));
@@ -54,6 +68,8 @@ if ($act === 'key') {
     q('DELETE FROM outreach_block WHERE value = ?', [post('value', 190)]);
     flash('Taken off the list. Their contacts stay stopped until you start them again.'); redirect('outreach_settings');
 }
+$feed = $_SESSION['outreach_feed_key'] ?? '';
+unset($_SESSION['outreach_feed_key']);
 $key = $_SESSION['outreach_key'] ?? '';
 unset($_SESSION['outreach_key']);
 $g = function (string $k) use ($err, $act): string { return $err !== '' && isset($_POST[$k]) && in_array($act, ['rules', 'texts'], true) ? post($k, 5000) : or_get($k); };
@@ -63,12 +79,20 @@ $block = q('SELECT * FROM outreach_block ORDER BY value')->fetchAll();
 page_start('Outreach settings', 'outreach');
 echo head_row('OUTREACH · ONLY YOU CAN SEE THIS', 'Outreach settings', btn(url('outreach'), 'Back to Outreach'));
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
+if ($feed !== ''): ?>
+<section class="card warn-card stack"><h2>Your import key: copy it now</h2><p>This is shown <b>once</b>. Paste it only into the secure form Claude opens for circulrentertainment.com.</p><code class="key"><?= h($feed) ?></code><p class="hint">Treat it like a password. Don’t send it to anyone or paste it into a chat. All it can do is see which brands have no contact and add people to them.</p></section>
+<?php endif;
 if ($key !== ''): ?>
 <section class="card warn-card stack"><h2>Your connection key: copy it now</h2><p>This is shown <b>once</b>. In the outreach Apps Script, paste it between the quotes on the <b>KEY</b> line near the top. Save, choose <b>connect</b> and click <b>Run</b>.</p><code class="key"><?= h($key) ?></code><p class="hint">Treat it like a password. Don’t send it to anyone or paste it into a chat.</p></section>
 <?php endif; ?>
 <section class="card stack"><h2>Outreach Gmail</h2>
 <p><?= or_connected() ? 'Connected to <b>' . h(or_get('mailbox')) . '</b>. Last heard from ' . h(date('j M Y, H:i', strtotime(or_get('seen')))) . '. Signature: ' . (or_get('signature') === '1' ? 'found.' : '<b>not found</b> in its Gmail settings.') : (or_get('key') === '' ? 'Not connected yet.' : (or_get('seen') === '' ? 'Waiting for the script to connect with the key.' : 'Not heard from since ' . h(date('j M Y, H:i', strtotime(or_get('seen')))) . '. In the outreach Apps Script, choose “connect” and click Run to see what’s wrong.')) ?></p>
 <form method="post"<?= or_get('key') !== '' ? ' data-confirm="Make a new key? The old one stops working at once, so you’ll need to paste the new one into the script."' : '' ?>><?= csrf_field() ?><input type="hidden" name="act" value="key"><button class="btn<?= or_get('key') === '' ? ' pri' : '' ?>" type="submit"><?= or_get('key') === '' ? 'Make a connection key' : 'Make a new key' ?></button></form></section>
+<section class="card stack"><h2>Automatic contacts</h2>
+<p><?= or_get('feed_key') === '' ? 'Off. Turn this on to let Claude look up brand contacts in your Apollo account every day and add them here by itself.' : (or_get('feed_seen') === '' ? 'Waiting for the first update.' : 'On. Last update ' . h(date('j M Y, H:i', strtotime(or_get('feed_seen')))) . (or_get('feed_last') !== '' ? ': ' . h(or_get('feed_last')) : '') . '.') ?></p>
+<p class="hint">It only adds people to brands you already have. No emails are written or sent: you still choose the artist and approve every email.</p>
+<div class="acts"><form method="post"<?= or_get('feed_key') !== '' ? ' data-confirm="Make a new key? The old one stops working at once."' : '' ?>><?= csrf_field() ?><input type="hidden" name="act" value="feed_key"><button class="btn<?= or_get('feed_key') === '' ? ' pri' : '' ?>" type="submit"><?= or_get('feed_key') === '' ? 'Make an import key' : 'Make a new import key' ?></button></form><?php if (or_get('feed_key') !== ''): ?>
+<form method="post" data-confirm="Turn off automatic contacts?"><?= csrf_field() ?><input type="hidden" name="act" value="feed_off"><button class="btn" type="submit">Turn off</button></form><?php endif; ?></div></section>
 <?php if (!or_live()): ?>
 <section class="card stack"><h2>Go live</h2><p>Outreach is in <b>test mode</b>: every email goes to <?= h(or_get('inbox') ?: 'your own inbox') ?>, never to a brand. Going live clears the test results and every approval, so nothing is sent until you approve it again. To stop later, use Pause.</p>
 <form method="post" class="inline-form" data-confirm="From now on, approved emails go to real brands. Go live?"><?= csrf_field() ?><input type="hidden" name="act" value="live"><label class="inline">Type LIVE<input name="word" size="8" autocomplete="off" required></label><button class="btn danger" type="submit">Go live</button></form></section>

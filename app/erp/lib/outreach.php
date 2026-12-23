@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 const OR_STATUSES = ['Draft', 'Backup', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
 const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'per_artist' => '1', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
-    'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'run_sends' => '0', 'checked' => '', 'last' => ''];
+    'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'run_sends' => '0', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => ''];
 const OR_FIELDS = ['first', 'artist', 'artistFirst', 'brand', 'category', 'act', 'fit', 'reach', 'audience', 'past', 'she', 'her', 'their', 'me', 'role'];
 
 function or_get(string $k, ?string $set = null): string
@@ -239,6 +239,45 @@ function or_person_add(int $brand, string $name, string $title, string $email): 
     if (q('INSERT IGNORE INTO outreach_people (brand_id, name, title, email, created_at) VALUES (?, ?, ?, ?, NOW())', [$brand, $name, $title, $email])->rowCount()) return true;
     q("UPDATE outreach_people SET name = IF(name = '', ?, name), title = IF(title = '', ?, title) WHERE brand_id = ? AND email = ?", [$name, $title, $brand, $email]);
     return false;
+}
+
+/** Brands with nobody saved and nobody written to. One searched without luck is left alone for 90 days. */
+function or_feed_brands(): array
+{
+    $busy = [];
+    foreach (q('SELECT brands FROM outreach_contacts')->fetchAll(PDO::FETCH_COLUMN) as $l) foreach (or_brands($l) as $b) $busy[mb_strtolower($b)] = 1;
+    $o = [];
+    foreach (q('SELECT * FROM outreach_brands b WHERE (tried_on IS NULL OR tried_on < CURDATE() - INTERVAL 90 DAY) AND NOT EXISTS (SELECT 1 FROM outreach_people p WHERE p.brand_id = b.id) ORDER BY category, name')->fetchAll() as $b) {
+        if (!isset($busy[mb_strtolower($b['name'])])) $o[] = ['name' => $b['name'], 'categories' => or_cats($b)];
+    }
+    return $o;
+}
+
+/** What the daily search found: contacts [brand, name, title, email] and none [brands with nobody suitable]. Adds only. */
+function or_feed_add(array $in): array
+{
+    $rows = array_filter(is_array($in['contacts'] ?? null) ? $in['contacts'] : [], 'is_array');
+    $none = array_filter(is_array($in['none'] ?? null) ? $in['none'] : [], 'is_string');
+    if (count($rows) > 500 || count($none) > 1000) return ['ok' => false, 'error' => 'Send up to 500 contacts at a time.'];
+    $ids = [];
+    foreach (q('SELECT id, name FROM outreach_brands')->fetchAll() as $b) $ids[or_key($b['name'])] = $b;
+    $added = []; $skipped = []; $known = 0;
+    db()->beginTransaction();
+    foreach ($rows as $r) {
+        $brand = clean_text($r['brand'] ?? '', 120); $b = $ids[or_key($brand)] ?? null; $e = or_email(clean_text($r['email'] ?? '', 190));
+        $why = !$b ? 'not a brand in the ERP' : ($e === '' ? 'not an email address' : (or_blocked($e) !== '' ? 'on the do-not-contact list' : ''));
+        if ($why !== '') { $skipped[] = $brand . ': ' . $why; continue; }
+        $name = clean_text($r['name'] ?? '', 120); $title = clean_text($r['title'] ?? '', 120);
+        if (or_person_add((int)$b['id'], $name, $title, $e)) $added[] = ['brand' => $b['name'], 'name' => $name, 'title' => $title, 'email' => $e];
+        else $known++;
+    }
+    foreach ($none as $n) if (isset($ids[or_key($n)])) q('UPDATE outreach_brands SET tried_on = CURDATE() WHERE id = ?', [$ids[or_key($n)]['id']]);
+    $say = count($added) . (count($added) === 1 ? ' contact' : ' contacts') . ' added';
+    or_log('Contacts added automatically', null, $say . ($added ? ': ' . implode(', ', array_map(function ($a) { return $a['brand'] . ' (' . ($a['name'] !== '' ? $a['name'] : $a['email']) . ')'; }, $added)) : ''));
+    or_set('feed_seen', date('Y-m-d H:i:s'));
+    or_set('feed_last', $say . ($none ? ', nobody suitable at ' . count($none) . (count($none) === 1 ? ' brand' : ' brands') : ''));
+    db()->commit();
+    return ['added' => $added, 'already_there' => $known, 'skipped' => $skipped, 'left' => count(or_feed_brands())];
 }
 
 /** The spelling already here for a typed brand and category, so "Cafe X" doesn't become a second "Café X". */
