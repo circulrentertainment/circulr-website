@@ -41,7 +41,7 @@ function get_int(string $k): int
 }
 
 const ERP_NAV = [
-    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills',
+    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'expenses' => 'Expenses',
     'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings',
     'reports' => 'GST reports', 'settings' => 'Settings', 'bin' => 'Bin',
 ];
@@ -64,9 +64,10 @@ function page_start(string $title, string $active): void
         . '<main class="main">' . take_flash();
 }
 
-function page_end(): void
+function page_end(string $script = ''): void
 {
-    echo '</main></div><script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script></body></html>';
+    echo '</main></div><script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script>'
+        . ($script !== '' ? '<script src="/erp/assets/' . h($script) . '?v=' . ERP_ASSET_VER . '"></script>' : '') . '</body></html>';
 }
 
 /** A bare page (sign-in, set-up, errors). */

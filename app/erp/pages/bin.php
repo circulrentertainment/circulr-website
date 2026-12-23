@@ -1,5 +1,5 @@
 <?php
-// The Bin: deleted invoices, bills, drafts, clients, vendors, payments and their files.
+// The Bin: deleted invoices, bills, drafts, expenses, clients, vendors, payments and their files.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['act'] ?? '';
     $id = (int)($_POST['id'] ?? 0);

@@ -3,7 +3,9 @@ $id = get_int('id');
 $inv = $id ? invoice($id) : null;
 $kind = $inv ? $inv['kind'] : ((($_GET['kind'] ?? '') === 'purchase') ? 'purchase' : 'sale');
 $isSale = $kind === 'sale';
-if ($inv && ($inv['status'] === 'cancelled' || ($isSale && $inv['status'] !== 'draft'))) {
+$uploaded = $inv && !empty($inv['uploaded']); // made before the ERP and uploaded: always editable
+$ownNumber = $isSale && $uploaded;
+if ($inv && ($inv['status'] === 'cancelled' || ($isSale && $inv['status'] !== 'draft' && !$uploaded))) {
     flash($isSale ? 'An issued invoice can’t be changed. Cancel it and make a new one if something is wrong.' : 'A cancelled bill can’t be changed.', 'warn');
     redirect('invoice', ['id' => $id]);
 }
@@ -22,7 +24,9 @@ $err = '';
 $v = [
     'party_id' => $inv['party_id'] ?? 0, 'inv_date' => $inv['inv_date'] ?? date('Y-m-d'),
     'due_date' => $inv['due_date'] ?? '', 'pos' => $inv['pos'] ?? '', 'event_ref' => $inv['event_ref'] ?? '',
-    'notes' => $inv['notes'] ?? '', 'number' => $isSale ? '' : ($inv['number'] ?? ''), 'linked_id' => $inv['linked_id'] ?? 0,
+    'notes' => $inv['notes'] ?? '', 'number' => $isSale && !$uploaded ? '' : ($inv['number'] ?? ''),
+    'tax_type' => $inv && (bool)$inv['intra'] !== ($inv['pos'] === $home) ? ($inv['intra'] ? 'intra' : 'inter') : '',
+    'round_off' => (float)($inv['round_off'] ?? 0), 'linked_id' => $inv['linked_id'] ?? 0,
     'want_number' => $inv['want_number'] ?? '',
     'bill_name' => $inv['bill_name'] ?? '', 'bill_address' => (string)($inv['bill_address'] ?? ''), 'bill_gstin' => $inv['bill_gstin'] ?? '', 'bill_pan' => $inv['bill_pan'] ?? '',
     'update_client' => '1',
@@ -60,7 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v['event_ref'] = post('event_ref', 200);
     $v['notes'] = post('notes', 2000);
     $v['number'] = post('number', 40);
-    $v['want_number'] = $isSale ? post('want_number', 40) : '';
+    $v['tax_type'] = in_array($_POST['tax_type'] ?? '', ['intra', 'inter'], true) ? $_POST['tax_type'] : '';
+    $v['round_off'] = round_off_value($_POST['round_off'] ?? 0);
+    $v['want_number'] = $isSale && !$ownNumber ? post('want_number', 40) : '';
     foreach (['bill_name' => 200, 'bill_gstin' => 20, 'bill_pan' => 12] as $k => $mx) $v[$k] = post($k, $mx);
     $v['bill_gstin'] = strtoupper(str_replace(' ', '', $v['bill_gstin']));
     $v['bill_pan'] = strtoupper(str_replace(' ', '', $v['bill_pan']));
@@ -94,6 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $party = $newParty ? $np : party((int)$v['party_id']);
     if ($newParty) $err = party_error($np) ?: party_cert_error('np_cert');
     elseif (!$party) $err = $isSale ? 'Choose who the invoice is for, or upload their GST certificate.' : 'Choose who the bill is from.';
+    if (!$err && $ownNumber) $err = number_error($v['number'], (int)$id);
     if (!$err && $isSale && $v['want_number'] !== '') $err = number_error($v['want_number'], (int)$id);
     if (!$err && array_filter($lines, function ($l) { return $l['new_artist'] === ''; })) $err = 'Type the name of the new artist or service, or pick one from the list.';
     if (!$err && !$newParty && $party) {
@@ -134,8 +141,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         if ($v['bill_pan'] === '' && $v['bill_gstin'] !== '') $v['bill_pan'] = substr($v['bill_gstin'], 2, 10);
-        $intra = $v['pos'] === $home;
+        if (!$isSale && !$newParty) foreach (['name', 'address', 'gstin', 'pan'] as $k) $v['bill_' . $k] = (string)$party[$k];
+        $intra = $v['tax_type'] !== '' ? $v['tax_type'] === 'intra' : $v['pos'] === $home;
         $t = gst_totals($lines, $intra, (float)$v['tds_rate']);
+        $t['total'] = round($t['total'] + $v['round_off'], 2);
         $due = preg_match('/^\d{4}-\d{2}-\d{2}$/', $v['due_date']) ? $v['due_date'] : null;
         $linked = $v['linked_id'] ?: null;
         $pdo = db();
@@ -143,7 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($inv) {
             q('UPDATE erp_invoices SET number = ?, party_id = ?, inv_date = ?, due_date = ?, pos = ?, intra = ?, event_ref = ?, notes = ?, linked_id = ?,
                taxable = ?, cgst = ?, sgst = ?, igst = ?, total = ?, tds_rate = ?, tds = ?, updated_at = NOW() WHERE id = ?',
-              [$isSale ? $inv['number'] : $v['number'], $v['party_id'], $v['inv_date'], $due, $v['pos'], $intra ? 1 : 0, $v['event_ref'], $v['notes'], $linked,
+              [$isSale && !$ownNumber ? $inv['number'] : $v['number'], $v['party_id'], $v['inv_date'], $due, $v['pos'], $intra ? 1 : 0, $v['event_ref'], $v['notes'], $linked,
                $t['taxable'], $t['cgst'], $t['sgst'], $t['igst'], $t['total'], (float)$v['tds_rate'], $t['tds'], $id]);
             q('DELETE FROM erp_invoice_lines WHERE invoice_id = ?', [$id]);
         } else {
@@ -155,19 +164,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                (float)$v['tds_rate'], $t['tds'], fy_of($v['inv_date'])]);
             $id = (int)$pdo->lastInsertId();
         }
-        q('UPDATE erp_invoices SET want_number = ?, bill_name = ?, bill_address = ?, bill_gstin = ?, bill_pan = ? WHERE id = ?',
-          [$v['want_number'], $v['bill_name'], $v['bill_address'], $v['bill_gstin'], $v['bill_pan'], $id]);
+        q('UPDATE erp_invoices SET round_off = ?, want_number = ?, bill_name = ?, bill_address = ?, bill_gstin = ?, bill_pan = ? WHERE id = ?',
+          [$v['round_off'], $v['want_number'], $v['bill_name'], $v['bill_address'], $v['bill_gstin'], $v['bill_pan'], $id]);
         foreach ($t['lines'] as $n => $l) {
             q('INSERT INTO erp_invoice_lines (invoice_id, pos_no, product_id, description, work, city, sac, qty, rate, gst_rate, amount, tax) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
               [$id, $n + 1, $l['product_id'], $l['description'], $l['work'], $l['city'], $l['sac'], $l['qty'], $l['rate'], $l['gst_rate'], $l['amount'], $l['tax']]);
         }
+        if ($ownNumber) {
+            $fy = fy_of($v['inv_date']);
+            q('UPDATE erp_invoices SET fy = ?, seq = ? WHERE id = ?', [$fy, free_seq(seq_from_number($v['number'], $fy), $fy, $id), $id]);
+        } elseif (!$isSale) {
+            q('UPDATE erp_invoices SET fy = ? WHERE id = ?', [fy_of($v['inv_date']), $id]);
+        }
         $pdo->commit();
-        if ($isSale && ($_POST['act'] ?? '') === 'issue') {
+        if ($inv) payment_status_refresh($id); // a changed total can change paid / unpaid
+        if ($isSale && !$ownNumber && ($_POST['act'] ?? '') === 'issue') {
             $no = assign_number($id);
             erp_log('invoice_issued', $no);
             flash('Invoice ' . $no . ' issued.');
         } else {
-            flash($isSale ? 'Draft saved.' : 'Bill saved.');
+            flash($ownNumber ? 'Invoice ' . $v['number'] . ' saved.' : ($isSale ? 'Draft saved.' : 'Bill saved.'));
         }
         redirect('invoice', ['id' => $id]);
     }
@@ -182,9 +198,9 @@ $works = ['Corporate Show', 'Brand Work', 'College Fest', 'Wedding', 'Private Pa
 foreach (q("SELECT DISTINCT work FROM erp_invoice_lines WHERE work <> '' ORDER BY work LIMIT 100")->fetchAll(PDO::FETCH_COLUMN) as $w) if (!in_array($w, $works, true)) $works[] = $w;
 $showNew = $v['party_id'] === 'new';
 $sales = $isSale ? [] : q("SELECT i.id, i.number, p.name FROM erp_invoices i LEFT JOIN erp_parties p ON p.id = i.party_id WHERE i.kind = 'sale' AND i.status <> 'draft' ORDER BY i.inv_date DESC LIMIT 200")->fetchAll();
-$title = $inv ? ($isSale ? 'Edit draft invoice' : 'Edit purchase bill') : ($isSale ? 'New sales invoice' : 'New purchase bill');
+$title = $inv ? ($ownNumber ? 'Edit uploaded invoice' : ($isSale ? 'Edit draft invoice' : 'Edit purchase bill')) : ($isSale ? 'New sales invoice' : 'New purchase bill');
 page_start($title, $isSale ? 'invoices' : 'bills');
-echo head_row($isSale ? 'SALES' : 'PURCHASES', $title);
+echo head_row($isSale ? 'SALES' : 'PURCHASES', $title, $inv && invoice_file_path($inv) !== '' ? '<a class="btn" target="_blank" rel="noopener" href="' . h(url('invoicefile', ['id' => $inv['id']])) . '">Open uploaded file</a>' : '');
 if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 ?>
 <form method="post" enctype="multipart/form-data" class="inv-form" data-home="<?= h($home) ?>" data-kind="<?= h($kind) ?>">
@@ -216,13 +232,18 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
     </div>
     <?php endif; ?>
     <?php if (!$isSale): ?><label>Their bill no.<input name="number" value="<?= h($v['number']) ?>" maxlength="40"></label><?php endif; ?>
-    <?php if ($isSale): ?><label class="span2" id="sec-details">Invoice number<input name="want_number" value="<?= h($v['want_number']) ?>" maxlength="40" class="mono" placeholder="Automatic: <?= h(next_invoice_number_preview()) ?>">
+    <?php if ($ownNumber): ?><label class="span2" id="sec-details">Invoice number<input name="number" value="<?= h($v['number']) ?>" maxlength="40" class="mono" required></label><?php endif; ?>
+    <?php if ($isSale && !$ownNumber): ?><label class="span2" id="sec-details">Invoice number<input name="want_number" value="<?= h($v['want_number']) ?>" maxlength="40" class="mono" placeholder="Automatic: <?= h(next_invoice_number_preview()) ?>">
       <span class="hint">Leave empty for the next number in order, or type your own. It is given when you issue the invoice.</span></label><?php endif; ?>
     <label><?= $isSale ? 'Invoice date' : 'Bill date' ?><input type="date" name="inv_date" value="<?= h($v['inv_date']) ?>" required></label>
     <label>Payment due<input type="date" name="due_date" value="<?= h((string)$v['due_date']) ?>"></label>
     <label class="span2">Place of supply (client’s state)
       <select name="pos" data-pos><option value="">Same as the <?= $isSale ? 'client' : 'vendor' ?>’s state</option><?= state_options((string)$v['pos']) ?></select>
     </label>
+    <?php if (!$isSale || $uploaded): ?>
+    <label>GST charged as<select name="tax_type" data-taxtype><?php foreach (['' => 'Automatic, from the state', 'intra' => 'CGST + SGST', 'inter' => 'IGST'] as $k => $l) echo '<option value="' . $k . '"' . ($k === $v['tax_type'] ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
+    <label>Round off (₹)<input name="round_off" value="<?= $v['round_off'] ? h(number_format((float)$v['round_off'], 2, '.', '')) : '' ?>" inputmode="decimal" placeholder="0.00" data-round></label>
+    <?php endif; ?>
     <?php if ($isSale): ?>
     <label class="span2">Event / reference (for your records)<input name="event_ref" value="<?= h($v['event_ref']) ?>" maxlength="200" placeholder="e.g. Annual day, 10 Jan 2027, Mumbai"></label>
     <?php else: ?>
@@ -269,11 +290,14 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
   <div class="row" data-intra><span>CGST</span><b data-o="cgst">—</b></div>
   <div class="row" data-intra><span>SGST</span><b data-o="sgst">—</b></div>
   <div class="row" data-inter><span>IGST</span><b data-o="igst">—</b></div>
+  <?php if (!$isSale || $uploaded): ?><div class="row"><span>Round off</span><b data-o="round">—</b></div><?php endif; ?>
   <hr>
   <div class="row total"><span>Total</span><b data-o="total">—</b></div>
   <?php if (!$isSale): ?><div class="row"><span>TDS deducted</span><b data-o="tds">—</b></div><div class="row"><span>You pay the vendor</span><b data-o="net">—</b></div><?php endif; ?>
   <p class="why" data-why></p>
-  <?php if ($isSale): ?>
+  <?php if ($ownNumber): ?>
+    <button class="btn pri" type="submit" name="act" value="save">Save changes</button>
+  <?php elseif ($isSale): ?>
     <button class="btn" type="submit" name="act" value="draft">Save draft</button>
     <button class="btn pri" type="submit" name="act" value="issue" data-confirm="Issue this invoice? It gets the next invoice number and can’t be edited afterwards.">Save &amp; issue</button>
   <?php else: ?>

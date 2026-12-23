@@ -15,7 +15,8 @@ if ($filter !== 'all') {
 $title = $kind === 'sale' ? 'Sales invoices' : 'Purchase bills';
 page_start($title, $route);
 echo head_row($kind === 'sale' ? 'SALES' : 'PURCHASES · ARTIST FEES AND OTHER COSTS', $title,
-    btn(url('invoice_edit', ['kind' => $kind]), $kind === 'sale' ? '+ New sales invoice' : '+ New purchase bill', true));
+    btn(url('invoice_import', ['kind' => $kind]), $kind === 'sale' ? 'Upload past invoices' : 'Upload bills')
+    . btn(url('invoice_edit', ['kind' => $kind]), $kind === 'sale' ? '+ New sales invoice' : '+ New purchase bill', true));
 $tabs = ['all' => 'All', 'draft' => 'Drafts', 'open' => 'Unpaid', 'overdue' => 'Overdue', 'paid' => 'Paid', 'cancelled' => 'Cancelled'];
 echo '<form class="filters" method="get"><input type="hidden" name="p" value="' . h($route) . '">';
 foreach ($tabs as $k => $l) echo '<a class="pill' . ($k === $filter ? ' on' : '') . '" href="' . h(url($route, ['f' => $k, 'm' => $month])) . '">' . h($l) . '</a>';
@@ -27,7 +28,7 @@ echo '<label class="inline">Month <input type="month" name="m" value="' . h($mon
   <th scope="col"><?= $kind === 'sale' ? 'Invoice' : 'Their bill no.' ?></th><th scope="col">Date</th><th scope="col"><?= $kind === 'sale' ? 'Client' : 'Vendor' ?></th>
   <th scope="col" class="r">Taxable</th><th scope="col" class="r">GST</th><th scope="col" class="r">Total</th><th scope="col" class="r">Balance</th><th scope="col">Status</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?>
-  <tr><td><a class="mono" href="<?= h(url('invoice', ['id' => $r['id']])) ?>"><?= h(invoice_label($r)) ?></a></td><td><?= h(nice_date($r['inv_date'])) ?></td><td><?= h($r['party_name']) ?></td>
+  <tr><td><a class="mono" href="<?= h(url('invoice', ['id' => $r['id']])) ?>"><?= h(invoice_label($r)) ?></a><?= $r['uploaded'] ? '<br><span class="muted small">Uploaded</span>' : '' ?></td><td><?= h(nice_date($r['inv_date'])) ?></td><td><?= h($r['party_name']) ?></td>
   <td class="r"><?= money((float)$r['taxable']) ?></td><td class="r"><?= money((float)$r['cgst'] + (float)$r['sgst'] + (float)$r['igst']) ?></td><td class="r"><b><?= money((float)$r['total']) ?></b></td>
   <td class="r"><?= in_array($r['status'], ['draft', 'cancelled'], true) ? '—' : money(max(0, $r['balance'])) ?></td><td><?= status_chip($r['shown_status']) ?></td></tr>
 <?php endforeach; ?>

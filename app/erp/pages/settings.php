@@ -108,8 +108,8 @@ $hasSig = is_file(CIRCULR_PRIVATE . '/signature.img');
   <?php endforeach; ?>
   <?php if ($title === 'Invoices'): ?>
     <p class="hint span2">Your next invoice will be <b class="mono"><?= h(next_invoice_number_preview()) ?></b>. If your last invoice this year was CE/<?= h('20' . substr($fy, 0, 2) . substr($fy, 3, 2)) ?>/TI/004, set the next number to 5.</p>
-    <label class="span2">Signature (PNG or JPG, ideally on a white or clear background)
-      <input type="file" name="signature" accept="image/png,image/jpeg">
+    <label class="span2">Signature (PDF, JPG or PNG, ideally on a white or clear background)
+      <input type="file" name="signature" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png">
       <?php if ($hasSig): ?><span class="hint">Saved signature:</span><img class="sig-prev" src="<?= h(url('signature', ['v' => (string)filemtime(CIRCULR_PRIVATE . '/signature.img')])) ?>" alt="Current signature"><?php else: ?><span class="hint"><b>No signature yet.</b> Until you add one, invoices have an empty space above “Authorized Signatory”.</span><?php endif; ?>
     </label>
   <?php endif; ?>

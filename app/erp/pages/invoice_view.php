@@ -58,7 +58,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $p = $isSale ? array_merge($inv['party'], bill_to($inv)) : $inv['party'];
 $actions = '';
-if ($isSale && $inv['status'] === 'draft') $actions .= btn(url('invoice_edit', ['id' => $id]), 'Edit draft');
+$editable = $inv['status'] === 'draft' || ($inv['uploaded'] && $inv['status'] !== 'cancelled'); // ones you uploaded stay editable
+$hasFile = invoice_file_path($inv) !== '';
+if ($hasFile) $actions .= '<a class="btn" target="_blank" rel="noopener" href="' . h(url('invoicefile', ['id' => $id])) . '">Open uploaded file</a>';
+if ($isSale && $editable) $actions .= btn(url('invoice_edit', ['id' => $id]), $inv['status'] === 'draft' ? 'Edit draft' : 'Edit invoice');
 if (!$isSale && $inv['status'] !== 'cancelled') $actions .= btn(url('invoice_edit', ['id' => $id]), 'Edit bill');
 if ($isSale) $actions .= btn(url('invoice_print', ['id' => $id]), $inv['status'] === 'draft' ? 'Preview' : 'Print / save PDF', $inv['status'] !== 'draft');
 
@@ -71,7 +74,7 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
     <div class="meta">
       <div><div class="eyebrow"><?= $isSale ? 'BILL TO' : 'FROM' ?></div><b><?= h($p['name']) ?></b><br><span class="pre"><?= h($p['address']) ?></span>
         <?= $p['gstin'] ? '<br>GSTIN ' . h($p['gstin']) : '' ?><br><?= h(state_name($inv['pos'])) ?> (<?= h($inv['pos']) ?>)</div>
-      <div><div class="eyebrow">STATUS</div><?= status_chip($inv['shown_status']) ?>
+      <div><div class="eyebrow">STATUS</div><?= status_chip($inv['shown_status']) ?><?= $inv['uploaded'] ? ' <span class="chip">Uploaded</span>' : '' ?>
         <?= $inv['due_date'] ? '<br>Due ' . h(nice_date($inv['due_date'])) : '' ?>
         <?= $inv['event_ref'] ? '<br><span class="muted">' . h($inv['event_ref']) . '</span>' : '' ?>
         <?php if (!$isSale && $inv['linked_id']) { $li = invoice((int)$inv['linked_id']); if ($li) echo '<br>For <a href="' . h(url('invoice', ['id' => $li['id']])) . '">' . h(invoice_label($li)) . '</a>'; } ?></div>
@@ -115,6 +118,7 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
   <?php else: ?>
     <div class="row"><span>IGST</span><b><?= money((float)$inv['igst']) ?></b></div>
   <?php endif; ?>
+  <?php if ((float)$inv['round_off'] != 0): ?><div class="row"><span>Round off</span><b><?= money((float)$inv['round_off']) ?></b></div><?php endif; ?>
   <hr>
   <div class="row total"><span>Total</span><b><?= money((float)$inv['total']) ?></b></div>
   <?php if ((float)$inv['tds'] > 0): ?><div class="row"><span>TDS deducted</span><b>−<?= money((float)$inv['tds']) ?></b></div><?php endif; ?>
@@ -144,10 +148,10 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
 </div>
 <?php if ($isSale): ?>
 <section class="stack" aria-label="Invoice as your client will see it">
-  <div class="card-h" style="padding:0"><h2>As your client will see it</h2><div class="actions"><?= $inv['status'] === 'draft' ? btn(url('invoice_edit', ['id' => $id]), 'Edit everything', true) : '' ?><?= btn(url('invoice_print', ['id' => $id]), 'Print / save PDF') ?></div></div>
-  <?php if ($inv['status'] === 'draft'): ?><p class="hint">Click any orange “Edit” label on the invoice to change that part.</p><?php endif; ?>
+  <div class="card-h" style="padding:0"><h2>As your client will see it</h2><div class="actions"><?= $editable ? btn(url('invoice_edit', ['id' => $id]), 'Edit everything', true) : '' ?><?= btn(url('invoice_print', ['id' => $id]), 'Print / save PDF') ?></div></div>
+  <?php if ($editable): ?><p class="hint">Click any orange “Edit” label on the invoice to change that part.</p><?php endif; ?>
   <?= invoice_missing_note() ?>
-  <div class="docwrap<?= $inv['status'] === 'draft' ? ' editing' : '' ?>"><?= invoice_doc($inv, $inv['status'] === 'draft') ?></div>
+  <div class="docwrap<?= $editable ? ' editing' : '' ?>"><?= invoice_doc($inv, $editable) ?></div>
 </section>
 <?php endif;
 page_end();

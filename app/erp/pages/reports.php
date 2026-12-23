@@ -38,7 +38,17 @@ $tot = function (array $rows): array {
 $S = $tot($sales);
 $P = $tot($buys);
 $out = $S['cgst'] + $S['sgst'] + $S['igst'];
-$in = $P['cgst'] + $P['sgst'] + $P['igst'];
+$claims = array_reverse(array_values(array_filter(expense_rows($from, $to), function ($r) { return $r['itc'] && (float)$r['gst'] > 0; })));
+$X = ['cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0, 'amount' => 0.0, 'total' => 0.0];
+foreach ($claims as &$r) {
+    $half = $r['gst_intra'] ? round((float)$r['gst'] / 2, 2) : 0.0;
+    $r['cgst'] = $half;
+    $r['sgst'] = $r['gst_intra'] ? round((float)$r['gst'] - $half, 2) : 0.0;
+    $r['igst'] = $r['gst_intra'] ? 0.0 : (float)$r['gst'];
+    foreach ($X as $k => $_) $X[$k] += (float)$r[$k];
+}
+unset($r);
+$in = $P['cgst'] + $P['sgst'] + $P['igst'] + $X['cgst'] + $X['sgst'] + $X['igst'];
 
 page_start('GST reports', 'reports');
 echo head_row('MONTHLY SUMMARY FOR GST FILING', 'GST reports');
@@ -50,7 +60,7 @@ echo head_row('MONTHLY SUMMARY FOR GST FILING', 'GST reports');
 </form>
 <div class="kpis">
   <div class="kpi"><div class="lab">GST you charged (output)</div><div class="val"><?= money($out) ?></div><div class="sub">CGST <?= money($S['cgst']) ?> · SGST <?= money($S['sgst']) ?> · IGST <?= money($S['igst']) ?></div></div>
-  <div class="kpi"><div class="lab">GST you paid (input credit)</div><div class="val"><?= money($in) ?></div><div class="sub">CGST <?= money($P['cgst']) ?> · SGST <?= money($P['sgst']) ?> · IGST <?= money($P['igst']) ?></div></div>
+  <div class="kpi"><div class="lab">GST you paid (input credit)</div><div class="val"><?= money($in) ?></div><div class="sub">CGST <?= money($P['cgst'] + $X['cgst']) ?> · SGST <?= money($P['sgst'] + $X['sgst']) ?> · IGST <?= money($P['igst'] + $X['igst']) ?><?= $claims ? ' · includes ' . money($X['cgst'] + $X['sgst'] + $X['igst']) . ' from expenses' : '' ?></div></div>
   <div class="kpi dark"><div class="lab">Net GST for <?= h(date('F Y', strtotime($from))) ?></div><div class="val"><?= money($out - $in) ?></div><div class="sub">Before any other credits. Confirm with your CA before filing.</div></div>
   <div class="kpi"><div class="lab">TDS deducted on bills</div><div class="val"><?= money($P['tds']) ?></div><div class="sub">To deposit by the 7th of next month</div></div>
 </div>
@@ -67,4 +77,13 @@ echo head_row('MONTHLY SUMMARY FOR GST FILING', 'GST reports');
   <?php endif; ?>
 </section>
 <?php endforeach;
+if ($claims): ?>
+<section class="card flush">
+  <div class="card-h"><h2>Expenses with GST claimed</h2><a class="small" href="<?= h(url('expenses', ['m' => $m, 'csv' => 1])) ?>">Download this month’s expenses (CSV)</a></div>
+  <div class="tw"><table class="t"><thead><tr><th scope="col">Bill no.</th><th scope="col">Date</th><th scope="col">Paid to</th><th scope="col">GSTIN</th><th scope="col" class="r">Taxable</th><th scope="col" class="r">CGST</th><th scope="col" class="r">SGST</th><th scope="col" class="r">IGST</th><th scope="col" class="r">Total</th></tr></thead><tbody>
+  <?php foreach ($claims as $r): ?><tr><td><a class="mono" href="<?= h(url('expense_edit', ['id' => $r['id']])) ?>"><?= h($r['bill_no'] ?: 'Expense #' . $r['id']) ?></a></td><td><?= h(nice_date($r['exp_date'])) ?></td><td><?= h(expense_label($r)) ?></td><td class="mono"><?= h($r['gstin'] ?: 'Not given') ?></td>
+    <td class="r"><?= money((float)$r['amount']) ?></td><td class="r"><?= money($r['cgst']) ?></td><td class="r"><?= money($r['sgst']) ?></td><td class="r"><?= money($r['igst']) ?></td><td class="r"><?= money((float)$r['total']) ?></td></tr><?php endforeach; ?>
+  </tbody></table></div>
+</section>
+<?php endif;
 page_end();

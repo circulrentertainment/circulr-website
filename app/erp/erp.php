@@ -16,8 +16,10 @@ require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/party.php';
 require_once __DIR__ . '/lib/invoice_doc.php';
 require_once __DIR__ . '/lib/bin.php';
+require_once __DIR__ . '/lib/import.php';
+require_once __DIR__ . '/lib/expense.php';
 
-const ERP_ASSET_VER = '11';
+const ERP_ASSET_VER = '12';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -25,7 +27,9 @@ const ERP_PAGES = [
     'dashboard' => ['dashboard', true],
     'invoices' => ['invoices', true], 'bills' => ['invoices', true],
     'invoice' => ['invoice_view', true], 'invoice_edit' => ['invoice_edit', true], 'invoice_print' => ['invoice_print', true],
+    'invoice_import' => ['invoice_import', true], 'invoicefile' => ['invoicefile', true],
     'products' => ['products', true], 'product_edit' => ['product_edit', true],
+    'expenses' => ['expenses', true], 'expense_edit' => ['expense_edit', true],
     'bin' => ['bin', true],
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true],

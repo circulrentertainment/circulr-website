@@ -47,6 +47,11 @@ body.inv-print{margin:0;background:#d9d4cd;-webkit-print-color-adjust:exact;prin
 .page .stamp{position:absolute;top:120mm;left:0;right:0;text-align:center;font-weight:800;font-size:90px;line-height:1;letter-spacing:.1em;color:rgba(236,81,0,.12);transform:rotate(-18deg);pointer-events:none}
 .page.is-cancelled .stamp{color:rgba(160,0,0,.14)}
 
+/* Faint logo behind a final invoice. It is behind the text, and printed (an image, not a background). */
+.page{isolation:isolate}
+.page .wm{position:absolute;inset:0;height:297mm;z-index:-1;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+.page .wm img{display:block;width:165mm;height:auto;opacity:.1;transform:rotate(-30deg)}
+
 /* Edit links on a draft's preview (never printed) */
 .page .items-wrap{position:relative}
 .page .edit-pill{position:absolute;top:0;left:calc(100% + 7.8mm + 14px);z-index:3;padding:4px 12px;border-radius:999px;background:#ec5100;color:#fff;

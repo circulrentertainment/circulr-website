@@ -68,6 +68,7 @@ function invoice_doc(array $inv, bool $edit = false): string
     ob_start(); ?>
 <article class="page<?= $draft ? ' is-draft' : '' ?><?= $cancelled ? ' is-cancelled' : '' ?>">
   <?php if ($draft || $cancelled): ?><div class="stamp" aria-hidden="true"><?= $draft ? 'DRAFT' : 'CANCELLED' ?></div><?php endif; ?>
+  <?php if (!$draft && !$cancelled): ?><div class="wm" aria-hidden="true"><img src="/img/circulr-wordmark.png" alt=""></div><?php endif; ?>
   <header class="top"><?= $E($set, 'Edit your details') ?>
     <div class="biz"><?= h(mb_strtoupper($bizName)) ?></div>
     <?php foreach ($lines(setting('biz_address')) as $a) echo '<div>' . h(mb_strtoupper($a)) . '</div>'; ?>
@@ -102,6 +103,7 @@ function invoice_doc(array $inv, bool $edit = false): string
     <?php endforeach; ?>
     <?php if ($sacs): ?><tr><td class="r hsn">HSN Code: <?= h(implode(', ', $sacs)) ?></td><td></td></tr><?php endif; ?>
     <?php foreach ($taxRows as [$label, $val]): ?><tr><td class="r"><?= h($label) ?></td><td class="r"><?= amt((float)$val) ?></td></tr><?php endforeach; ?>
+    <?php if ((float)($inv['round_off'] ?? 0) != 0): ?><tr><td class="r">Round off</td><td class="r"><?= amt((float)$inv['round_off']) ?></td></tr><?php endif; ?>
     <tr><td class="r">Total</td><td class="r"><b><?= amt((float)$inv['total']) ?></b></td></tr>
     </tbody>
   </table></div>

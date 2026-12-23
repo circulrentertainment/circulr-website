@@ -177,7 +177,8 @@
     });
     return tessLoading;
   }
-  function ocr(canvas, progress) {
+  function ocr(canvas, progress) { return ocrData(canvas, progress).then(function (d) { return d.text || ''; }); }
+  function ocrData(canvas, progress) {
     return loadTesseract().then(function (T) {
       return T.createWorker('eng', 1, {
         workerPath: '/erp/assets/ocr/worker.min.js', corePath: '/erp/assets/ocr', langPath: '/erp/assets/ocr',
@@ -185,7 +186,7 @@
         logger: function (m) { if (m.status === 'recognizing text' && progress) progress(Math.round(m.progress * 100)); }
       });
     }).then(function (w) {
-      return w.recognize(canvas).then(function (res) { w.terminate(); return res.data.text || ''; }, function (e) { w.terminate(); throw e; });
+      return w.recognize(canvas).then(function (res) { w.terminate(); return res.data; }, function (e) { w.terminate(); throw e; });
     });
   }
   function imageToCanvas(file, maxSide) {
@@ -332,7 +333,17 @@
   $$('input[type=file][name=signature]').forEach(function (input) {
     input.addEventListener('change', function () {
       var file = input.files && input.files[0];
-      if (!file || !/^image\/(png|jpeg)$/.test(file.type) || !window.DataTransfer) return;
+      if (!file || !window.DataTransfer) return;
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        // A PDF signature: turn the page into a picture, then crop it like any other.
+        pdfPageCanvas(file).then(function (c) {
+          c.toBlob(function (blob) { if (blob) crop(new File([blob], 'signature.png', { type: 'image/png' })); }, 'image/png');
+        }).catch(function () { input.value = ''; alert('That PDF couldn’t be opened. Try the signature as a JPG or PNG.'); });
+        return;
+      }
+      if (/^image\/(png|jpeg)$/.test(file.type)) crop(file);
+    });
+    function crop(file) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
         URL.revokeObjectURL(url);
@@ -364,8 +375,12 @@
         }, 'image/png');
       };
       img.src = url;
-    });
+    }
   });
+
+  // Shared with import.js, which reads whole invoices and bills.
+  window.CirculrRead = { $$: $$, num: num, inr: inr, gstinOk: gstinOk, fixGstin: fixGstin, smartCase: smartCase, addressLines: addressLines,
+    stateCodeFor: stateCodeFor, ocrData: ocrData, imageToCanvas: imageToCanvas };
 
   // ---------- Invoice / bill form ----------
   var form = document.querySelector('.inv-form');
@@ -395,6 +410,7 @@
       if (st) st.required = isNew;
     }
   }
+  var taxType = form.querySelector('[data-taxtype]'), roundIn = form.querySelector('[data-round]');
   function placeOfSupply() {
     if (pos.value) return pos.value;
     if (party.value === 'new') return (npState && npState.value) || home;
@@ -408,7 +424,7 @@
     tb.querySelector('[data-prints]').textContent = bits.length ? bits.join(' - ') : '—';
   }
   function recalc() {
-    var intra = placeOfSupply() === home, taxable = 0, c = 0, s = 0, ig = 0;
+    var intra = taxType && taxType.value ? taxType.value === 'intra' : placeOfSupply() === home, taxable = 0, c = 0, s = 0, ig = 0;
     $$('.line', table).forEach(function (tb) {
       printsAs(tb);
       var amt = Math.round(num(tb.querySelector('[data-qty]').value || 1) * num(tb.querySelector('[data-rate]').value) * 100) / 100;
@@ -416,13 +432,16 @@
       taxable += amt;
       if (intra) { var half = Math.round(tax * 50) / 100; c += half; s += tax - half; } else ig += tax;
     });
-    var total = taxable + c + s + ig, t = tds ? Math.round(taxable * num(tds.value)) / 100 : 0;
+    var rnd = roundIn ? Math.round(num(roundIn.value) * 100) / 100 : 0;
+    if (Math.abs(rnd) >= 100) rnd = 0;
+    if (out.round) out.round.textContent = inr(rnd);
+    var total = taxable + c + s + ig + rnd, t = tds ? Math.round(taxable * num(tds.value)) / 100 : 0;
     out.taxable.textContent = inr(taxable); out.cgst.textContent = inr(c); out.sgst.textContent = inr(s); out.igst.textContent = inr(ig); out.total.textContent = inr(total);
     if (out.tds) { out.tds.textContent = '−' + inr(t); out.net.textContent = inr(total - t); }
     $$('[data-intra]', form).forEach(function (r) { r.hidden = !intra; });
     $$('[data-inter]', form).forEach(function (r) { r.hidden = intra; });
     var why = form.querySelector('[data-why]');
-    if (why) why.textContent = party.value ? (intra ? 'Same state as you, so GST is split into CGST and SGST.' : 'Different state from you, so the whole GST is IGST.') : 'Choose who this is for to work out the GST.';
+    if (why) why.textContent = taxType && taxType.value ? 'GST split chosen by you.' : party.value ? (intra ? 'Same state as you, so GST is split into CGST and SGST.' : 'Different state from you, so the whole GST is IGST.') : 'Choose who this is for to work out the GST.';
   }
   function wireWork(tb) {
     var sel = tb.querySelector('[data-worksel]'), inp = tb.querySelector('[data-work]');
