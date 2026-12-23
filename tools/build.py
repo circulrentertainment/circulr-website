@@ -11,7 +11,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270124'
+VER = '20270125'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -179,7 +179,7 @@ WHEEL = [
     ['biswa-kalyan-rath', 'anjana-padmanabhan', 'naman-anand', 'rahul-dua'],
     ['/img/f1c/partners/red-bull.svg', '/img/f1c/partners/monster-energy.png', '/img/wheel/heineken-on-dark.png', None],
     ['ranveer-singh', 'zaeden', 'arjun-kanungo', 'shahid-kapoor'],
-    ['f1-screening-1', 'f1-screening-2', 'hangout-club', 'f1-screening-3'],
+    ['/img/thc-logo-1600.png', 'f1-group', 'trivia-group', '/img/f1c/f1c-logo-new.png']  # logos on opposite quarters,
 ]
 def wheel_pic(p, first):
     if p is None: return '<span class="wa yb disp">Your<br>brand<br><b>here</b></span>'
