@@ -151,7 +151,7 @@ main.enter{animation:mainin .6s var(--ease) .05s both}
 .ws.s1{left:0;top:0;--x:49%;--y:49%}.ws.s2{left:50%;top:0;--x:51%;--y:49%}.ws.s3{left:0;top:50%;--x:49%;--y:51%}.ws.s4{left:50%;top:50%;--x:51%;--y:51%}
 .wi{position:absolute;width:146%;height:146%;left:calc(var(--x) - 73%);top:calc(var(--y) - 73%);transform:rotate(calc(-1 * var(--a)));transition:transform 1.25s cubic-bezier(.5,0,.15,1)}
 .wa{display:block;width:100%;height:100%;object-fit:cover;animation:spin 48s linear infinite reverse}
-.wa.lg{background:#fff;display:grid;place-items:center}.wa.lg img{width:35%;height:26%;object-fit:contain}
+.wa.lg{background:#111;display:grid;place-items:center}.wa.lg img{width:35%;height:26%;object-fit:contain}
 .wa.yb{background:var(--o);color:#fff;display:grid;place-content:center;text-align:center;font-size:clamp(15px,min(3.1vh,1.9vw),32px)}.wa.yb b{color:#000}
 .ring .cross1{position:absolute;left:calc(50% - 2px);top:0;bottom:0;width:4px;background:var(--o)}
 .ring .cross2{position:absolute;top:calc(50% - 2px);left:0;right:0;height:4px;background:var(--o)}

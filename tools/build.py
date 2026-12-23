@@ -11,7 +11,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270123'
+VER = '20270124'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -177,7 +177,7 @@ quad = ''.join(f'<a class="q" href="{h}" data-cursor="Explore"><span class="n mo
 # The wheel in the middle: hovering a service turns it to that service's four pictures (photos in img/wheel, 600x600).
 WHEEL = [
     ['biswa-kalyan-rath', 'anjana-padmanabhan', 'naman-anand', 'rahul-dua'],
-    ['/img/f1c/partners/red-bull.svg', '/img/f1c/partners/monster-energy.png', '/img/f1c/partners/heineken.png', None],
+    ['/img/f1c/partners/red-bull.svg', '/img/f1c/partners/monster-energy.png', '/img/wheel/heineken-on-dark.png', None],
     ['ranveer-singh', 'zaeden', 'arjun-kanungo', 'shahid-kapoor'],
     ['f1-screening-1', 'f1-screening-2', 'hangout-club', 'f1-screening-3'],
 ]
@@ -185,7 +185,7 @@ def wheel_pic(p, first):
     if p is None: return '<span class="wa yb disp">Your<br>brand<br><b>here</b></span>'
     src = 'src' if first else 'data-src'  # the first set loads with the page, the rest right after it
     if p.startswith('/'): return f'<span class="wa lg"><img {src}="{p}" alt=""></span>'
-    return f'<img class="wa" {src}="/img/wheel/{p}.jpg" alt="" width="600" height="600">'
+    return f'<img class="wa" {src}="/img/wheel/{p}.jpg?v={VER}" alt="" width="600" height="600">'
 wheel = ''.join(f'<div class="wl{" on" if k == 0 else ""}">' + ''.join(f'<div class="ws s{j+1}"><div class="wi">{wheel_pic(p, k == 0)}</div></div>' for j, p in enumerate(ps)) + '</div>' for k, ps in enumerate(WHEEL))
 ring = f'''<div class="ringwrap" aria-hidden="true">
   <svg class="ringtxt" viewBox="0 0 580 580"><defs><path id="rp" d="M290,290 m-272,0 a272,272 0 1,1 544,0 a272,272 0 1,1 -544,0"/></defs>
