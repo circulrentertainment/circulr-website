@@ -16,6 +16,12 @@ $FIELDS = [
         'default_sac' => ['Default HSN/SAC code', '999629'],
         'invoice_footer' => ['Footer lines', "100% advance payment to be made before the show.\nThis is a computer generated invoice.", 'area'],
     ],
+    'Event vouchers' => [
+        'voucher_format' => ['Voucher number format ({FY} = 202627, {N} = 0001)', 'RV/{FY}/{N}'],
+        'voucher_title' => ['Title printed on each voucher', 'Voucher receipt'],
+        'voucher_sac' => ['Usual SAC code for tickets (optional)', ''],
+        'voucher_footer' => ['Line printed at the bottom', 'This is a computer generated receipt.'],
+    ],
 ];
 $fy = fy_of(date('Y-m-d'));
 $err = '';

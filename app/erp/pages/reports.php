@@ -41,6 +41,9 @@ $noteRows = ['sale' => notes_between('sale', $from, $to), 'purchase' => notes_be
 $SN = notes_sum($noteRows['sale']);
 $PN = notes_sum($noteRows['purchase']);
 $out = $S['cgst'] + $S['sgst'] + $S['igst'] + $SN['tax'];
+$vGroups = voucher_groups(voucher_where($from, $to), false);
+$V = voucher_sum($vGroups);
+$out += $V['tax'];
 $claims = array_reverse(array_values(array_filter(expense_rows($from, $to), function ($r) { return $r['itc'] && (float)$r['gst'] > 0; })));
 $X = ['cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0, 'amount' => 0.0, 'total' => 0.0];
 foreach ($claims as &$r) {
@@ -62,7 +65,7 @@ echo period_bar('reports', $per);
   <a class="btn sm" href="<?= h(url('reports', $per['q'] + ['csv' => 'purchase'])) ?>">Download purchases (CSV)</a>
 </div>
 <div class="kpis">
-  <div class="kpi"><div class="lab">GST you charged (output)</div><div class="val"><?= money($out) ?></div><div class="sub">CGST <?= money($S['cgst'] + $SN['cgst']) ?> · SGST <?= money($S['sgst'] + $SN['sgst']) ?> · IGST <?= money($S['igst'] + $SN['igst']) ?><?= $noteRows['sale'] ? ' · notes ' . money($SN['tax']) : '' ?></div></div>
+  <div class="kpi"><div class="lab">GST you charged (output)</div><div class="val"><?= money($out) ?></div><div class="sub">CGST <?= money($S['cgst'] + $SN['cgst'] + $V['cgst']) ?> · SGST <?= money($S['sgst'] + $SN['sgst'] + $V['sgst']) ?> · IGST <?= money($S['igst'] + $SN['igst'] + $V['igst']) ?><?= $noteRows['sale'] ? ' · notes ' . money($SN['tax']) : '' ?><?= $V['n'] ? ' · includes ' . money($V['tax']) . ' from event vouchers' : '' ?></div></div>
   <div class="kpi"><div class="lab">GST you paid (input credit)</div><div class="val"><?= money($in) ?></div><div class="sub">CGST <?= money($P['cgst'] + $X['cgst'] + $PN['cgst']) ?> · SGST <?= money($P['sgst'] + $X['sgst'] + $PN['sgst']) ?> · IGST <?= money($P['igst'] + $X['igst'] + $PN['igst']) ?><?= $noteRows['purchase'] ? ' · notes ' . money($PN['tax']) : '' ?><?= $claims ? ' · includes ' . money($X['cgst'] + $X['sgst'] + $X['igst']) . ' from expenses' : '' ?></div></div>
   <div class="kpi dark"><div class="lab">Net GST for <?= h($per['key'] === 'all' ? 'all dates' : $per['label']) ?></div><div class="val"><?= money($out - $in) ?></div><div class="sub">Before any other credits. Confirm with your CA before filing.</div></div>
   <div class="kpi"><div class="lab">TDS deducted on bills</div><div class="val"><?= money($P['tds']) ?></div><div class="sub"><?= $per['one_month'] ? 'To deposit by the 7th of the next month' : 'Each month’s TDS is due by the 7th of the next' ?></div></div>
@@ -80,6 +83,15 @@ echo period_bar('reports', $per);
   <?php endif; ?>
 </section>
 <?php endforeach;
+if ($vGroups): ?>
+<section class="card flush">
+  <div class="card-h"><h2>Event vouchers</h2><span class="small"><a href="<?= h(url('vouchers', $per['q'] + ['csv' => 'daily'])) ?>">Day by day (CSV)</a> · <a href="<?= h(url('vouchers', $per['q'] + ['csv' => 'register'])) ?>">Every voucher (CSV)</a></span></div>
+  <div class="tw"><table class="t"><thead><tr><th scope="col">Place of supply</th><th scope="col">GST rate</th><th scope="col" class="r">Vouchers</th><th scope="col" class="r">Taxable</th><th scope="col" class="r">CGST</th><th scope="col" class="r">SGST</th><th scope="col" class="r">IGST</th><th scope="col" class="r">Total</th></tr></thead><tbody>
+  <?php foreach ($vGroups as $g): ?><tr><td><?= h($g['state_code'] . ' ' . state_name($g['state_code'])) ?></td><td><?= h(plain_num($g['gst_rate'])) ?>%</td><td class="r"><?= (int)$g['n'] ?></td><?php foreach (['taxable', 'cgst', 'sgst', 'igst', 'total'] as $k) echo '<td class="r">' . money((float)$g[$k]) . '</td>'; ?></tr><?php endforeach; ?>
+  </tbody><tfoot><tr><th scope="row" colspan="2">Total</th><td class="r"><?= $V['n'] ?></td><?php foreach (['taxable', 'cgst', 'sgst', 'igst', 'total'] as $k) echo '<td class="r"><b>' . money($V[$k]) . '</b></td>'; ?></tr></tfoot></table></div>
+  <div class="card-f muted">Sales to customers with no GSTIN (B2C), one line for each state and rate.</div>
+</section>
+<?php endif;
 foreach (['sale' => [$SN, 'Notes against sales'], 'purchase' => [$PN, 'Notes against purchases']] as $kind => [$NT, $label]): if (!$noteRows[$kind]) continue; ?>
 <section class="card flush">
   <div class="card-h"><h2><?= h($label) ?></h2><a class="small" href="<?= h(url('notes', ['kind' => $kind, 'csv' => 1] + $per['q'])) ?>">Download these notes (CSV)</a></div>

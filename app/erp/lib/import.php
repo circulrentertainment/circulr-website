@@ -152,7 +152,7 @@ function import_invoice(string $kind): array
         if (!$isSale) commission_store($id, $comm);
         if ($paidAmt > 0) {
             q('INSERT INTO erp_payments (invoice_id, paid_on, amount, mode, reference, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
-              [$id, $paidOn, $paidAmt, '', $paid ? 'Marked paid when uploaded' : 'Part payment added when uploaded']);
+              [$id, $paidOn, $paidAmt, in_array($_POST['paid_mode'] ?? '', ['Bank transfer', 'UPI', 'Cheque', 'Cash', 'Card'], true) ? $_POST['paid_mode'] : '', $paid ? 'Marked paid when uploaded' : 'Part payment added when uploaded']);
         }
         $name = 'inv-' . $id . '.' . $ext;
         $dest = invoice_file_dir() . '/' . $name;

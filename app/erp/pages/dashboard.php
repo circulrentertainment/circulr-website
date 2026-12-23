@@ -15,6 +15,11 @@ $s['taxable'] += $sn['amount'];
 $s['tax'] += $sn['tax'];
 $p['taxable'] += $pn['amount'];
 $p['tax'] += $pn['tax'];
+// Event vouchers are sales too.
+$vs = voucher_sum(voucher_groups(voucher_where($from, $to), false));
+$s['taxable'] += $vs['taxable'];
+$s['tax'] += $vs['tax'];
+$cashNow = cash_balance(date('Y-m-d'));
 $margin = (float)$s['taxable'] - (float)$p['taxable'];
 $exp = expense_rows($from, $to);
 $expCost = array_sum(array_map('expense_cost', $exp));
@@ -43,12 +48,13 @@ $needsSetup = setting('biz_gstin') === '' || setting('bank_account_no') === '';
 
 page_start('Dashboard', 'dashboard');
 echo head_row(strtoupper($per['label']), 'Dashboard',
-    btn(url('expense_edit'), '+ Expense') . btn(url('invoice_edit', ['kind' => 'purchase']), '+ Purchase bill') . btn(url('invoice_edit', ['kind' => 'sale']), '+ New sales invoice', true));
+    btn(url('expense_edit'), '+ Expense') . btn(url('voucher_edit'), '+ Event vouchers') . btn(url('invoice_edit', ['kind' => 'purchase']), '+ Purchase bill') . btn(url('invoice_edit', ['kind' => 'sale']), '+ New sales invoice', true));
 if ($needsSetup) echo '<div class="flash warn">Add your GSTIN, address and bank details in <a href="' . h(url('settings')) . '">Settings</a> so they print on your invoices.</div>';
 echo period_bar('dashboard', $per);
 ?>
 <div class="kpis">
-  <div class="kpi"><div class="lab">Sales</div><div class="val"><?= money((float)$s['taxable']) ?></div><div class="sub"><?= (int)$s['n'] ?> invoice<?= $s['n'] == 1 ? '' : 's' ?> · excl. GST<?= abs($sn['amount']) > 0.005 ? ' · notes ' . ($sn['amount'] > 0 ? '+' : '') . money($sn['amount']) : '' ?></div></div>
+  <div class="kpi"><div class="lab">Cash in hand</div><div class="val<?= $cashNow < 0 ? ' neg' : '' ?>"><?= money($cashNow) ?></div><div class="sub">Today, whatever the period · <a href="<?= h(url('cash')) ?>"><?= cash_open()['set'] ? 'Cash book' : 'Set your opening cash' ?></a></div></div>
+  <div class="kpi"><div class="lab">Sales</div><div class="val"><?= money((float)$s['taxable']) ?></div><div class="sub"><?= (int)$s['n'] ?> invoice<?= $s['n'] == 1 ? '' : 's' ?><?= $vs['n'] ? ' + <a href="' . h(url('vouchers', $per['q'])) . '">' . $vs['n'] . ' voucher' . ($vs['n'] === 1 ? '' : 's') . '</a> (' . money($vs['taxable']) . ')' : '' ?> · excl. GST<?= abs($sn['amount']) > 0.005 ? ' · notes ' . ($sn['amount'] > 0 ? '+' : '') . money($sn['amount']) : '' ?></div></div>
   <div class="kpi"><div class="lab">Purchases</div><div class="val"><?= money((float)$p['taxable']) ?></div><div class="sub"><?= (int)$p['n'] ?> bill<?= $p['n'] == 1 ? '' : 's' ?> · excl. GST<?= abs($pn['amount']) > 0.005 ? ' · notes ' . ($pn['amount'] > 0 ? '+' : '') . money($pn['amount']) : '' ?></div></div>
   <div class="kpi"><div class="lab">Gross margin</div><div class="val acc"><?= money($margin) ?></div><div class="sub"><?= (float)$s['taxable'] > 0 ? round($margin / (float)$s['taxable'] * 100, 1) . '% of sales' : '—' ?></div></div>
   <div class="kpi dark"><div class="lab">GST payable (net)</div><div class="val"><?= money($gstNet) ?></div><div class="sub">Output <?= money((float)$s['tax']) ?> − input <?= money((float)$p['tax'] + $expGst) ?></div></div>

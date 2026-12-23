@@ -6,7 +6,7 @@
  */
 
 const BIN_DAYS = 30;
-const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'note' => 'Note'];
+const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item'];
 
 /** "Invoice CE/…/004", "Client Name", but "Draft #9" rather than "Draft Draft #9". */
 function bin_name(array $e): string
@@ -268,6 +268,17 @@ function bin_restore(int $binId): string
         $pdo->commit();
         note_file_restore($e['files']['doc'] ?? '', $newId);
         payment_status_refresh((int)$n['invoice_id']);
+        return '';
+    }
+    if (in_array($e['kind'], ['voucher', 'event', 'cash'], true)) {
+        $pdo->beginTransaction();
+        $why = '';
+        if ($e['kind'] === 'voucher') $why = voucher_restore($d);
+        elseif ($e['kind'] === 'event') bin_insert('erp_events', $d['event']);
+        else bin_insert('erp_cash', $d['cash']);
+        if ($why) { $pdo->rollBack(); return $why; }
+        q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
+        $pdo->commit();
         return '';
     }
     return 'This item can’t be restored.';

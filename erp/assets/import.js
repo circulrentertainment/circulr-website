@@ -692,9 +692,9 @@
     var f = it.form;
     if (exp) wireExpense(f);
     else {
-      var paid = field(f, 'paid'), on = f.querySelector('[data-paidon]'), amt = f.querySelector('[data-paidamt]');
+      var paid = field(f, 'paid'), on = f.querySelector('[data-paidon]'), amt = f.querySelector('[data-paidamt]'), how = f.querySelector('[data-paidmode]');
       if (allPaid && allPaid.checked) paid.value = 'full';
-      var showPaid = function () { on.hidden = !paid.value; amt.hidden = paid.value !== 'part'; if (paid.value && !field(f, 'paid_on').value) field(f, 'paid_on').value = field(f, 'inv_date').value; };
+      var showPaid = function () { on.hidden = how.hidden = !paid.value; amt.hidden = paid.value !== 'part'; if (paid.value && !field(f, 'paid_on').value) field(f, 'paid_on').value = field(f, 'inv_date').value; };
       $$('[data-comm]', f).forEach(R.wireCommission);
       it.showPaid = showPaid; paid.addEventListener('change', showPaid); showPaid();
       f.querySelector('[data-addline]').addEventListener('click', function () {

@@ -55,6 +55,46 @@
   }
   $$('[data-comm]').forEach(wireCommission);
 
+  $$('[data-checkall]').forEach(function (c) {
+    c.addEventListener('change', function () { $$('input[name="ids[]"]', c.form).forEach(function (x) { x.checked = c.checked; }); });
+  });
+
+  // Event vouchers: shows the total, GST and numbers before they are made
+  $$('form[data-voucher]').forEach(function (f) {
+    function el(n) { return f.querySelector('[name="' + n + '"]'); }
+    var isNew = f.hasAttribute('data-new'), ev = el('event_id'), box = f.querySelector('[data-newevent]'), rate = el('gst_rate'), mode = el('pay_mode');
+    var other = f.querySelector('[data-other]'), split = f.querySelector('[data-split]'), sum = f.querySelector('[data-sum]'), ser = f.querySelector('[data-series]'), touched = {};
+    function r2(n) { return Math.round(n * 100) / 100; }
+    function show() {
+      var fresh = ev.value === 'new';
+      box.hidden = !fresh; el('ev_name').required = fresh;
+      other.hidden = rate.value !== 'other'; split.hidden = mode.value.indexOf('cash_') !== 0;
+      var p = num(el('price').value), g = num(rate.value === 'other' ? el('gst_other').value : rate.value), incl = el('gst_kind').value === 'incl', q = isNew ? Math.max(1, Math.floor(num(el('qty').value))) : 1;
+      var half = r2((incl ? p * g / (100 + g) : p * g / 100) / 2), tax = r2(half * 2), total = incl ? p : r2(p + tax);
+      var cash = num(el('cash_part').value), bad = !split.hidden && total > 0 && (cash <= 0 || cash >= total);
+      el('cash_part').setCustomValidity(bad ? 'Type more than ₹0 and less than ' + inr(total) : '');
+      sum.textContent = !p ? '' : (q > 1 ? q + ' vouchers of ' + inr(total) + ' = ' + inr(total * q) : 'Voucher total ' + inr(total)) + (g ? '. Each: ' + inr(r2(total - tax)) + ' + ' + inr(tax) + ' GST' : '. No GST')
+        + (split.hidden || bad ? '' : '. Each paid ' + inr(cash) + ' cash + ' + inr(r2(total - cash)) + (mode.value === 'cash_upi' ? ' UPI' : ' bank')) + '.';
+      var m = el('number').value.match(/^(.*?)(\d{1,9})(\D*)$/);
+      ser.textContent = !isNew || q < 2 ? '' : !m ? 'The first number needs digits in it, like RV/202627/0001.' : 'Numbered one by one: ' + el('number').value + ' to ' + m[1] + ('000000000' + (parseInt(m[2], 10) + q - 1)).slice(-Math.max(m[2].length, String(parseInt(m[2], 10) + q - 1).length)) + m[3];
+    }
+    f.addEventListener('input', function (e) { touched[e.target.name] = 1; show(); });
+    f.addEventListener('change', show);
+    // A known event brings its last price, GST and ticket with it
+    ev.addEventListener('change', function () {
+      var o = ev.options[ev.selectedIndex];
+      if (!isNew || !o.hasAttribute('data-price')) return;
+      if (!touched.price) el('price').value = o.getAttribute('data-price');
+      if (!touched.ticket) el('ticket').value = o.getAttribute('data-ticket');
+      if (!touched.sac) el('sac').value = o.getAttribute('data-sac');
+      if (!touched.gst_kind) el('gst_kind').value = o.getAttribute('data-incl') === '1' ? 'incl' : 'excl';
+      if (!touched.gst_rate) { var r = o.getAttribute('data-rate'); rate.value = r; if (rate.value !== r) { rate.value = 'other'; el('gst_other').value = r; } }
+      show();
+    });
+    if (isNew && ev.value && !el('price').value) ev.dispatchEvent(new Event('change'));
+    show();
+  });
+
   // Client / vendor form: a GSTIN tells us the state
   $$('[data-gstin]').forEach(function (g) {
     g.addEventListener('input', function () {

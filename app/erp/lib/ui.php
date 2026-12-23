@@ -41,7 +41,7 @@ function get_int(string $k): int
 }
 
 const ERP_NAV = [
-    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'commissions' => 'Commission', 'expenses' => 'Expenses',
+    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book',
     'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings',
     'reports' => 'GST reports', 'settings' => 'Settings', 'bin' => 'Bin',
 ];

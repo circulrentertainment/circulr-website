@@ -198,3 +198,10 @@ label[hidden]{display:none!important}
 .pay-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pay-row .pill{cursor:pointer;font:inherit;font-size:13px}.pay-row .hint{margin:0 0 0 6px}
 .nowrap{white-space:nowrap}
 @media(max-width:640px){#pay form .btn.pri{grid-column:1/-1}}
+/* Event vouchers and cash book */
+.bulk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}.bulk .check{margin-right:auto}
+.t td>input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--o)}
+.offrow td{color:var(--mut)}.offrow b{font-weight:400;text-decoration:line-through}
+.kpi .sm3{display:flex;flex-direction:column;gap:2px;font-size:14px;font-weight:400;line-height:1.5}.sm3 span{display:flex;justify-content:space-between;gap:10px}
+.fields.billbox[hidden]{display:none}
+.kpi a{color:inherit}

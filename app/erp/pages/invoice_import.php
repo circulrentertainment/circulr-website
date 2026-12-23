@@ -70,6 +70,7 @@ echo head_row($isSale ? 'SALES' : ($isExp ? 'BUSINESS EXPENSES' : 'PURCHASES'), 
       <label><?= $isSale ? 'Money received' : 'Paid so far' ?><select name="paid"><option value="">Nothing yet</option><option value="part">Part of it</option><option value="full">All of it</option></select></label>
       <label data-paidamt hidden><?= $isSale ? 'Amount received (₹)' : 'Amount paid (₹)' ?><input name="paid_amount" inputmode="decimal"></label>
       <label data-paidon hidden><?= $isSale ? 'Received on' : 'Paid on' ?><input type="date" name="paid_on"></label>
+      <label data-paidmode hidden>Mode<select name="paid_mode"><option value="">Not sure</option><option>Bank transfer</option><option>UPI</option><option>Cheque</option><option>Cash</option><option>Card</option></select></label>
       <?php endif; ?>
       <p class="span2 imp-total" data-total></p>
       <div class="span2 actions"><button type="submit" class="btn pri">Save this <?= $doc ?></button><button type="button" class="linkbtn" data-skip>Leave this one out</button></div>

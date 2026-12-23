@@ -59,6 +59,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fresh = invoice($id);
             flash($c[1] > 0 ? 'Commission of ' . money($c[1]) . ' recorded as income.' . ($c[2] === 'deduct' ? ($fresh['balance'] < -0.005 ? ' You have paid ' . money(-$fresh['balance']) . ' more than is now due.' : ' You now pay ' . money($fresh['payable']) . ' on this bill.') : '') : 'No commission on this bill.');
         }
+    } elseif ($act === 'paymode') {
+        $m = post('mode', 30);
+        if (in_array($m, ['Bank transfer', 'UPI', 'Cheque', 'Cash', 'Card'], true)) {
+            q('UPDATE erp_payments SET mode = ? WHERE id = ? AND invoice_id = ?', [$m, (int)post('pay_id', 10), $id]);
+            flash('Payment marked as ' . $m . '.');
+        }
     } elseif ($act === 'unpay') {
         delete_payment($id, (int)($_POST['payment_id'] ?? 0));
         erp_log('payment_removed', invoice_label($inv));
@@ -112,7 +118,7 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
     <?php if ($inv['payments']): ?>
       <div class="tw"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">Reference</th><th scope="col" class="r">Amount</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>
       <?php foreach ($inv['payments'] as $pay): ?>
-        <tr><td><?= h(nice_date($pay['paid_on'])) ?></td><td><?= (float)$pay['amount'] < 0 ? '<b>Refund</b> ' : '' ?><?= h($pay['mode']) ?></td><td><?= h($pay['reference']) ?></td><td class="r"><?= money((float)$pay['amount']) ?></td>
+        <tr><td><?= h(nice_date($pay['paid_on'])) ?></td><td><?= (float)$pay['amount'] < 0 ? '<b>Refund</b> ' : '' ?><?php if ($pay['mode'] !== '') echo h($pay['mode']); else { ?><form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="paymode"><input type="hidden" name="pay_id" value="<?= (int)$pay['id'] ?>"><select name="mode" data-autosubmit aria-label="Payment mode"><option value="">Set mode…</option><option>Bank transfer</option><option>UPI</option><option>Cheque</option><option>Cash</option><option>Card</option></select></form><?php } ?></td><td><?= h($pay['reference']) ?></td><td class="r"><?= money((float)$pay['amount']) ?></td>
         <td><form method="post" data-confirm="Move this payment to the Bin? You can restore it for 30 days."><?= csrf_field() ?><input type="hidden" name="act" value="unpay"><input type="hidden" name="payment_id" value="<?= (int)$pay['id'] ?>"><button class="linkbtn small" type="submit">Remove</button></form></td></tr>
       <?php endforeach; ?></tbody></table></div>
     <?php else: ?><p class="muted">None yet.</p><?php endif; ?>
