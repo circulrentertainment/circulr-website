@@ -256,3 +256,20 @@ form[data-ro] .bulk,form[data-ro] .bank-help,form[data-ro] .b-split{display:none
 .cb:focus-within>select{border-color:var(--o);outline:2px solid rgba(236,81,0,.25)}
 .t.lines .cb{min-width:78px}.b-ref .cb,.b-form .cb{width:100%}
 .or-w{display:flex;gap:10px;align-items:flex-start}.or-w input{flex:none;width:18px;height:18px;min-height:0;margin:2px 0 0}label.inline [data-orall]{width:18px;height:18px;min-height:0}
+/* Outreach list: ticking by category, sorting and filtering */
+.or-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.or-row .cb{min-width:230px}[data-orcount]{margin:0;font-weight:600}
+.or-brands{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.or-chips{display:flex;flex-wrap:wrap;gap:8px;max-height:260px;overflow:auto}
+label.or-chip,label.or-c{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:13px;font-weight:400;cursor:pointer;margin:0}
+label.or-chip{min-height:38px;padding:0 14px 0 11px;border:1px solid #d3ccc3;border-radius:999px;background:#fff}label.or-chip.on{border-color:var(--o);background:#fdf1ea;font-weight:600}
+.or-chip input,.or-c input{flex:none;width:18px;height:18px;min-height:0;margin:0;accent-color:var(--o)}.or-chip small,.or-c small{color:#5f5951;font-weight:400}.or-c small{margin-left:auto}
+.or-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px;border-bottom:1px solid var(--line);font-size:13px}.or-bar b{margin-right:4px}.or-bar .hint{margin:0}
+button.pill{cursor:pointer;font:inherit;font-size:13px}button.pill.sm{min-height:32px;padding:0 12px}button.pill.on{font-weight:600}
+.linkish{border:0;background:none;padding:6px 2px;font:inherit;font-size:13px;color:inherit;text-decoration:underline;cursor:pointer}
+.th-f{border:1px solid #d3ccc3;border-radius:8px;background:#fff;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;padding:7px 26px 7px 10px;cursor:pointer;position:relative}
+.th-f:after{content:"";position:absolute;right:10px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.th-f.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.or-panel{position:fixed;z-index:900;box-sizing:border-box;width:330px;max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #d3ccc3;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:14px;display:flex;flex-direction:column;gap:9px}
+.or-panel>*{flex:none}.or-panel h3{margin:4px 0 0;font-size:13px}.or-panel .hint{margin:0}.or-panel .or-row{gap:6px 10px}.or-panel .or-c{min-height:30px}.or-names{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.or-foot{position:sticky;bottom:-14px;margin:0 -14px -14px;padding:10px 14px;background:#fff;border-top:1px solid var(--line)}
+.t tr[hidden]{display:none}
+.or-brands[hidden]{display:none}

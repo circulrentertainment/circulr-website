@@ -4,12 +4,6 @@
   'use strict';
   var R = window.CirculrRead || {}, box = document.querySelector('[data-orsheet]');
   if (!box) return;
-  var all = document.querySelector('[data-orall]');
-  if (all) {
-    var ticks = Array.prototype.filter.call(all.form.elements, function (x) { return x.name === 'ids[]'; });
-    all.addEventListener('change', function () { ticks.forEach(function (x) { x.checked = all.checked; }); });
-    ticks.forEach(function (x) { x.addEventListener('change', function () { all.checked = ticks.every(function (y) { return y.checked; }); }); });
-  }
   var input = box.querySelector('[data-file]'), drop = box.querySelector('[data-drop]'), msg = box.querySelector('[data-msg]'), text = box.querySelector('[name=sheet]'), pre = box.querySelector('[data-preview]'), paste = box.querySelector('details'), btn = box.querySelector('button[type=submit]');
   function say(t, c) { msg.textContent = t; msg.className = 'hint ' + (c || ''); }
   function txt(v) { return v === null || v === undefined ? '' : String(v).replace(/[\s\u00a0]+/g, ' ').trim(); }
