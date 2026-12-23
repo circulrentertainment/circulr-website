@@ -165,7 +165,8 @@ function or_all_cats(string $plus): array
 function or_angles(): array { return json_decode(or_get('angles'), true) ?: []; }
 
 /**
- * Brands pasted from a sheet with its heading row: Brand, Category, Other listed categories, Suggested campaign angle.
+ * Brands from a sheet with its heading row: Brand, Category, Other listed categories, Suggested campaign angle, Contact person, Designation, Business email.
+ * People are saved against their brand. No email is written until an artist is chosen for them.
  * Adds what's new. A brand already here keeps its name, category and note, and is also listed under the new categories.
  */
 function or_brand_sheet(string $text): array
@@ -178,11 +179,11 @@ function or_brand_sheet(string $text): array
     fclose($f);
     $head = array_map('mb_strtolower', array_shift($rows) ?? []);
     $col = function (string ...$names) use ($head) { foreach ($names as $n) if (($i = array_search($n, $head, true)) !== false) return $i; return -1; };
-    $B = $col('brand', 'brand name'); $C = $col('category'); $O = $col('other listed categories'); $A = $col('suggested campaign angle'); $E = $col('business email', 'email');
-    if ($B < 0 || $C < 0) return ['error' => 'The first row needs the headings Brand and Category. Copy the whole tab, headings included.'];
+    $B = $col('brand', 'brand name'); $C = $col('category'); $O = $col('other listed categories'); $A = $col('suggested campaign angle'); $E = $col('business email', 'email', 'work email', 'email address'); $P = $col('contact person', 'contact name', 'contact', 'person', 'name'); $D = $col('designation', 'job title', 'title');
+    if ($B < 0 || ($C < 0 && $E < 0)) return ['error' => 'The first row needs the headings Brand and Category, or Brand and Email. Copy the whole tab, headings included.'];
     if (count($rows) > 5000) return ['error' => 'Paste up to 5,000 rows at a time.'];
 
-    $have = []; $spell = []; $n = ['added' => 0, 'filled' => 0, 'same' => 0, 'emails' => 0];
+    $have = []; $spell = []; $n = ['added' => 0, 'filled' => 0, 'same' => 0, 'people' => 0, 'known' => 0, 'bad' => []];
     foreach (q('SELECT * FROM outreach_brands')->fetchAll() as $b) {
         $have[or_key($b['name'])] = $b;
         foreach (or_cats($b) as $c) $spell += [or_key($c) => $c]; // keeps the spelling already here
@@ -191,13 +192,19 @@ function or_brand_sheet(string $text): array
         $c = mb_substr(trim(str_replace(',', ' ', $c)), 0, 60);
         return $c === '' ? '' : ($spell[or_key($c)] = $spell[or_key($c)] ?? $c);
     };
-    $new = []; $angles = [];
+    $new = []; $angles = []; $people = [];
     foreach ($rows as $r) {
         $name = mb_substr(trim(str_replace(',', ' ', $r[$B] ?? '')), 0, 120);
         $k = or_key($name);
         if ($k === '') continue;
-        if ($E >= 0 && ($r[$E] ?? '') !== '') $n['emails']++;
-        $main = $cat($r[$C] ?? '');
+        $first = true; // the name belongs to the first address in the box
+        foreach ($E >= 0 ? preg_split('/[\s;,]+/', $r[$E] ?? '', -1, PREG_SPLIT_NO_EMPTY) : [] as $m) {
+            if (preg_match('#^(na|n/a|-|none)$#i', $m)) continue;
+            if (($e = or_email($m)) === '') { $n['bad'][] = $name . ' (' . mb_substr($m, 0, 60) . ')'; continue; }
+            $people[$k][$e] = $people[$k][$e] ?? [$first && $P >= 0 ? clean_text($r[$P] ?? '', 120) : '', $first && $D >= 0 ? clean_text($r[$D] ?? '', 120) : ''];
+            $first = false;
+        }
+        $main = $C >= 0 ? $cat($r[$C] ?? '') : '';
         $new[$k] = $new[$k] ?? ['name' => $name, 'cats' => []];
         foreach (array_merge([$main], $O >= 0 ? array_map($cat, or_brands($r[$O] ?? '')) : []) as $c) if ($c !== '' && !in_array($c, $new[$k]['cats'], true)) $new[$k]['cats'][] = $c;
         if ($A >= 0 && $main !== '' && ($r[$A] ?? '') !== '') $angles[$main][] = mb_substr($r[$A], 0, 300);
@@ -215,12 +222,23 @@ function or_brand_sheet(string $text): array
         q('UPDATE outreach_brands SET category = ?, also = ? WHERE id = ?', [$all[0], implode(', ', array_slice($all, 1, 7)), $b['id']]);
         $n['filled']++;
     }
+    $ids = [];
+    if ($people) foreach (q('SELECT id, name FROM outreach_brands')->fetchAll() as $b) $ids[or_key($b['name'])] = (int)$b['id'];
+    foreach ($people as $k => $l) foreach ($l as $e => [$who, $job]) if (isset($ids[$k])) $n[or_person_add($ids[$k], $who, $job, (string)$e) ? 'people' : 'known']++;
     $say = or_angles();
     foreach ($angles as $c => $l) { $l = array_count_values($l); arsort($l); $say += [$c => (string)array_key_first($l)]; }
     if ($say) or_set('angles', json_encode($say, JSON_UNESCAPED_UNICODE));
-    or_log('Brands added from a sheet', null, $n['added'] . ' new, ' . $n['filled'] . ' put under more categories');
+    or_log('Brands added from a sheet', null, $n['added'] . ' new, ' . $n['filled'] . ' put under more categories, ' . $n['people'] . ' people');
     db()->commit();
     return $n;
+}
+
+/** Saves a person at a brand. Someone already there only gets the boxes that were empty. True when they're new. */
+function or_person_add(int $brand, string $name, string $title, string $email): bool
+{
+    if (q('INSERT IGNORE INTO outreach_people (brand_id, name, title, email, created_at) VALUES (?, ?, ?, ?, NOW())', [$brand, $name, $title, $email])->rowCount()) return true;
+    q("UPDATE outreach_people SET name = IF(name = '', ?, name), title = IF(title = '', ?, title) WHERE brand_id = ? AND email = ?", [$name, $title, $brand, $email]);
+    return false;
 }
 
 /** The spelling already here for a typed brand and category, so "Cafe X" doesn't become a second "Café X". */

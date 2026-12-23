@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS outreach_people (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  brand_id INT UNSIGNED NOT NULL,
+  name VARCHAR(120) NOT NULL DEFAULT '',
+  title VARCHAR(120) NOT NULL DEFAULT '',
+  email VARCHAR(190) NOT NULL,
+  created_at DATETIME NOT NULL,
+  UNIQUE KEY uq_or_person (brand_id, email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

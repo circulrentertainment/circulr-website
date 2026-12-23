@@ -255,3 +255,4 @@ form[data-ro] .bulk,form[data-ro] .bank-help,form[data-ro] .b-split{display:none
 .cb>select{color:transparent!important;-webkit-appearance:none;appearance:none;padding-right:28px!important;pointer-events:none}.cb>select option,.cb>select optgroup{color:var(--ink)}
 .cb:focus-within>select{border-color:var(--o);outline:2px solid rgba(236,81,0,.25)}
 .t.lines .cb{min-width:78px}.b-ref .cb,.b-form .cb{width:100%}
+.or-w{display:flex;gap:10px;align-items:flex-start}.or-w input{flex:none;width:18px;height:18px;min-height:0;margin:2px 0 0}label.inline [data-orall]{width:18px;height:18px;min-height:0}
