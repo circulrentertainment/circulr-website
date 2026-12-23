@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('act') === 'genders') {
     $means = ['woman' => 'female', 'female' => 'female', 'man' => 'male', 'male' => 'male', 'group' => 'other', 'non-binary' => 'other'];
     foreach (mb_check_encoding($text, 'UTF-8') ? preg_split('/\R/u', preg_replace('/^\xEF\xBB\xBF/', '', $text)) : [] as $line) {
         if (trim($line) === '') continue;
-        $x = array_map('trim', str_getcsv($line, ',', '"', '\\'));
+        $x = array_map(function ($t) { return trim((string)$t); }, str_getcsv($line, ',', '"', '\\'));
         if (count($x) < 2 || $x[0] === '' || strcasecmp($x[1], 'gender') === 0) continue;
         if (isset($means[strtolower($x[1])])) $want[or_key($x[0])] = [$x[0], $means[strtolower($x[1])]]; else $odd[] = clean_text($x[0], 120);
     }
@@ -33,6 +33,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('act') === 'genders') {
     db()->commit();
     $miss = array_merge(array_map(function ($w) { return clean_text($w[0], 120); }, array_values($want)), $odd);
     flash('Gender filled in for ' . $n . ($n === 1 ? ' artist.' : ' artists.') . ($had ? ' ' . $had . ' already had one, so nothing changed for them.' : '') . ($miss ? ' Not matched: ' . implode(', ', array_slice($miss, 0, 20)) . (count($miss) > 20 ? ' and ' . (count($miss) - 20) . ' more' : '') . '.' : ''), $miss ? 'warn' : 'ok');
+    redirect('outreach_artists');
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('act') === 'words') {
+    // A file with the three email sentences for each artist. Only fills empty boxes, so nothing already written changes.
+    $f = $_FILES['file'] ?? null;
+    $text = is_array($f) && is_string($f['tmp_name'] ?? null) && ($f['error'] ?? 1) === UPLOAD_ERR_OK && $f['size'] <= 1000000 ? (string)file_get_contents($f['tmp_name']) : '';
+    $want = []; $odd = []; $head = null;
+    foreach (mb_check_encoding($text, 'UTF-8') ? preg_split('/\R/u', preg_replace('/^\xEF\xBB\xBF/', '', $text)) : [] as $line) {
+        if (trim($line) === '') continue;
+        $x = array_map(function ($t) { return trim(preg_replace('/\s+/u', ' ', (string)$t)); }, str_getcsv($line, ',', '"', '\\'));
+        if ($head === null) { $head = array_map('strtolower', array_slice($x, 0, 4)) === ['artist', 'why', 'audience', 'past work']; if (!$head) break; continue; }
+        if ($x[0] === '') continue;
+        $x = array_pad($x, 4, '');
+        $bad = count($x) > 4 || max(array_map('mb_strlen', array_slice($x, 1, 3))) > 500 || strpbrk(str_replace('{category}', '', $x[1]) . $x[2] . $x[3], '{}') !== false;
+        if ($bad) $odd[] = clean_text($x[0], 120); else $want[or_key($x[0])] = $x;
+    }
+    if (!$want && !$odd) { flash('No artists were found in that file. Choose the .csv file with the columns Artist, Why, Audience and Past work.', 'err'); redirect('outreach_artists'); }
+    $n = 0; $kept = 0;
+    db()->beginTransaction();
+    foreach (q('SELECT id, name, fit, audience, past FROM outreach_artists')->fetchAll() as $a) {
+        $k = or_key($a['name']);
+        if (!isset($want[$k])) continue;
+        $x = $want[$k]; unset($want[$k]);
+        $o = [];
+        foreach (['fit', 'audience', 'past'] as $i => $c) {
+            if ($x[$i + 1] === '') continue;
+            if (trim((string)$a[$c]) === '') $o[$c] = $x[$i + 1]; elseif ($a[$c] !== $x[$i + 1]) $kept++;
+        }
+        if (!$o) continue;
+        q('UPDATE outreach_artists SET ' . implode(', ', array_map(function ($c) { return "$c = ?"; }, array_keys($o))) . ' WHERE id = ?', array_merge(array_values($o), [$a['id']]));
+        $n++;
+    }
+    if ($n) or_log('Email sentences filled in', null, $n . ' artists');
+    db()->commit();
+    $list = function (array $m): string { return implode(', ', array_slice($m, 0, 20)) . (count($m) > 20 ? ' and ' . (count($m) - 20) . ' more' : '') . '.'; };
+    $miss = array_map(function ($w) { return clean_text($w[0], 120); }, array_values($want));
+    flash('Email sentences filled in for ' . $n . ($n === 1 ? ' artist.' : ' artists.') . ($kept ? ' ' . $kept . ($kept === 1 ? ' box' : ' boxes') . ' already had different words, so those were left as they are.' : '')
+        . ($miss ? ' Not matched: ' . $list($miss) : '') . ($odd ? ' Skipped because a sentence is over 500 characters or uses brackets other than {category}: ' . $list($odd) : ''), $miss || $odd ? 'warn' : 'ok');
     redirect('outreach_artists');
 }
 $all = q('SELECT * FROM outreach_artists ORDER BY name')->fetchAll();
@@ -55,5 +93,6 @@ echo head_row('OUTREACH', 'Manage Artists', btn(url('outreach'), 'Back to Outrea
 <td><?= $m ? '<span class="chip s-part">Needs ' . h(count($m) === 1 ? $m[0] : count($m) . ' details') . '</span>' : '<span class="chip s-paid">Ready</span>' ?><br><a class="btn sm or-edit" href="<?= $to ?>" aria-label="<?= h('Edit ' . $a['name']) ?>">Edit</a></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?></section>
 <section class="card"><details><summary>Fill in genders from a file</summary><form method="post" enctype="multipart/form-data" class="inline-form or-pad"><?= csrf_field() ?><input type="hidden" name="act" value="genders"><label class="inline">File (.csv)<input type="file" name="file" accept=".csv,text/csv" required></label><button class="btn sm" type="submit">Fill in</button></form><p class="hint">Two columns: Artist and Gender (Woman, Man or Group). Only artists with no gender set are changed.</p></details></section>
+<section class="card"><details><summary>Fill in email sentences from a file</summary><form method="post" enctype="multipart/form-data" class="inline-form or-pad"><?= csrf_field() ?><input type="hidden" name="act" value="words"><label class="inline">File (.csv)<input type="file" name="file" accept=".csv,text/csv" required></label><button class="btn sm" type="submit">Fill in</button></form><p class="hint">Four columns: Artist, Why, Audience and Past work. Only empty boxes are filled, so anything you have already written stays.</p></details></section>
 <?php
 page_end();
