@@ -72,4 +72,5 @@ fi
 # hit.php came later: open it in an .htaccess that was made before it
 grep -q "hit.php" "$WEB/api/.htaccess" || printf '\n# CIRCULR-HITS: visitor counts\n<Files "hit.php">\n  Require all granted\n</Files>\n' >> "$WEB/api/.htaccess"
 grep -q "outreach.php" "$WEB/api/.htaccess" || printf '\n# CIRCULR-OUTREACH: the outreach Gmail script\n<Files "outreach.php">\n  Require all granted\n</Files>\n' >> "$WEB/api/.htaccess"
+grep -q "contacts.php" "$WEB/api/.htaccess" || printf '\n# CIRCULR-CONTACTS: brand contacts added automatically\n<Files "contacts.php">\n  Require all granted\n</Files>\n' >> "$WEB/api/.htaccess"
 echo "app: deployed"

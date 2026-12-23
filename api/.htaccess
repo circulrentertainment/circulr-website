@@ -1,4 +1,4 @@
-# CIRCULR-API: only booking.php, hit.php and outreach.php answer here; no folder listings.
+# CIRCULR-API: only the files named below answer here; no folder listings.
 Options -Indexes
 <FilesMatch ".*">
   Require all denied
@@ -10,5 +10,10 @@ Options -Indexes
   Require all granted
 </Files>
 <Files "outreach.php">
+  Require all granted
+</Files>
+
+# CIRCULR-CONTACTS: brand contacts added automatically
+<Files "contacts.php">
   Require all granted
 </Files>
