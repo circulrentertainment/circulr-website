@@ -152,6 +152,15 @@ function or_key(string $s): string
 /** Every category a brand is under, its main one first. */
 function or_cats(array $b): array { return array_values(array_filter(array_merge([$b['category']], or_brands($b['also'])), 'strlen')); }
 
+/** Every category in use, plus the one given, in order. */
+function or_all_cats(string $plus): array
+{
+    $o = [$plus => 1];
+    foreach (q('SELECT category, also FROM outreach_brands')->fetchAll() as $b) foreach (or_cats($b) as $c) $o[$c] = 1;
+    uksort($o, 'strcasecmp');
+    return array_map('strval', array_keys($o));
+}
+
 /** The suggested campaign angle for each category. For you only: never used in emails. */
 function or_angles(): array { return json_decode(or_get('angles'), true) ?: []; }
 
@@ -212,6 +221,28 @@ function or_brand_sheet(string $text): array
     or_log('Brands added from a sheet', null, $n['added'] . ' new, ' . $n['filled'] . ' put under more categories');
     db()->commit();
     return $n;
+}
+
+/** The spelling already here for a typed brand and category, so "Cafe X" doesn't become a second "Café X". */
+function or_known(string $brand, string $cat): array
+{
+    $brand = mb_substr(trim(str_replace(',', ' ', $brand)), 0, 120);
+    $cat = mb_substr(trim(str_replace(',', ' ', $cat)), 0, 60);
+    foreach (q('SELECT name, category, also FROM outreach_brands ORDER BY id DESC')->fetchAll() as $b) {
+        if (or_key($brand) !== '' && or_key($b['name']) === or_key($brand)) $brand = $b['name'];
+        foreach (or_cats($b) as $c) if (or_key($c) === or_key($cat)) $cat = $c;
+    }
+    return [$brand, $cat];
+}
+
+/** Lists a brand that's already here under one more category. */
+function or_brand_link(string $name, string $cat): void
+{
+    $b = q('SELECT * FROM outreach_brands WHERE name = ?', [$name])->fetch();
+    $all = $b ? or_cats($b) : [];
+    if (!$b || $cat === '' || in_array($cat, $all, true)) return;
+    $all[] = $cat;
+    q('UPDATE outreach_brands SET category = ?, also = ? WHERE id = ?', [$all[0], mb_substr(implode(', ', array_slice($all, 1)), 0, 500), $b['id']]);
 }
 
 /** Adds one person at one brand. Returns 'added', 'joined' (the person gets this brand too), or 'known'. */

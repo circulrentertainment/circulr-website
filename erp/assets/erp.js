@@ -28,6 +28,30 @@
   });
   $$('select[data-autosubmit]').forEach(function (s) { s.addEventListener('change', function () { s.form.submit(); }); });
 
+  // Outreach: the category and brand dropdowns follow each other
+  $$('form[data-orpick]').forEach(function (f) {
+    var c = f.elements.category, b = f.elements.brand, all = b ? $$('option', b) : [];
+    function cats(o) { return (o.getAttribute('data-c') || '').split('|'); }
+    function box(sel) {
+      var l = f.querySelector('[data-new="' + sel.name + '"]'), on = sel.value === '+';
+      l.hidden = !on; l.querySelector('input').required = on;
+    }
+    function list() { // only the brands in the chosen category
+      if (!b) return;
+      var keep = b.value, any = !c.value || c.value === '+';
+      b.replaceChildren.apply(b, all.filter(function (o, i) { return i < 2 || any || cats(o).indexOf(c.value) >= 0; }));
+      b.value = keep; if (b.selectedIndex < 0) b.value = '';
+    }
+    function both() { list(); box(c); if (b) box(b); }
+    c.addEventListener('change', both);
+    if (b) b.addEventListener('change', function () {
+      var o = b.options[b.selectedIndex];
+      if (!c.value && o && o.getAttribute('data-c')) c.value = cats(o)[0];
+      both();
+    });
+    both();
+  });
+
   // Recording a full or part payment
   $$('form[data-pay]').forEach(function (f) {
     var bal = num(f.getAttribute('data-balance')), amt = f.querySelector('[name=amount]'), left = f.querySelector('[data-left]');

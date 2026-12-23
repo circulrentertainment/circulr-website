@@ -81,7 +81,7 @@ if ($st !== 'Do not contact' && $st !== 'Sending') echo $one('dnc', 'Never conta
 <label>First name in the greeting<input name="first_name" value="<?= h($c['first_name']) ?>" maxlength="120" required></label>
 <label>Email<input name="email" type="email" value="<?= h($c['email']) ?>" maxlength="190" required></label>
 <label>Brand (use a comma between two)<input name="brands" value="<?= h($c['brands']) ?>" maxlength="400" required></label>
-<label>Category<input name="category" value="<?= h($c['category']) ?>" maxlength="60"></label>
+<label>Category<select name="category"><?php foreach (or_all_cats($c['category']) as $x) echo '<option' . ($x === $c['category'] ? ' selected' : '') . '>' . h($x) . '</option>'; ?></select></label>
 <label class="span2">Subject<input name="subject" value="<?= h($c['subject']) ?>" maxlength="250" required></label>
 <label class="span2">Email<textarea name="body" rows="16" maxlength="5000" required><?= h($c['body']) ?></textarea></label></div>
 <p class="hint">If you change the name or brand, change it in the text too, or save and then use “Write again”. Your signature is added by itself.</p>

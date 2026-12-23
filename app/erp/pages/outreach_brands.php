@@ -22,8 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $err = $n['error'];
     }
     $a = or_artist((int)post('artist'));
-    $category = post('category', 60);
-    if ($act === 'one') $lines = [[post('brand', 120), post('person', 120), post('email', 500)]];
+    $category = post(post('category') === '+' ? 'category_new' : 'category', 60);
+    if ($act === 'one') $lines = [[post(post('brand') === '+' ? 'brand_new' : 'brand', 120), post('person', 120), post('email', 500)]];
     else {
         $paste = post('rows', 60000);
         $lines = array_map(function ($l) { return array_map('trim', explode(strpos($l, "\t") !== false ? "\t" : ',', $l)); }, array_values(array_filter(preg_split('/\r?\n/', $paste), function ($l) { return trim($l) !== ''; })));
@@ -32,9 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($err !== '') { /* said above */ }
     elseif (!$a) $err = 'Choose the artist.';
-    elseif ($category === '') $err = 'Type the category, for example Skincare.';
+    elseif ($category === '') $err = 'Choose the category, or type the new one.';
     elseif (or_get('intro') === '') $err = 'Write the first-email text in Settings first, or copy it from your sheet by connecting the outreach Gmail.';
-    elseif (!$lines || trim($lines[array_key_first($lines)][0] ?? '') === '') $err = 'Type the brand.';
+    elseif (!$lines || trim($lines[array_key_first($lines)][0] ?? '') === '') $err = 'Choose the brand, or type the new one.';
     if (!$err) {
         // Check every row before adding any
         $todo = [];
@@ -51,7 +51,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->beginTransaction();
         $n = ['added' => 0, 'joined' => 0, 'joined_edited' => 0, 'known' => 0, 'brands' => 0];
         foreach ($todo as [$brand, $person, $mails]) {
+            [$brand, $category] = or_known($brand, $category);
             if (or_brand_add($brand, $category)) $n['brands']++;
+            else or_brand_link($brand, $category);
             foreach ($mails as $i => $m) $n[or_add($a, $brand, $category, $i === 0 ? $person : '', $m)]++;
         }
         db()->commit();
@@ -63,8 +65,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('outreach_brands');
     }
 }
+$every = q('SELECT * FROM outreach_brands ORDER BY name')->fetchAll();
+$find = function (string $n) use ($every): ?array { foreach ($every as $b) if ($n !== '' && $b['name'] === $n) return $b; return null; };
+$only = $find(clean_text($_GET['n'] ?? '', 120)); // the brand chosen in the list's dropdown
+if ($only && $cat !== '' && !in_array($cat, or_cats($only), true)) $only = null;
+$b0 = $find(clean_text($_GET['b'] ?? '', 120)); // "+ Add a contact" beside a brand
+$one = $err !== '' && post('act') === 'one';
 $where = []; $args = [];
-if ($s !== '') { $where[] = 'name LIKE ?'; $args[] = '%' . addcslashes($s, '%_\\') . '%'; }
+if ($only) { $where[] = 'id = ?'; $args[] = $only['id']; }
+elseif ($s !== '') { $where[] = 'name LIKE ?'; $args[] = '%' . addcslashes($s, '%_\\') . '%'; }
 $rows = q('SELECT * FROM outreach_brands' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY category, name', $args)->fetchAll();
 if ($cat !== '') $rows = array_values(array_filter($rows, function ($r) use ($cat) { return in_array($cat, or_cats($r), true); }));
 $cats = []; // a brand counts in every category it's under
@@ -77,28 +86,36 @@ foreach (q('SELECT id, brands, first_name, email, status, approved FROM outreach
 $none = count(array_filter(q('SELECT name FROM outreach_brands')->fetchAll(PDO::FETCH_COLUMN), function ($b) use ($people) { return empty($people[mb_strtolower($b)]); }));
 if ($who) $rows = array_values(array_filter($rows, function ($r) use ($people) { return empty($people[mb_strtolower($r['name'])]); }));
 $link = function (array $o) use ($s, $cat, $who): string { return h(url('outreach_brands', array_filter($o + ['s' => $s, 'c' => $cat, 'w' => $who], 'strlen'))); };
+$catPick = function (string $v, string $new) use ($cats): string {
+    $o = '<label>Category<select name="category" required><option value="">Choose…</option><option value="+"' . ($v === '+' ? ' selected' : '') . '>+ New category</option>';
+    foreach ($cats as $k => $x) if ((string)$k !== '') $o .= '<option value="' . h((string)$k) . '"' . ($v === (string)$k ? ' selected' : '') . '>' . h((string)$k) . '</option>';
+    return $o . '</select></label><label' . ($v === '+' ? '' : ' hidden') . ' data-new="category">New category’s name<input name="category_new" value="' . h($new) . '" maxlength="60"></label>';
+};
 $pick = '<select name="artist" required>' . (count($artists) === 1 ? '' : '<option value="">Choose…</option>') . implode('', array_map(function ($a) { return '<option value="' . (int)$a['id'] . '"' . ((int)post('artist') === (int)$a['id'] ? ' selected' : '') . '>' . h($a['name']) . '</option>'; }, $artists)) . '</select>';
 page_start('Outreach brands', 'outreach');
 echo head_row('OUTREACH', 'Brands & contacts', btn(url('outreach'), 'Back to Outreach'));
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 if (!$artists): ?><section class="card"><p class="empty">Add an artist first. <a href="<?= h(url('outreach_settings')) ?>">Open Outreach settings</a></p></section>
 <?php else: ?>
-<section class="card stack"><h2>Add a contact</h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="one"><div class="fields">
-<label>Artist<?= $pick ?></label><label>Category<input name="category" list="cats" value="<?= h(post('category') ?: $cat) ?>" maxlength="60" required></label>
-<label>Brand<input name="brand" list="brands" value="<?= h($paste === '' ? (post('brand') ?: clean_text($_GET['b'] ?? '', 120)) : '') ?>" maxlength="120" required></label><label>Person’s name (if you know it)<input name="person" value="<?= h(post('person')) ?>" maxlength="120"></label>
-<label class="span2">Email<input name="email" type="email" value="<?= h($paste === '' ? post('email') : '') ?>" maxlength="190" required></label></div>
+<section class="card stack"><h2>Add a contact</h2><form method="post" class="stack" data-orpick><?= csrf_field() ?><input type="hidden" name="act" value="one"><div class="fields">
+<label class="span2">Artist<?= $pick ?></label>
+<?= $catPick($one ? post('category', 60) : ($b0 && ($cat === '' || !in_array($cat, or_cats($b0), true)) ? $b0['category'] : $cat), $one ? post('category_new', 60) : '') ?>
+<label>Brand<select name="brand" required><option value="">Choose…</option><option value="+"<?= $one && post('brand') === '+' ? ' selected' : '' ?>>+ New brand</option><?php $sel = $one ? post('brand', 120) : ($b0['name'] ?? ''); foreach ($every as $b) echo '<option value="' . h($b['name']) . '" data-c="' . h(implode('|', or_cats($b))) . '"' . ($sel === $b['name'] ? ' selected' : '') . '>' . h($b['name']) . '</option>'; ?></select></label>
+<label<?= $one && post('brand') === '+' ? '' : ' hidden' ?> data-new="brand">New brand’s name<input name="brand_new" value="<?= h($one ? post('brand_new', 120) : '') ?>" maxlength="120"></label>
+<label>Person’s name (if you know it)<input name="person" value="<?= h($one ? post('person', 120) : '') ?>" maxlength="120"></label>
+<label>Email<input name="email" type="email" value="<?= h($one ? post('email', 190) : '') ?>" maxlength="190" required></label></div>
 <div><button class="btn pri" type="submit">Add and write the email</button></div></form>
-<details<?= $paste !== '' ? ' open' : '' ?>><summary>Paste many from a sheet</summary><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="many"><div class="fields"><label>Artist<?= $pick ?></label><label>Category<input name="category" list="cats" value="<?= h(post('category')) ?>" maxlength="60" required></label>
-<label class="span2">Rows: brand, person, email<textarea name="rows" rows="8" required placeholder="Copy the three columns from your sheet and paste them here"><?= h($paste) ?></textarea></label></div><p class="hint">A brand with no email is kept as one to research.</p><div><button class="btn" type="submit">Add them all</button></div></form></details>
-<datalist id="cats"><?php foreach ($cats as $k => $x) echo '<option value="' . h($k) . '">'; ?></datalist><datalist id="brands"><?php foreach (q('SELECT name FROM outreach_brands ORDER BY name')->fetchAll(PDO::FETCH_COLUMN) as $b) echo '<option value="' . h($b) . '">'; ?></datalist></section>
+<details<?= $paste !== '' ? ' open' : '' ?>><summary>Paste many from a sheet</summary><form method="post" class="stack" data-orpick><?= csrf_field() ?><input type="hidden" name="act" value="many"><div class="fields"><label class="span2">Artist<?= $pick ?></label><?= $catPick($paste !== '' ? post('category', 60) : '', $paste !== '' ? post('category_new', 60) : '') ?>
+<label class="span2">Rows: brand, person, email<textarea name="rows" rows="8" required placeholder="Copy the three columns from your sheet and paste them here"><?= h($paste) ?></textarea></label></div><p class="hint">A brand with no email is kept as one to research.</p><div><button class="btn" type="submit">Add them all</button></div></form></details></section>
 <?php endif; ?>
 <section class="card stack"><details<?= $err !== '' && post('act') === 'sheet' ? ' open' : '' ?>><summary>Add a list of brands from a sheet (no emails needed)</summary><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="sheet">
 <p class="hint">Open the tab in Google Sheets, press Cmd + A twice, then Cmd + C, and paste below. It uses the Brand, Category, Other listed categories and Suggested campaign angle columns. Brands you already have keep their details, and no emails are written.</p>
 <label>The whole tab, headings included<textarea name="sheet" rows="8" required></textarea></label><div><button class="btn pri" type="submit">Add these brands</button></div></form></details></section>
-<form class="filters" method="get"><input type="hidden" name="p" value="outreach_brands"><input type="hidden" name="c" value="<?= h($cat) ?>"><input type="hidden" name="w" value="<?= h($who) ?>">
-<a class="pill<?= $cat === '' && !$who ? ' on' : '' ?>" href="<?= $link(['c' => '', 'w' => '']) ?>">All (<?= $total ?>)</a><a class="pill<?= $who ? ' on' : '' ?>" href="<?= $link(['w' => $who ? '' : 'none']) ?>">No contact yet (<?= $none ?>)</a>
-<?php foreach ($cats as $k => $x) echo '<a class="pill' . ($cat === (string)$k ? ' on' : '') . '" href="' . $link(['c' => (string)$k]) . '">' . h($k ?: 'No category') . ' (' . (int)$x . ')</a>'; ?>
-<label class="inline"><span class="sr">Search</span><input name="s" value="<?= h($s) ?>" placeholder="Search brands"></label><button class="btn sm" type="submit">Search</button></form>
+<form class="filters" method="get"><input type="hidden" name="p" value="outreach_brands"><input type="hidden" name="w" value="<?= h($who) ?>">
+<a class="pill<?= $cat === '' && !$who && !$only && $s === '' ? ' on' : '' ?>" href="<?= h(url('outreach_brands')) ?>">All (<?= $total ?>)</a><a class="pill<?= $who ? ' on' : '' ?>" href="<?= $link(['w' => $who ? '' : 'none']) ?>">No contact yet (<?= $none ?>)</a>
+<label class="inline">Category<select name="c" data-autosubmit><option value="">All categories</option><?php foreach ($cats as $k => $x) if ((string)$k !== '') echo '<option value="' . h((string)$k) . '"' . ($cat === (string)$k ? ' selected' : '') . '>' . h((string)$k) . ' (' . (int)$x . ')</option>'; ?></select></label>
+<label class="inline">Brand<select name="n" data-autosubmit><option value="">All brands</option><?php foreach ($every as $b) if ($cat === '' || in_array($cat, or_cats($b), true)) echo '<option value="' . h($b['name']) . '"' . ($only && $only['id'] === $b['id'] ? ' selected' : '') . '>' . h($b['name']) . '</option>'; ?></select></label>
+<label class="inline"><span class="sr">Search</span><input name="s" value="<?= h($only ? '' : $s) ?>" placeholder="Search brands"></label><button class="btn sm" type="submit">Search</button></form>
 <?php if ($angle !== '') echo '<div class="flash info"><span>Suggested angle for ' . h($cat) . ': ' . h($angle) . '. Only for you: it’s never put in an email.</span></div>'; ?>
 <section class="card flush"><?php if (!$rows): ?><p class="empty">No brands here.</p><?php else: ?><div class="tw"><table class="t"><thead><tr><th scope="col">Brand</th><th scope="col">Category</th><th scope="col">Contacts</th><th scope="col">Your note</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?><tr><th scope="row"><?= h($r['name']) ?></th><td><?= h(implode(', ', or_cats($r))) ?></td><td><?php
