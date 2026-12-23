@@ -108,9 +108,13 @@ if (!$artists): ?><section class="card"><p class="empty">Add an artist first. <a
 <details<?= $paste !== '' ? ' open' : '' ?>><summary>Paste many from a sheet</summary><form method="post" class="stack" data-orpick><?= csrf_field() ?><input type="hidden" name="act" value="many"><div class="fields"><label class="span2">Artist<?= $pick ?></label><?= $catPick($paste !== '' ? post('category', 60) : '', $paste !== '' ? post('category_new', 60) : '') ?>
 <label class="span2">Rows: brand, person, email<textarea name="rows" rows="8" required placeholder="Copy the three columns from your sheet and paste them here"><?= h($paste) ?></textarea></label></div><p class="hint">A brand with no email is kept as one to research.</p><div><button class="btn" type="submit">Add them all</button></div></form></details></section>
 <?php endif; ?>
-<section class="card stack"><details<?= $err !== '' && post('act') === 'sheet' ? ' open' : '' ?>><summary>Add a list of brands from a sheet (no emails needed)</summary><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="sheet">
-<p class="hint">Open the tab in Google Sheets, press Cmd + A twice, then Cmd + C, and paste below. It uses the Brand, Category, Other listed categories and Suggested campaign angle columns. Brands you already have keep their details, and no emails are written.</p>
-<label>The whole tab, headings included<textarea name="sheet" rows="8" required></textarea></label><div><button class="btn pri" type="submit">Add these brands</button></div></form></details></section>
+<section class="card stack" data-orsheet><h2>Import brands and categories</h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="sheet">
+<p class="hint">Excel or CSV works best. PDF, JPG and PNG also work. The list needs the headings Brand and Category. Brands you already have keep their details, and no emails are written.</p>
+<label class="drop" data-drop><span class="btn pri">Choose the file</span><span>or drop it here</span>
+<input type="file" class="sr" accept=".csv,.txt,.tsv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" data-file></label>
+<p class="hint" data-msg role="status"></p><div class="stack" data-preview hidden></div>
+<details<?= $err !== '' && post('act') === 'sheet' ? ' open' : '' ?>><summary>Or paste it</summary><label>The whole tab, headings included<textarea name="sheet" rows="8"></textarea></label></details>
+<div><button class="btn pri" type="submit">Add these brands</button></div></form></section>
 <form class="filters" method="get"><input type="hidden" name="p" value="outreach_brands"><input type="hidden" name="w" value="<?= h($who) ?>">
 <a class="pill<?= $cat === '' && !$who && !$only && $s === '' ? ' on' : '' ?>" href="<?= h(url('outreach_brands')) ?>">All (<?= $total ?>)</a><a class="pill<?= $who ? ' on' : '' ?>" href="<?= $link(['w' => $who ? '' : 'none']) ?>">No contact yet (<?= $none ?>)</a>
 <label class="inline">Category<select name="c" data-autosubmit><option value="">All categories</option><?php foreach ($cats as $k => $x) if ((string)$k !== '') echo '<option value="' . h((string)$k) . '"' . ($cat === (string)$k ? ' selected' : '') . '>' . h((string)$k) . ' (' . (int)$x . ')</option>'; ?></select></label>
@@ -124,4 +128,4 @@ foreach ($p as $c) echo '<div class="or-p"><a href="' . h(url('outreach_contact'
 if (!$p) echo '<a class="small" href="' . h(url('outreach_brands', ['b' => $r['name'], 'c' => $cat !== '' ? $cat : $r['category']])) . '">+ Add a contact</a>'; ?></td>
 <td><details><summary class="small"><?= h($r['note'] !== '' ? mb_strimwidth($r['note'], 0, 60, '…') : 'Add a note') ?></summary><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="note"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><textarea name="note" rows="3" maxlength="500" aria-label="<?= h('Note about ' . $r['name']) ?>"><?= h($r['note']) ?></textarea><div><button class="btn sm" type="submit">Save</button></div></form></details></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>
 <?php
-page_end();
+page_end(['import.js', 'outreach.js']);
