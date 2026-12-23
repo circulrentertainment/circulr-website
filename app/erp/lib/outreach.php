@@ -424,3 +424,24 @@ function or_state_card(): string
     elseif (or_get('checked') !== '') $t .= ' Last run ' . date('j M, H:i', strtotime(or_get('checked'))) . (or_get('last') !== '' ? ': ' . or_get('last') : '.');
     return '<div class="flash ' . $kind . ' or-state"><span>' . h($t) . '</span>' . $pause . '</div>';
 }
+
+/** Adds the website's artists, and fills only the empty boxes of anyone already here. [added, filled] */
+function or_add_roster(): array
+{
+    require_once __DIR__ . '/outreach_roster.php';
+    $n = [0, 0];
+    $cols = ['first_name', 'act', 'instagram', 'ig_url', 'youtube', 'yt_url'];
+    foreach (OR_ROSTER as $r) {
+        $v = array_combine($cols, array_slice($r, 1));
+        $a = q('SELECT * FROM outreach_artists WHERE name = ?', [$r[0]])->fetch();
+        if (!$a) {
+            $n[0] += q('INSERT IGNORE INTO outreach_artists (name, ' . implode(', ', $cols) . ') VALUES (?, ?, ?, ?, ?, ?, ?)', $r)->rowCount();
+            continue;
+        }
+        $v = array_filter($v, function ($x, $k) use ($a) { return $x !== '' && $a[$k] === ''; }, ARRAY_FILTER_USE_BOTH);
+        if (!$v) continue;
+        q('UPDATE outreach_artists SET ' . implode(' = ?, ', array_keys($v)) . ' = ? WHERE id = ?', array_merge(array_values($v), [$a['id']]));
+        $n[1]++;
+    }
+    return $n;
+}
