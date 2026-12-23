@@ -261,15 +261,15 @@ function or_feed_add(array $in): array
     if (count($rows) > 500 || count($none) > 1000) return ['ok' => false, 'error' => 'Send up to 500 contacts at a time.'];
     $ids = [];
     foreach (q('SELECT id, name FROM outreach_brands')->fetchAll() as $b) $ids[or_key($b['name'])] = $b;
-    $added = []; $skipped = []; $known = 0;
+    $added = []; $skipped = []; $known = 0; $results = [];
     db()->beginTransaction();
     foreach ($rows as $r) {
         $brand = clean_text($r['brand'] ?? '', 120); $b = $ids[or_key($brand)] ?? null; $e = or_email(clean_text($r['email'] ?? '', 190));
         $why = !$b ? 'not a brand in the ERP' : ($e === '' ? 'not an email address' : (or_blocked($e) !== '' ? 'on the do-not-contact list' : ''));
-        if ($why !== '') { $skipped[] = $brand . ': ' . $why; continue; }
+        if ($why !== '') { $skipped[] = $brand . ': ' . $why; $results[] = 'Skipped: ' . $why; continue; }
         $name = clean_text($r['name'] ?? '', 120); $title = clean_text($r['title'] ?? '', 120);
-        if (or_person_add((int)$b['id'], $name, $title, $e)) $added[] = ['brand' => $b['name'], 'name' => $name, 'title' => $title, 'email' => $e];
-        else $known++;
+        if (or_person_add((int)$b['id'], $name, $title, $e)) { $added[] = ['brand' => $b['name'], 'name' => $name, 'title' => $title, 'email' => $e]; $results[] = 'Added'; }
+        else { $known++; $results[] = 'Already there'; }
     }
     foreach ($none as $n) if (isset($ids[or_key($n)])) q('UPDATE outreach_brands SET tried_on = CURDATE() WHERE id = ?', [$ids[or_key($n)]['id']]);
     $say = count($added) . (count($added) === 1 ? ' contact' : ' contacts') . ' added';
@@ -277,7 +277,7 @@ function or_feed_add(array $in): array
     or_set('feed_seen', date('Y-m-d H:i:s'));
     or_set('feed_last', $say . ($none ? ', nobody suitable at ' . count($none) . (count($none) === 1 ? ' brand' : ' brands') : ''));
     db()->commit();
-    return ['added' => $added, 'already_there' => $known, 'skipped' => $skipped, 'left' => count(or_feed_brands())];
+    return ['added' => $added, 'already_there' => $known, 'skipped' => $skipped, 'results' => $results, 'left' => count(or_feed_brands())];
 }
 
 /** The spelling already here for a typed brand and category, so "Cafe X" doesn't become a second "Café X". */

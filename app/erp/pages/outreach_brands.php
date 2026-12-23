@@ -142,7 +142,7 @@ $pick = '<select name="artist" required>' . (count($artists) === 1 ? '' : '<opti
 page_start('Outreach brands', 'outreach');
 echo head_row('OUTREACH', 'Brands & contacts', btn(url('outreach'), 'Back to Outreach'));
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
-if (or_get('feed_key') !== '' && or_get('feed_last') !== '') echo '<div class="flash info"><span>Last automatic update, ' . h(date('j M, H:i', strtotime(or_get('feed_seen') ?: 'now'))) . ': ' . h(or_get('feed_last')) . '. <a href="' . h(url('outreach_brands', ['w' => 'new'])) . '">See what’s new</a></span></div>';
+if (or_get('feed_last') !== '') echo '<div class="flash info"><span>Last automatic update, ' . h(date('j M, H:i', strtotime(or_get('feed_seen') ?: 'now'))) . ': ' . h(or_get('feed_last')) . '. <a href="' . h(url('outreach_brands', ['w' => 'new'])) . '">See what’s new</a></span></div>';
 if (!$artists): ?><section class="card"><p class="empty">Add an artist first. <a href="<?= h(url('outreach_settings')) ?>">Open Outreach settings</a></p></section>
 <?php else: ?>
 <?php if ($edit): ?><section class="card stack"><h2><?= h($edit['brand']) ?></h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="person"><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>"><div class="fields">
