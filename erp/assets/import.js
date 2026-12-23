@@ -192,6 +192,7 @@
   }
   /** Amounts in a piece of text, leaving out percentages. */
   function amounts(t) {
+    t = t.replace(/\(\s*[-−]\s*\)\s*/g, '-'); // Tally prints a minus as (-)
     var out = [], re = /(-|−|\()?\s*(?:₹|rs\.?|inr)?\s*(-|−)?\s*(\d[\d,]*(?:\.\d{1,2})?)(?!\d)(\s*%)?/gi, m;
     while ((m = re.exec(t))) {
       if (m[4]) continue;
@@ -415,12 +416,12 @@
     r.pan = r.gstin ? r.gstin.slice(2, 12) : (m.filter(function (p) { return p !== own.pan; })[0] || '');
     r.state = r.gstin ? r.gstin.slice(0, 2) : '';
     if (!r.state && r.address) $$('[data-f="state"] option').some(function (o) { var n = o.textContent.replace(/\s*\(\d+\)$/, ''); if (o.value && new RegExp('\\b' + n + '\\b', 'i').test(r.address)) { r.state = o.value; return true; } return false; });
-    r.email = (all.match(/[\w.+-]+@[\w-]+\.[\w.-]*\w/g) || []).filter(function (e) { return e.toLowerCase() !== (own.email || '').toLowerCase(); })[0] || '';
+    r.email = (all.match(/[a-z0-9][\w.+-]*@[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?![\w@])/gi) || []).filter(function (e) { return e.toLowerCase() !== (own.email || '').toLowerCase(); })[0] || '';
     var ownPh = (own.phone || '').replace(/\D/g, '').slice(-10);
     r.phone = ((all.match(/(?:(?:phone|mob(?:ile)?|tel|ph|contact|call)[a-z .]*[:.-]?\s*)(\+?\d[\d\s-]{8,14}\d)/gi) || []).map(function (s) { return s.replace(/^[^\d+]*/, '').trim(); })
       .filter(function (p) { return p.replace(/\D/g, '').slice(-10) !== ownPh; })[0]) || '';
 
-    var idOk = function (t) { var mm = t.match(/^(?:no\.?|number|#)?[\s:.#-]*([A-Z0-9][A-Z0-9\/_.-]*)/i); return mm && /\d/.test(mm[1]) && mm[1].length <= 30 && !findDate(mm[1]) && !R.gstinOk(mm[1].toUpperCase()) ? mm[1].replace(/[.\-\/]+$/, '') : ''; };
+    var idOk = function (t) { var mm = t.match(/^(?:no\.?|number|#)?[\s:.#-]*([A-Z0-9][A-Z0-9&\/_.-]*)/i); return mm && /\d/.test(mm[1]) && mm[1].length <= 30 && !findDate(mm[1]) && !R.gstinOk(mm[1].toUpperCase()) ? mm[1].replace(/[.\-\/]+$/, '') : ''; };
     r.number = labelled(rows, /\b(?:tax\s*)?(?:invoice|bill|inv|receipt|voucher|memo|folio|booking|order)\s*(?:serial\s*)?(?:no|number|num|id|#)(?![a-z])\.?/i, idOk)
       || labelled(rows, /\b(?:invoice|bill|receipt)\s*#/i, idOk) || labelled(rows, /^\W*(?:invoice|bill|receipt)\s*:/i, idOk) || labelled(rows, /^\W*(?:sr\.?\s*|sl\.?\s*)?no\.?\s*:/i, idOk);
     r.date = labelled(rows, /\b(?:invoice|bill|receipt|billing|issue)\s*(?:date|dt)\b/i, findDate) || labelled(rows, /\bdate\s*of\s*(?:issue|invoice)\b/i, findDate)
@@ -467,7 +468,7 @@
     if (c && !s) s = c;
     var tax = round2((c ? c.amt : 0) + (s ? s.amt : 0) + (g ? g.amt : 0) + (plain ? plain.amt : 0));
     var round = 0, ro = moneyRow(/round(?:ed|ing)?[\s-]*off|rounding/i);
-    if (ro.length && Math.abs(ro[0].a) < 10) round = ro[0].a;
+    if (ro.length && Math.abs(ro[0].a) < 10) round = /\bless\b/i.test(ro[0].t) ? -Math.abs(ro[0].a) : ro[0].a;
     var taxable = maxOf(moneyRow(/taxable\s*(?:value|amount|amt)?|sub\s*-?\s*total|(?:amount|total)\s*before\s*tax|base\s*(?:fare|amount)/i, words));
     total = total || 0;
     if (tax && total && tax >= total) { tax = 0; }
@@ -484,9 +485,9 @@
     var hi = -1, hc = null, what = [];
     rows.some(function (row, i) { return row.cells.some(function (c) { if (/^\W*(?:sr\.?\s*no\.?|s\.?\s*no\.?|sl\.?\s*(?:no\.?)?|#)?\s*(?:description|particulars?|items?|services?|details|product)\b/i.test(c.t) && (row.cells.length > 1 || /description|particulars/i.test(c.t)) && c.t.length < 45) { hi = i; hc = c; return true; } return false; }); });
     if (hi >= 0) rows.slice(hi + 1, hi + 9).some(function (row) {
-      if (/total|taxable|\b[csi]gst\b|\bgst\b|amount in|round/i.test(row.t)) return true;
+      if (/total|taxable|\b(?:[csi]|ut)gst\b|\bgst\b\s*(?:[@(:₹\d]|amount|amt|tax|$)|amount in|round/i.test(row.t)) return true;
       var d = row.cells.filter(function (c) { return /[A-Za-z]{3}/.test(c.t) && c.x < hc.x2 + 0.05; })[0];
-      if (d && what.length < 3) what.push(d.t.replace(/^\d{1,2}[.)]?\s+(?=[A-Za-z])/, ''));
+      if (d && what.length < 4) what.push(d.t.replace(/^\d{1,2}[.)]?\s+(?=[A-Za-z])/, ''));
       return false;
     });
     r.what = what.join(', ').slice(0, 250);
@@ -662,7 +663,11 @@
     });
     // A few paise between the sum and the printed total is rounding.
     var t = totals(f), diff = round2(it.printed - t.total);
-    if (r.round) put(f, 'round_off', r.round.toFixed(2));
+    if (r.round) {
+      // Each half of the GST is rounded on its own on some bills, which can move the total by a paisa or two.
+      var off = round2(diff - r.round);
+      put(f, 'round_off', (Math.abs(off) <= 0.05 ? diff : r.round).toFixed(2));
+    }
     else if (it.printed && diff && Math.abs(diff) < 1) put(f, 'round_off', diff.toFixed(2));
     it.warn = r.warn.slice();
     if (!r.number) it.warn.push(sale ? 'Couldn’t read the invoice number.' : 'No bill number found. Leave it empty if there isn’t one.');
