@@ -1,0 +1,65 @@
+# Publishes the website and ERP whenever main changes: the same as cPanel's
+# "Update from Remote" and then "Deploy HEAD Commit".
+# Needs two repository secrets: CPANEL_USER and CPANEL_TOKEN (Settings, Secrets and variables, Actions).
+name: Publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Update and deploy
+        env:
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+          HOSTS: https://cpanel.circulrentertainment.com https://circulrentertainment.com:2083
+          REPO: ${{ github.event.repository.name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CPANEL_USER" ] || [ -z "$CPANEL_TOKEN" ]; then
+            echo "::warning::Not published. Add the CPANEL_USER and CPANEL_TOKEN secrets first."; exit 0
+          fi
+          umask 077
+          printf 'header = "Authorization: cpanel %s:%s"\n' "$CPANEL_USER" "$CPANEL_TOKEN" > auth
+          say() { jq -r '((.errors // []) + (.messages // [])) | map(tostring) | join(" ")' 2>/dev/null || true; }
+          # call <host> <Module/function> [name=value ...]
+          call() {
+            local h=$1 f=$2 a=(); shift 2
+            for x in "$@"; do a+=(--data-urlencode "$x"); done
+            curl -sS -K auth --max-time 120 -G "${a[@]}" "$h/execute/$f"
+          }
+          host=""
+          for h in $HOSTS; do
+            r=$(call "$h" VersionControl/retrieve fields=name,repository_root,source_repository || true)
+            if jq -e '.status == 1' >/dev/null 2>&1 <<<"$r"; then host=$h; break; fi
+            echo "$h: no sign-in. $(say <<<"$r")"
+          done
+          [ -n "$host" ] || { echo "::error::cPanel refused the sign-in. Check the CPANEL_USER and CPANEL_TOKEN secrets."; exit 1; }
+          root=$(jq -r --arg n "$REPO" '[.data[] | select((.source_repository.url // "") | test("[/:]" + $n + "(\\.git)?/?$"))][0].repository_root // empty' <<<"$r")
+          [ -n "$root" ] || { echo "::error::cPanel has no Git repository for $REPO."; exit 1; }
+          echo "::add-mask::$root"
+
+          r=$(call "$host" VersionControl/update "repository_root=$root" branch=main)
+          jq -e '.status == 1' >/dev/null <<<"$r" || { echo "::error::Update from Remote failed. $(say <<<"$r")"; exit 1; }
+          got=$(jq -r '.data.last_update.identifier // empty' <<<"$r")
+          [ -z "$got" ] || [ "$got" = "$SHA" ] || echo "cPanel now has $got (a newer change will publish itself)."
+
+          r=$(call "$host" VersionControlDeployment/create "repository_root=$root")
+          jq -e '.status == 1' >/dev/null <<<"$r" || { echo "::error::Deploy failed to start. $(say <<<"$r")"; exit 1; }
+          id=$(jq -r '.data.deploy_id' <<<"$r")
+          for i in $(seq 60); do
+            sleep "${WAIT:-5}"
+            r=$(call "$host" VersionControlDeployment/retrieve || true)
+            s=$(jq -r --arg i "$id" '[.data[]? | select((.deploy_id | tostring) == $i)][0].timestamps // {} | if .succeeded then "ok" elif .failed then "failed" elif .canceled then "failed" else "busy" end' 2>/dev/null <<<"$r" || echo busy)
+            [ "$s" = failed ] && { echo "::error::The deploy failed. Open Git Version Control in cPanel to see why."; exit 1; }
+            [ "$s" = ok ] && { echo "Published."; exit 0; }
+          done
+          echo "::error::The deploy didn't finish within 5 minutes."; exit 1
