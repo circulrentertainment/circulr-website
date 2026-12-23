@@ -80,6 +80,12 @@ function access_doc(int $id, bool $note = false): string
     return isset($map[$t][$id]) ? ($map[$t][$id] === 'sale' ? 'invoices' : 'bills') : '';
 }
 
+/** The area an agreement belongs to. */
+function access_contract(int $id): string
+{
+    return $id && q('SELECT invoice_id FROM erp_contracts WHERE id = ?', [$id])->fetchColumn() ? 'invoices' : 'deals';
+}
+
 /**
  * What a page (GET) or button (POST) needs: a list of [area, right], all of them required.
  * [] = anyone signed in. null = the owner only.
@@ -100,15 +106,20 @@ function access_needs(string $route, array $get, ?array $post = null): ?array
         case 'logout': case 'security': return [];
         case 'dashboard': case 'commissions': case 'reports': case 'visitors': case 'invoices': case 'bills': case 'expenses': case 'parties': case 'events':
             return $isPost ? null : [[$route === 'events' ? 'vouchers' : $route, 'view']];
-        case 'deals': case 'quotes': case 'quote_print': case 'contract_print': return $isPost && $route !== 'deals' ? null : [['deals', $isPost ? 'edit' : 'view']];
+        case 'deals': case 'quotes': case 'quote_print': return $isPost && $route !== 'deals' ? null : [['deals', $isPost ? 'edit' : 'view']];
         case 'calendar': return [['deals', !$isPost ? 'view' : ($act === 'unblock' ? 'delete' : 'add')]];
         case 'deal': return [['deals', !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
         case 'deal_edit': case 'quote_edit': return $record('deals', $id > 0);
-        case 'contract': return $record('deals', $id > 0);
+        case 'contract': case 'contract_print':
+            if ($isPost && $route === 'contract_print') return null;
+            // One made with an invoice goes with the invoices, the rest with the deals
+            if ($id) return $record(access_contract($id), true);
+            return !empty($get['invoice']) ? [['invoices', 'edit']] : [['deals', 'add']];
+        case 'agreement_text': return [['invoices', 'add|edit']];
         case 'quote':
             if ($act === 'invoice') return [['deals', 'edit'], ['invoices', 'add']];
             return [['deals', !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
-        case 'docfile': return $isPost ? null : [[($get['k'] ?? '') === 'tds' ? 'reports' : 'deals', 'view']];
+        case 'docfile': return $isPost ? null : [[($get['k'] ?? '') === 'tds' ? 'reports' : access_contract($id), 'view']];
         case 'reminders': return $isPost ? null : [['invoices', 'view']];
         case 'reminder': return [['invoices', $isPost ? 'edit' : 'view']];
         case 'party': return $isPost ? null : [['parties', 'view']];
@@ -122,7 +133,7 @@ function access_needs(string $route, array $get, ?array $post = null): ?array
             $n = $side === 'in' ? [['invoices', 'edit']] : ($side === 'out' ? [['bills', 'edit']] : [['invoices|bills', 'edit']]);
             return array_merge([['reports', 'view']], $n);
         case 'bookings': return [['bookings', $isPost ? 'edit' : 'view']];
-        case 'signature': return $isPost ? null : [['invoices|bills|vouchers', 'view']];
+        case 'signature': return $isPost ? null : [['invoices|bills|vouchers|deals', 'view']]; // quotes and agreements print it too
         case 'gstcert': return $isPost ? null : [['parties', 'view']];
         case 'notes': return $isPost ? null : [[$kindArea, 'view']];
         case 'invoice_print': return $isPost ? null : [['invoices', 'view']];

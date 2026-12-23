@@ -38,6 +38,7 @@ function invoice(int $id): ?array
         'address' => (string)($inv['bill_address'] ?? ''), 'city' => '', 'email' => '', 'phone' => '', 'pan' => $inv['bill_pan'] ?? '', 'cert_file' => '',
         'state_code' => ($inv['bill_gstin'] ?? '') !== '' ? substr($inv['bill_gstin'], 0, 2) : (string)$inv['pos']];
     // Credit and debit notes lower or raise what is owed.
+    $inv['private_notes'] = $inv['notes'] === 'Array' ? '' : (string)$inv['notes']; // “Array” was written over them by a bug, since fixed
     $inv['notes'] = notes_for($id);
     $inv['adj'] = round(array_sum(array_map(function ($n) { return (float)$n['adj']; }, $inv['notes'])), 2);
     $inv['payable'] = round((float)$inv['total'] - (float)$inv['tds'] + $inv['adj'] - commission_held($inv), 2);

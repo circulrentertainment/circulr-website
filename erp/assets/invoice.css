@@ -94,3 +94,4 @@ body.inv-print{margin:0;background:#d9d4cd;-webkit-print-color-adjust:exact;prin
 .st tr{break-inside:avoid}.st thead{display:table-header-group}
 .s-end{font-size:12pt;margin:6mm 0 2mm}.s-foot{color:#555;font-size:8.5pt}
 @media print{.long-print .page{margin:0;padding:0;width:auto;min-height:0}}
+.c-sign .c-line{display:flex;align-items:flex-end}.c-sign .c-line img{max-height:17mm;max-width:60mm;object-fit:contain}

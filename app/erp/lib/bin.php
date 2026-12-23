@@ -108,15 +108,18 @@ function delete_invoice(int $id): void
         'payments' => q('SELECT * FROM erp_payments WHERE invoice_id = ?', [$id])->fetchAll(),
         'notes' => notes_for($id),
         'linked_from' => q('SELECT id FROM erp_invoices WHERE linked_id = ?', [$id])->fetchAll(PDO::FETCH_COLUMN),
+        'contracts' => invoice_contracts($id),
     ];
     $files = ($src = invoice_file_path($inv)) !== '' ? ['doc' => $src] : [];
     foreach ($data['notes'] as $n) if (($nf = note_file_path($n)) !== '') $files['note-' . $n['id']] = $nf;
+    foreach ($data['contracts'] as $c) if (($cf = contract_file($c)) !== '') $files['contract-' . $c['id']] = $cf;
     $pdo = db();
     $pdo->beginTransaction();
     bin_put($kind, invoice_label($inv), ($full ? $full['party']['name'] . ' · ' : '') . money((float)$inv['total']), $data, $files);
     q('DELETE FROM erp_payments WHERE invoice_id = ?', [$id]);
     q('DELETE FROM erp_notes WHERE invoice_id = ?', [$id]);
     q('DELETE FROM erp_invoice_lines WHERE invoice_id = ?', [$id]);
+    q('DELETE FROM erp_contracts WHERE invoice_id = ?', [$id]);
     q('UPDATE erp_invoices SET linked_id = NULL WHERE linked_id = ?', [$id]);
     q('DELETE FROM erp_invoices WHERE id = ?', [$id]);
     $pdo->commit();
@@ -193,6 +196,7 @@ function bin_restore(int $binId): string
             $nt['source_file'] = '';
             $noteFiles[bin_insert('erp_notes', $nt)] = $e['files']['note-' . $old] ?? '';
         }
+        foreach ($d['contracts'] ?? [] as $c) { $c['invoice_id'] = $newId; contract_unbin($c, $e['files']['contract-' . $c['id']] ?? ''); }
         foreach ($d['linked_from'] ?? [] as $lid) q('UPDATE erp_invoices SET linked_id = ? WHERE id = ? AND linked_id IS NULL', [$newId, $lid]);
         q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
         $pdo->commit();

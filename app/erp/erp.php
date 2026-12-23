@@ -29,7 +29,7 @@ require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
 foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '31';
+const ERP_ASSET_VER = '32';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -49,7 +49,7 @@ const ERP_PAGES = [
     'outreach' => ['outreach', true], 'outreach_contact' => ['outreach_contact', true], 'outreach_brands' => ['outreach_brands', true], 'outreach_brand' => ['outreach_brand', true], 'outreach_settings' => ['outreach_settings', true], 'outreach_artist' => ['outreach_artist', true], 'outreach_artists' => ['outreach_artists', true], 'outreach_start' => ['outreach_start', true], 'outreach_mode' => ['outreach_mode', true],
     'deals' => ['deals', true], 'deal' => ['deal', true], 'deal_edit' => ['deal_edit', true], 'calendar' => ['calendar', true],
     'quotes' => ['quotes', true], 'quote' => ['quote', true], 'quote_edit' => ['quote_edit', true], 'quote_print' => ['quote_print', true],
-    'contract' => ['contract', true], 'contract_print' => ['contract_print', true], 'docfile' => ['docfile', true],
+    'agreement_text' => ['agreement_text', true], 'contract' => ['contract', true], 'contract_print' => ['contract_print', true], 'docfile' => ['docfile', true],
     'reminders' => ['reminders', true], 'reminder' => ['reminder', true], 'party' => ['party', true], 'statement' => ['statement', true], 'artist' => ['artist', true],
     'profit' => ['profit', true], 'tds' => ['tds', true], 'outreach_results' => ['outreach_results', true], 'backups' => ['backups', true],
     'users' => ['users', true], 'user_edit' => ['user_edit', true],

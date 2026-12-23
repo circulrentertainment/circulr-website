@@ -357,7 +357,9 @@ function deal_unbin(string $kind, array $d, array $files): string
         return '';
     }
     if ($kind === 'contract') {
-        if (!q('SELECT COUNT(*) FROM erp_deals WHERE id = ?', [$d['contract']['deal_id']])->fetchColumn()) return 'Its deal is not in the ERP. Restore the deal first.';
+        if (!empty($d['contract']['invoice_id'])) {
+            if (!q('SELECT COUNT(*) FROM erp_invoices WHERE id = ?', [$d['contract']['invoice_id']])->fetchColumn()) return 'Its invoice is not in the ERP. Restore the invoice first.';
+        } elseif (!q('SELECT COUNT(*) FROM erp_deals WHERE id = ?', [$d['contract']['deal_id']])->fetchColumn()) return 'Its deal is not in the ERP. Restore the deal first.';
         contract_unbin($d['contract'], $files['doc'] ?? '');
         return '';
     }

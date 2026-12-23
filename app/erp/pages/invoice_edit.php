@@ -18,12 +18,15 @@ foreach (products(false) as $p) $prodById[(int)$p['id']] = $p;
 $np = array_merge(PARTY_BLANK, ['kind' => $isSale ? 'client' : 'vendor']);
 $TDS_RATES = ['0' => 'No TDS', '1' => '1% (194C, individual)', '2' => '2% (194C, firm)', '10' => '10% (194J)'];
 $err = '';
+$agr = $isSale && $inv ? (invoice_contracts((int)$inv['id'])[0] ?? null) : null; // the agreement that goes with it
+$ag = $agr ? ['on' => true, 'type' => strpos($agr['title'], 'rand campaign') ? 'brand' : 'show', 'title' => $agr['title'], 'body' => $agr['body'], 'own' => !$agr['auto'], 'sign' => (bool)$agr['my_sign']]
+    : ['on' => false, 'type' => '', 'title' => '', 'body' => '', 'own' => false, 'sign' => true];
 
 // Starting values
 $v = [
     'party_id' => $inv['party_id'] ?? 0, 'inv_date' => $inv['inv_date'] ?? date('Y-m-d'),
     'due_date' => $inv['due_date'] ?? '', 'pos' => $inv['pos'] ?? '', 'event_ref' => $inv['event_ref'] ?? '',
-    'notes' => $inv['notes'] ?? '', 'number' => $isSale && !$uploaded ? '' : ($inv['number'] ?? ''),
+    'notes' => $inv['private_notes'] ?? '', 'number' => $isSale && !$uploaded ? '' : ($inv['number'] ?? ''),
     'tax_type' => $inv && (bool)$inv['intra'] !== ($inv['pos'] === $home) ? ($inv['intra'] ? 'intra' : 'inter') : '',
     'round_off' => (float)($inv['round_off'] ?? 0), 'linked_id' => $inv['linked_id'] ?? 0,
     'want_number' => $inv['want_number'] ?? '',
@@ -96,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v['booking_id'] = (int)($_POST['booking_id'] ?? 0);
     $lines = lines_from_post($prodById);
     if (isset($_POST['job'])) $job = job_from_post();
+    if ($isSale && !($agr && $agr['status'] === 'signed')) $ag = agreement_from_post();
     $party = $newParty ? $np : party((int)$v['party_id']);
     if ($newParty && !can('parties', 'add')) $err = 'You don’t have access to add a ' . ($isSale ? 'client' : 'vendor') . '. Ask the owner to add them first.';
     elseif ($newParty) $err = party_error($np) ?: party_cert_error('np_cert');
@@ -116,6 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif (!$lines) $err = 'Add at least one line.';
     elseif (array_filter($lines, function ($l) { return $l['description'] === ''; })) $err = 'Every line needs an artist or a description.';
     elseif (array_sum(array_map(function ($l) { return $l['qty'] * $l['rate']; }, $lines)) <= 0) $err = 'Type the rate for at least one line.';
+    if (!$err && $isSale && $ag['on'] && $ag['own'] && ($ag['title'] === '' || $ag['body'] === '')) $err = 'The agreement’s title and wording can’t be empty. Untick it if you don’t want one.';
     if ($v['pos'] === '' || !isset(GST_STATES[$v['pos']])) $v['pos'] = $party['state_code'] ?? $home;
     if (!$isSale) {
         $pre = gst_totals($lines, true, (float)$v['tds_rate']); // the split doesn't matter here, only the amounts
@@ -178,13 +183,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q('UPDATE erp_invoices SET fy = ? WHERE id = ?', [fy_of($v['inv_date']), $id]);
         }
         $pdo->commit();
+        $more = $isSale ? agreement_save((int)$id, $ag, $agr) : '';
         if ($inv) payment_status_refresh($id); // a changed total can change paid / unpaid
         if ($isSale && !$ownNumber && ($_POST['act'] ?? '') === 'issue') {
             $no = assign_number($id);
             erp_log('invoice_issued', $no);
-            flash('Invoice ' . $no . ' issued.');
+            flash('Invoice ' . $no . ' issued.' . $more);
         } else {
-            flash($ownNumber ? 'Invoice ' . $v['number'] . ' saved.' : ($isSale ? 'Draft saved.' : 'Bill saved.'));
+            flash($ownNumber ? 'Invoice ' . $v['number'] . ' saved.' : ($isSale ? 'Draft saved.' : 'Bill saved.') . $more);
         }
         redirect('invoice', ['id' => $id]);
     }
@@ -258,6 +264,25 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
     <?= lines_fields($lines, $isSale ? 'client_fee' : 'artist_fee') ?>
     <div class="card-f"><button type="button" class="linkbtn" data-add>+ Add a line</button></div>
   </section>
+  <?php if ($isSale): ?>
+  <section class="card stack" id="sec-agree" data-agree>
+    <?php if ($agr && $agr['status'] === 'signed'): ?>
+    <h2>Agreement</h2><p>Signed, so it can’t be changed here. <a href="<?= h(url('contract', ['id' => $agr['id']])) ?>">Open it</a></p>
+    <?php else: ?>
+    <label class="check"><input type="checkbox" name="agree" value="1" data-agree-on<?= $ag['on'] ? ' checked' : '' ?>> <b>Add an agreement to this invoice</b> <span class="muted">(optional)</span></label>
+    <div class="stack" data-agree-box<?= $ag['on'] ? '' : ' hidden' ?>>
+      <input type="hidden" name="agree_own" value="<?= $ag['own'] ? 1 : 0 ?>"><input type="hidden" name="agree_auto_type" value="<?= $ag['type'] === '' ? 1 : 0 ?>">
+      <div class="fields"><label>Kind<select name="agree_type"><option value="show">Show or event</option><option value="brand"<?= $ag['type'] === 'brand' ? ' selected' : '' ?>>Brand campaign</option></select></label>
+      <label>Title<input name="agree_title" value="<?= h($ag['title']) ?>" maxlength="200"></label>
+      <label class="span2">Wording: change anything you like<textarea name="agree_body" rows="18" maxlength="30000" class="c-body"><?= h($ag['body']) ?></textarea></label></div>
+      <p class="hint" data-agree-note role="status">Filled in from this invoice when you save it.</p>
+      <div><button type="button" class="linkbtn small" data-agree-fill hidden>Fill in again from this invoice</button></div>
+      <label class="check"><input type="checkbox" name="agree_sign" value="1"<?= $ag['sign'] ? ' checked' : '' ?>> Put my signature on it</label>
+      <?php if (!is_file(CIRCULR_PRIVATE . '/signature.img')): ?><p class="hint">Your signature isn’t in the ERP yet. Add it under <a href="<?= h(url('settings')) ?>">Settings</a>.</p><?php endif; ?>
+    </div>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
   <section class="card fields">
     <label class="span2">Private notes (not printed)<textarea name="notes" rows="2"><?= h($v['notes']) ?></textarea></label>
   </section>

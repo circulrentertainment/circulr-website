@@ -17,3 +17,8 @@ Options -Indexes
 <Files "contacts.php">
   Require all granted
 </Files>
+
+# CIRCULR-BACKUP: the nightly backup script
+<Files "backup.php">
+  Require all granted
+</Files>

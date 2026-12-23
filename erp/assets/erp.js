@@ -12,6 +12,38 @@
     return (neg ? '−' : '') + '₹' + last + '.' + p[1];
   }
 
+  // An agreement with the invoice: its wording follows the form until you change it yourself.
+  $$('[data-agree]').forEach(function (box) {
+    var on = box.querySelector('[data-agree-on]');
+    if (!on) return;
+    var form = box.closest('form'), inner = box.querySelector('[data-agree-box]'), f = function (n) { return box.querySelector('[name="' + n + '"]'); };
+    var body = f('agree_body'), title = f('agree_title'), own = f('agree_own'), type = f('agree_type'), autoType = f('agree_auto_type'), note = box.querySelector('[data-agree-note]'), again = box.querySelector('[data-agree-fill]'), timer, run = 0, byUs = false;
+    function say(gaps) {
+      again.hidden = own.value !== '1';
+      note.textContent = own.value === '1' ? 'You changed the wording, so it no longer follows the invoice. Check the names and the fee.' : 'This follows the invoice as you type.' + (gaps && gaps.length ? ' Still to fill in: ' + gaps.join('  ') : '');
+    }
+    function fill() {
+      if (!on.checked || own.value === '1') return;
+      var d = new FormData(form), mine = ++run;
+      $$('input[type=file]', form).forEach(function (x) { if (x.name) d.delete(x.name); });
+      d.delete('act');
+      fetch('/erp/?p=agreement_text', { method: 'POST', body: d, credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+        if (mine !== run || own.value === '1') return;
+        body.value = j.body; title.value = j.title;
+        if (type.value !== j.type) { byUs = true; type.value = j.type; type.dispatchEvent(new Event('change', { bubbles: true })); byUs = false; }
+        say(j.gaps);
+      }).catch(function () { note.textContent = 'It will be filled in from the invoice when you save.'; });
+    }
+    function soon() { clearTimeout(timer); timer = setTimeout(fill, 500); }
+    on.addEventListener('change', function () { inner.hidden = !on.checked; fill(); });
+    [body, title].forEach(function (x) { x.addEventListener('input', function (e) { e.stopPropagation(); own.value = '1'; say(); }); });
+    type.addEventListener('change', function () { if (byUs) return; autoType.value = '0'; soon(); });
+    again.addEventListener('click', function () { if (!window.confirm('Replace your wording with a fresh copy filled in from this invoice?')) return; own.value = '0'; fill(); });
+    form.addEventListener('input', function (e) { if (!box.contains(e.target)) soon(); });
+    form.addEventListener('change', function (e) { if (!box.contains(e.target)) soon(); });
+    if (on.checked) { say(); fill(); }
+  });
+
   // Menu sections stay the way you left them. On a phone only the one you are in starts open.
   $$('details[data-nav]').forEach(function (d) {
     var key = 'c_nav_' + d.getAttribute('data-nav'), was = null, wide = window.matchMedia('(min-width:821px)').matches;

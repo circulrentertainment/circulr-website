@@ -63,7 +63,7 @@ for pair in "erp/.htaccess:$WEB/erp/.htaccess:CIRCULR-ERP" "erp/assets/.htaccess
 done
 
 mkdir -p "$WEB/api"
-cp api/booking.php api/hit.php api/outreach.php api/contacts.php "$WEB/api/"
+cp api/booking.php api/hit.php api/outreach.php api/contacts.php api/backup.php "$WEB/api/"
 if [ -f "$WEB/api/.htaccess" ]; then
   grep -q "CIRCULR-API" "$WEB/api/.htaccess" || { printf '\n' >> "$WEB/api/.htaccess"; cat api/.htaccess >> "$WEB/api/.htaccess"; }
 else
@@ -73,4 +73,5 @@ fi
 grep -q "hit.php" "$WEB/api/.htaccess" || printf '\n# CIRCULR-HITS: visitor counts\n<Files "hit.php">\n  Require all granted\n</Files>\n' >> "$WEB/api/.htaccess"
 grep -q "outreach.php" "$WEB/api/.htaccess" || printf '\n# CIRCULR-OUTREACH: the outreach Gmail script\n<Files "outreach.php">\n  Require all granted\n</Files>\n' >> "$WEB/api/.htaccess"
 grep -q "contacts.php" "$WEB/api/.htaccess" || printf '\n# CIRCULR-CONTACTS: brand contacts added automatically\n<Files "contacts.php">\n  Require all granted\n</Files>\n' >> "$WEB/api/.htaccess"
+grep -q "backup.php" "$WEB/api/.htaccess" || printf '\n# CIRCULR-BACKUP: the nightly backup script\n<Files "backup.php">\n  Require all granted\n</Files>\n' >> "$WEB/api/.htaccess"
 echo "app: deployed"

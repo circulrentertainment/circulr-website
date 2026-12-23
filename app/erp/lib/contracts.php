@@ -1,17 +1,107 @@
 <?php
 /*
- * Agreements filled in from a deal: one with the client, one with each artist. The wording is plain text that
- * the owner can change before printing. A line that starts with a number and a dot prints as a heading.
+ * Agreements filled in from a deal (one with the client, one with each artist) or from a sales invoice. The wording is
+ * plain text that the owner can change before printing. A line that starts with a number and a dot prints as a heading.
+ * One made with an invoice has its invoice_id and deal_id 0. auto = 1 until someone changes its wording: it then follows the invoice.
  */
 
 function contract(int $id): ?array
 {
-    return q('SELECT c.* FROM erp_contracts c JOIN erp_deals d ON d.id = c.deal_id WHERE c.id = ?' . deal_visible(), [$id])->fetch() ?: null;
+    return q('SELECT c.* FROM erp_contracts c LEFT JOIN erp_deals d ON d.id = c.deal_id LEFT JOIN erp_invoices i ON i.id = c.invoice_id
+        WHERE c.id = ? AND (i.id IS NOT NULL OR (d.id IS NOT NULL' . deal_visible() . '))', [$id])->fetch() ?: null;
 }
 
+/** A deal's own agreements, and those made with its invoices. */
 function contracts_for(int $dealId): array
 {
-    return q('SELECT * FROM erp_contracts WHERE deal_id = ? ORDER BY id', [$dealId])->fetchAll();
+    return q('SELECT * FROM erp_contracts WHERE deal_id = ?' . (can('invoices') ? ' OR invoice_id IN (SELECT id FROM erp_invoices WHERE deal_id = ?)' : '') . ' ORDER BY id', can('invoices') ? [$dealId, $dealId] : [$dealId])->fetchAll();
+}
+
+function invoice_contracts(int $invoiceId): array
+{
+    return q('SELECT * FROM erp_contracts WHERE invoice_id = ? ORDER BY id', [$invoiceId])->fetchAll();
+}
+
+/** What an agreement is about: [deal or null, invoice or null]. */
+function contract_of(array $c): array
+{
+    $inv = !empty($c['invoice_id']) ? invoice((int)$c['invoice_id']) : null;
+    return [$inv ? null : deal((int)$c['deal_id']), $inv];
+}
+
+/** An invoice's details in the shape contract_draft() reads. The deal it is for, if any, gives the date and place. */
+function invoice_as_deal(array $lines, string $client, string $ref, string $type, ?array $deal): array
+{
+    $names = [];
+    $fee = 0.0;
+    foreach ($lines as $l) {
+        $n = (string)($l['new_artist'] ?? '');
+        if ($n === '' && !empty($l['product_id'])) $n = (string)q('SELECT name FROM erp_products WHERE id = ?', [$l['product_id']])->fetchColumn();
+        if ($n !== '') $names[$n] = ['name' => $n];
+        $fee += round((float)$l['qty'] * (float)$l['rate'], 2);
+    }
+    if (!$names) foreach ($lines as $l) if ((string)($l['description'] ?? '') !== '') $names[$l['description']] = ['name' => $l['description']];
+    $d = ['type' => $type, 'client' => $client, 'client_fee' => round($fee, 2), 'artists' => array_values($names)];
+    if ($deal) return $d + ['title' => $deal['title'] !== '' ? $deal['title'] : $ref, 'event_date' => $deal['event_date'], 'end_date' => $deal['end_date'], 'venue' => $deal['venue'], 'city' => $deal['city']];
+    return $d + ['title' => $ref, 'event_date' => null, 'end_date' => null, 'venue' => '', 'city' => (string)($lines[0]['city'] ?? '')];
+}
+
+/** The starting wording for a saved invoice. */
+function invoice_contract_draft(array $inv, string $type = ''): array
+{
+    $deal = $inv['deal_id'] ? deal((int)$inv['deal_id']) : null;
+    return ['my_sign' => 1, 'auto' => 1] + contract_draft(invoice_as_deal($inv['lines'], bill_to($inv)['name'], (string)$inv['event_ref'], $type ?: invoice_agreement_type($inv['lines'], $deal), $deal), null);
+}
+
+/** A brand campaign or a show: from the deal, else from what the lines say. */
+function invoice_agreement_type(array $lines, ?array $deal): string
+{
+    if ($deal) return $deal['type'] === 'brand' ? 'brand' : 'show';
+    foreach ($lines as $l) if (preg_match('/brand|campaign|reel|influencer|content/i', (string)($l['work'] ?? '') . ' ' . (string)($l['description'] ?? ''))) return 'brand';
+    return 'show';
+}
+
+function contract_insert(array $c): int
+{
+    q('INSERT INTO erp_contracts (deal_id, invoice_id, side, who, title, contract_date, body, my_sign, auto, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())',
+      [(int)($c['deal_id'] ?? 0), $c['invoice_id'] ?? null, $c['side'], $c['who'], $c['title'], $c['contract_date'], $c['body'], (int)$c['my_sign'], (int)($c['auto'] ?? 0)]);
+    return (int)db()->lastInsertId();
+}
+
+/** The agreement part of the invoice form, as posted. */
+function agreement_from_post(): array
+{
+    return ['on' => isset($_POST['agree']), 'type' => post('agree_auto_type', 1) === '1' ? '' : (post('agree_type', 5) === 'brand' ? 'brand' : 'show'), 'title' => post('agree_title', 200), 'body' => str_replace("\r\n", "\n", post('agree_body', 30000)),
+        'own' => post('agree_own', 1) === '1', 'sign' => isset($_POST['agree_sign'])];
+}
+
+/** Saves, changes or takes off the agreement made with an invoice. $was = the one it has now. Returns what to add to the message. */
+function agreement_save(int $invoiceId, array $a, ?array $was): string
+{
+    if ($was && $was['status'] === 'signed') return ''; // changed only on its own page
+    if (!$a['on']) {
+        if (!$was) return '';
+        if (!can('invoices', 'delete')) return ' The agreement was kept: you don’t have access to delete it.';
+        contract_bin($was);
+        erp_log('contract_deleted', $was['title']);
+        return ' Its agreement is in the Bin.';
+    }
+    $inv = invoice($invoiceId);
+    $c = invoice_contract_draft($inv, $a['type']);
+    $c['my_sign'] = $a['sign'] ? 1 : 0;
+    if ($a['own'] && $a['body'] !== '') { $c['body'] = $a['body']; $c['auto'] = 0; }
+    if ($a['title'] !== '' && $a['own']) $c['title'] = $a['title'];
+    if ($was) q('UPDATE erp_contracts SET who = ?, title = ?, body = ?, my_sign = ?, auto = ?, updated_at = NOW() WHERE id = ?', [$c['who'], $c['title'], $c['body'], $c['my_sign'], $c['auto'], $was['id']]);
+    else { contract_insert(['invoice_id' => $invoiceId, 'contract_date' => $inv['inv_date']] + $c); erp_log('contract_saved', $c['title'] . ', ' . $c['who']); }
+    return ' Agreement saved with it.';
+}
+
+/** True when the wording was changed by hand and no longer has the invoice's amount in it. */
+function contract_fee_off(array $c, array $inv): bool
+{
+    if ($c['auto'] || $c['status'] === 'signed') return false;
+    $n = function (string $s): string { return str_replace([',', ' '], '', $s); };
+    return strpos($n($c['body']), (string)(int)floor((float)$inv['taxable'])) === false && strpos($n($c['body']), (string)(int)floor((float)$inv['total'])) === false;
 }
 
 function contract_file(array $c): string
@@ -74,13 +164,13 @@ function contract_gaps(string $body): array
     return array_values(array_unique($m[0]));
 }
 
-function contract_doc(array $c, array $d): string
+function contract_doc(array $c, ?array $d, ?array $inv = null): string
 {
-    $p = $c['side'] === 'client' && $d['party_id'] ? party((int)$d['party_id']) : null;
+    $p = $inv ? bill_to($inv) : ($c['side'] === 'client' && $d['party_id'] ? party((int)$d['party_id']) : null);
     if ($c['side'] === 'artist') foreach (parties('vendor') as $x) if (name_key($x['name']) === name_key($c['who'])) $p = $x;
     $biz = setting('biz_name', 'Circulr Entertainment');
     $lines = function (string $s): string { return implode('<br>', array_map('h', array_filter(array_map('trim', preg_split('/\R/', $s)), 'strlen'))); };
-    $o = '<article class="page contract"><img class="c-logo" src="/img/circulr-wordmark.png" alt="Circulr"><h1>' . h($c['title']) . '</h1><p>Date: <b>' . h(long_date($c['contract_date'])) . '</b></p><p>This agreement is between:</p>'
+    $o = '<article class="page contract"><img class="c-logo" src="/img/circulr-wordmark.png" alt="Circulr"><h1>' . h($c['title']) . '</h1><p>Date: <b>' . h(long_date($c['contract_date'])) . '</b>' . ($inv && $inv['number'] !== '' && $c['side'] === 'client' ? '<br>For invoice: <b>' . h($inv['number']) . '</b>' : '') . '</p><p>This agreement is between:</p>'
         . '<div class="c-two"><div><b>' . h($biz) . '</b><br>' . $lines(setting('biz_address')) . (setting('biz_gstin') !== '' ? '<br>GSTIN: ' . h(setting('biz_gstin')) : '') . '</div>'
         . '<div><b>' . h($c['who']) . '</b> (' . ($c['side'] === 'artist' ? 'the Artist' : 'the Client') . ')' . ($p ? '<br>' . $lines((string)$p['address']) . ($p['gstin'] !== '' ? '<br>GSTIN: ' . h($p['gstin']) : ($p['pan'] !== '' ? '<br>PAN: ' . h($p['pan']) : '')) : '') . '</div></div>';
     foreach (preg_split('/\R{2,}/', trim($c['body'])) as $block) {
@@ -90,7 +180,9 @@ function contract_doc(array $c, array $d): string
         if ($ls) $o .= '<p>' . implode('<br>', array_map('h', $ls)) . '</p>';
         $o .= '</section>';
     }
-    return $o . '<div class="c-two c-sign"><div>Signed for <b>' . h($biz) . '</b><div class="c-line"></div>Name:<br>Date:</div><div>Signed ' . ($c['side'] === 'artist' ? 'by' : 'for') . ' <b>' . h($c['who']) . '</b><div class="c-line"></div>Name:<br>Date:</div></div></article>';
+    $f = CIRCULR_PRIVATE . '/signature.img';
+    $mine = !empty($c['my_sign']) && is_file($f);
+    return $o . '<div class="c-two c-sign"><div>Signed for <b>' . h($biz) . '</b><div class="c-line">' . ($mine ? '<img src="' . h(url('signature', ['v' => (string)filemtime($f)])) . '" alt="Signature">' : '') . '</div>' . ($mine ? 'Authorized Signatory<br>Date: ' . h(long_date($c['contract_date'])) : 'Name:<br>Date:') . '</div><div>Signed ' . ($c['side'] === 'artist' ? 'by' : 'for') . ' <b>' . h($c['who']) . '</b><div class="c-line"></div>Name:<br>Date:</div></div></article>';
 }
 
 function contract_bin(array $c): void

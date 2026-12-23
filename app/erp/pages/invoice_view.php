@@ -123,6 +123,10 @@ echo head_row(($isSale ? 'SALES INVOICE' : 'PURCHASE BILL') . ' · ' . strtouppe
     <?php endforeach; ?>
     </tbody></table></div>
   </section>
+  <?php if ($isSale): $agrs = invoice_contracts($id); ?>
+  <section class="card flush" id="agreement"><div class="card-h"><h2>Agreement</h2><?php if ($mayEdit && !$agrs && $inv['status'] !== 'cancelled'): ?><a href="<?= h(url('contract', ['invoice' => $id])) ?>">+ Add an agreement</a><?php endif; ?></div>
+  <?php if (!$agrs): ?><p class="empty">None. It’s optional.</p><?php else: ?><div class="tw"><table class="t"><tbody><?php foreach ($agrs as $c): ?><tr><td><b><?= h($c['title']) ?></b><br><span class="muted small"><?= $c['my_sign'] ? 'With your signature' : 'Without your signature' ?><?= $c['status'] !== 'signed' && ($g = contract_gaps($c['body'])) ? ' · ' . count($g) . ' to fill in' : '' ?></span><?= contract_fee_off($c, $inv) ? '<br><span class="small del">Check the fee: the invoice’s amount isn’t in the wording.</span>' : '' ?></td><td><?= contract_chip($c) ?></td><td class="nowrap"><?php if ($mayEdit): ?><a href="<?= h(url('contract', ['id' => $c['id']])) ?>">Edit or add the signed copy</a> · <?php endif; ?><a href="<?= h(url('contract_print', ['id' => $c['id']])) ?>">Print / save PDF</a><?= contract_file($c) !== '' ? ' · <a target="_blank" rel="noopener" href="' . h(url('docfile', ['k' => 'contract', 'id' => $c['id']])) . '">Signed copy</a>' : '' ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>
+  <?php endif; ?>
   <?php if (in_array($inv['status'], ['issued', 'paid'], true) || $inv['payments']): ?>
   <section class="card stack" id="pay">
     <h2><?= $isSale ? 'Payments received' : 'Payments made' ?></h2>
