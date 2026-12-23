@@ -1,4 +1,4 @@
-// Outreach, Brands & contacts: tick people by category and brand, and sort and filter the list from its headings.
+// Brand & Category Manager: sort and filter the list from its headings, and add contacts on a brand's page.
 (function () {
   'use strict';
   var ppl = document.querySelector('[data-orpeople]'); // a brand's own page: one more contact
@@ -20,14 +20,14 @@
   function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); }
   function az(a, b) { return a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }); }
   var rows = $$('tr', body).map(function (tr, i) {
-    var d = tr.dataset, w = +d.w;
-    return { tr: tr, i: i, brand: d.b, cats: d.c ? d.c.split('|') : ['No category'], day: +d.t, note: d.n === '1', people: +d.p, mails: w, ticks: $$('.or-w input', tr), on: true };
+    var d = tr.dataset;
+    return { tr: tr, i: i, brand: d.b, cats: d.c ? d.c.split('|') : ['No category'], day: +d.t, note: d.n === '1', people: +d.p, mails: +d.m, on: true };
   });
   var size = {};
   rows.forEach(function (r) { r.cats.forEach(function (c) { size[c] = (size[c] || 0) + 1; }); });
 
   /* ---------- What is filtered and sorted. Kept for this tab, so saving a note doesn't lose it. ---------- */
-  var KINDS = { ready: 'Contact saved, no email written', written: 'Email already written', none: 'No contact yet', note: 'Has a note' };
+  var KINDS = { mail: 'Has an email address', phone: 'Only a phone number', none: 'No contact yet', note: 'Has a note' };
   var SORTS = {
     brand: { col: 'brand', dirs: { 1: 'A to Z', '-1': 'Z to A' }, say: 'brand', by: function (a, b) { return az(a.brand, b.brand); } },
     people: { col: 'brand', dirs: { 1: 'Most contacts' }, say: '', by: function (a, b) { return b.people - a.people; } },
@@ -40,7 +40,7 @@
   st.kind = st.kind.filter(function (k) { return KINDS[k]; });
   st.sort = st.sort.filter(function (s) { return s && SORTS[s[0]] && SORTS[s[0]].dirs[s[1]]; });
   function first(r) { return st.cat.length ? r.cats.filter(function (c) { return st.cat.indexOf(c) >= 0; })[0] || r.cats[0] : r.cats[0]; } // a brand sorts under the category being looked at
-  function is(r, k) { return k === 'ready' ? r.ticks.length > 0 && !r.mails : k === 'written' ? r.mails > 0 : k === 'none' ? !r.people && !r.mails : r.note; }
+  function is(r, k) { return k === 'mail' ? r.mails > 0 : k === 'phone' ? r.people > 0 && !r.mails : k === 'none' ? !r.people : r.note; }
   function passes(r, but) {
     return (but === 'brand' || !st.brand.length || st.brand.indexOf(r.brand) >= 0) &&
       (but === 'cat' || !st.cat.length || r.cats.some(function (c) { return st.cat.indexOf(c) >= 0; })) &&
@@ -55,7 +55,7 @@
       return a.i - b.i;
     }).forEach(function (r) { body.appendChild(r.tr); });
     try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* only lost on reload */ }
-    bar(order); heads(); choices(); count();
+    bar(order); heads();
   }
 
   /* ---------- The line above the table: what is on, and how to take it off ---------- */
@@ -180,57 +180,5 @@
   window.addEventListener('resize', place);
   $$('[data-orreset]').forEach(function (a) { a.addEventListener('click', function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* nothing kept */ } }); });
 
-  /* ---------- Who to write to: everyone, or a category, then brand by brand ---------- */
-  var all = document.querySelector('[data-orall]'), pick = null, scope = '', chips, told, hid, choices = function () {}, count = function () {};
-  if (all) {
-    var allText = all.parentNode.lastChild, tools = document.querySelector('[data-orby]');
-    pick = document.querySelector('[data-orcat]'); chips = document.querySelector('[data-orbrands]'); told = document.querySelector('[data-orcount]'); hid = all.form.elements.pickcat;
-    tools.hidden = false;
-    var able = function (c) { return rows.filter(function (r) { return r.on && r.ticks.length && (!c || r.cats.indexOf(c) >= 0); }); };
-    var set = function (list, on) { list.forEach(function (r) { r.ticks.forEach(function (t) { t.checked = on; }); }); };
-    var full = function (r) { return r.ticks.every(function (t) { return t.checked; }); };
-    var had = '';
-    choices = function () { // only categories that have someone to write to in the list as it is now
-      var n = {}, o = '';
-      able('').forEach(function (r) { r.cats.forEach(function (c) { n[c] = (n[c] || 0) + 1; }); });
-      o = JSON.stringify(n);
-      if (o === had) return;
-      had = o; pick.textContent = '';
-      if (scope && !n[scope]) scope = '';
-      pick.appendChild(new Option('Choose a category', ''));
-      Object.keys(n).sort(az).forEach(function (c) { pick.appendChild(new Option(c + ' (' + many(n[c], 'brand', 'brands') + ')', c)); });
-      pick.value = scope;
-    };
-    count = function () {
-      var here = able(''), t = 0, out = 0, b = 0;
-      rows.forEach(function (r) { var c = r.ticks.filter(function (x) { return x.checked; }).length; t += c; if (c) b++; if (!r.on) out += c; });
-      allText.textContent = ' Select all ' + here.reduce(function (s, r) { return s + r.ticks.length; }, 0) + ' in this list';
-      all.checked = here.length > 0 && here.every(full); all.disabled = !here.length;
-      told.textContent = t ? many(t, 'person', 'people') + ' at ' + many(b, 'brand', 'brands') + ' ticked.' + (out ? ' ' + out + (out === 1 ? ' is' : ' are') + ' hidden by your filters but still ticked.' : '') : 'Nobody is ticked yet.';
-      hid.value = scope;
-      chips.hidden = !scope;
-      if (!scope) return;
-      var list = able(scope).sort(function (x, y) { return az(x.brand, y.brand); }), sig = scope + '|' + list.map(function (r) { return r.i; }).join();
-      if (chips.dataset.sig !== sig) {
-        chips.dataset.sig = sig; chips.textContent = '';
-        var top = el('div', '', 'or-row'), box = el('div', '', 'or-chips');
-        top.appendChild(el('b', scope));
-        [['Tick all', true], ['Untick all', false]].forEach(function (x) { var a = el('button', x[0], 'linkish'); a.addEventListener('click', function () { set(able(scope), x[1]); count(); }); top.appendChild(a); });
-        list.forEach(function (r) {
-          var l = check(r.brand, false, function (on) { set([r], on); count(); }, r.ticks.length > 1 ? String(r.ticks.length) + ' people' : '');
-          l.className = 'or-chip'; l.row = r; box.appendChild(l);
-        });
-        chips.appendChild(top); chips.appendChild(box);
-      }
-      $$('.or-chip', chips).forEach(function (l) {
-        var i = l.querySelector('input'), some = l.row.ticks.some(function (t) { return t.checked; });
-        i.checked = full(l.row); i.indeterminate = some && !i.checked; l.classList.toggle('on', some);
-      });
-    };
-    all.addEventListener('change', function () { scope = ''; pick.value = ''; set(able(''), all.checked); count(); });
-    pick.addEventListener('change', function () { scope = pick.value; set(rows, false); if (scope) set(able(scope), true); count(); });
-    rows.forEach(function (r) { r.ticks.forEach(function (t) { t.addEventListener('change', count); }); });
-    window.addEventListener('pageshow', function () { count(); });
-  }
   apply();
 })();

@@ -275,3 +275,25 @@ button.pill{cursor:pointer;font:inherit;font-size:13px}button.pill.sm{min-height
 .or-brands[hidden]{display:none}
 .btn.or-edit{min-height:30px;padding:0 12px;margin-top:8px;font-size:12px}
 .or-person{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0;min-width:0;display:flex;flex-direction:column;gap:14px}.or-person legend{font-weight:600;font-size:14px;padding:0 6px}
+/* Outreach home */
+.or-gos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.or-go{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:118px;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);text-decoration:none}.or-go b{font-size:18px;line-height:1.25}.or-go span{font-size:13px;color:var(--mut)}
+.or-go:hover{border-color:var(--ink);color:var(--ink)}.or-go.pri{background:var(--o);border-color:var(--o);color:#fff}.or-go.pri span{color:#fff;font-weight:600}.or-go.pri:hover{background:#d44800;color:#fff}.or-go.test{background:var(--dark);border-color:var(--dark);color:#fff}.or-go.test span{color:#c4beb6}.or-go.live{border:2px solid #1a5a2a}
+.or-h{display:flex;flex-direction:column;gap:6px}.or-due{color:var(--od)}
+.or-fus{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.or-fu{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid #d3ccc3;border-radius:12px;color:var(--ink);text-decoration:none;font-size:14px}.or-fu span{font-size:13px;color:var(--mut)}.or-fu:hover{border-color:var(--ink);color:var(--ink)}
+.or-fu.has{border-color:var(--o)}.or-fu.has span{color:var(--od);font-weight:600}.or-fu.on{background:var(--ink);border-color:var(--ink);color:#fff}.or-fu.on span{color:#ddd8d1}
+.or-box{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:12px}.or-box thead th{position:sticky;top:0;z-index:1}
+.or-hist{flex-wrap:wrap}.or-hist form{margin:0}.or-tools{display:flex;flex-direction:column;gap:12px;padding:0 20px 16px}.or-tools .filters>.cb,.filters>.cb{width:210px}.or-tools:first-child{padding-top:16px}
+.or-g th{background:#f4f1ec;font-size:15px}.or-g span{font-weight:400;font-size:13px;color:var(--mut)}
+.or-dots{display:flex;gap:4px;margin-bottom:4px}.or-dots span{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #d3ccc3;font-size:12px;color:var(--mut)}.or-dots .y{background:#1a5a2a;border-color:#1a5a2a;color:#fff;font-weight:700}.or-dots .d{border:2px solid var(--o);color:var(--od);font-weight:700}
+.or-n{max-width:260px;margin-top:4px;overflow-wrap:anywhere}
+/* Start Outreach */
+.or-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-size:14px;margin-right:6px}.or-one{max-width:460px}
+.or-find{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.t tr.or-on{background:#fdf5ef}[data-orstart] .cb{min-width:240px}[data-orstart] input:disabled{opacity:.4}
+.or-bottom{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--dark);color:#fff;border-radius:16px;padding:14px 18px;margin:0;font-weight:600}.btn:disabled{opacity:.45;cursor:default}
+.or-send{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.or-mails{display:flex;flex-direction:column;gap:8px;max-height:640px;overflow:auto}.or-mails details{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.or-mails summary{cursor:pointer}.or-mails summary span{display:block;font-size:13px;color:var(--mut);overflow-wrap:anywhere;margin-top:2px}.or-mails .mailview{margin-top:12px}.mailview p:first-child{margin-top:0}
+.or-pad{padding-top:14px}.or-mode{margin:0;font-size:24px;font-weight:800}.or-mode.live{color:#1a5a2a}label.or-main{font-weight:400;cursor:pointer}label.or-main input{width:18px;height:18px;min-height:0;accent-color:var(--o)}
+label.or-chip[hidden]{display:none}[data-chips] .or-row input[type=search]{width:auto;flex:0 1 260px;min-height:40px}.or-edit-in summary{list-style:none}.or-edit-in summary::-webkit-details-marker{display:none}.or-edit-in form{min-width:240px;margin-top:12px}
+.or-row input[data-only]{width:18px;height:18px;min-height:0;accent-color:var(--o)}
+@media(max-width:640px){.or-go{min-height:0;gap:4px;padding:14px 16px}.or-gos{gap:10px}}

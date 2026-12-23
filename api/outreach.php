@@ -13,7 +13,6 @@ try {
     $run = (int)($in['run'] ?? 0);
     switch ($in['act'] ?? '') {
         case 'ping': $out = ['mode' => or_get('mode')]; break;
-        case 'import': $out = ['added' => or_import($in)]; break;
         case 'hello': $out = or_hello($in); break;
         case 'found': $out = ['alert' => or_found($run, $in)]; break;
         case 'next': $out = or_next($run); break;

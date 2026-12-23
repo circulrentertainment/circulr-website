@@ -28,7 +28,7 @@ require_once __DIR__ . '/lib/bank.php';
 require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
 
-const ERP_ASSET_VER = '27';
+const ERP_ASSET_VER = '28';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -45,7 +45,7 @@ const ERP_PAGES = [
     'bin' => ['bin', true],
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true], 'visitors' => ['visitors', true],
-    'outreach' => ['outreach', true], 'outreach_contact' => ['outreach_contact', true], 'outreach_brands' => ['outreach_brands', true], 'outreach_brand' => ['outreach_brand', true], 'outreach_settings' => ['outreach_settings', true], 'outreach_artist' => ['outreach_artist', true],
+    'outreach' => ['outreach', true], 'outreach_contact' => ['outreach_contact', true], 'outreach_brands' => ['outreach_brands', true], 'outreach_brand' => ['outreach_brand', true], 'outreach_settings' => ['outreach_settings', true], 'outreach_artist' => ['outreach_artist', true], 'outreach_artists' => ['outreach_artists', true], 'outreach_start' => ['outreach_start', true], 'outreach_mode' => ['outreach_mode', true],
     'users' => ['users', true], 'user_edit' => ['user_edit', true],
     'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true], 'gstcert' => ['gstcert', true],
 ];

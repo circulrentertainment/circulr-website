@@ -2,14 +2,18 @@
 declare(strict_types=1);
 
 /*
- * Brand outreach: contacts, approvals, weekly follow-ups and replies.
+ * Brand outreach. Brands and artists are two separate lists. An outreach (a row in outreach_contacts) is one email about
+ * one artist to one brand: one person in To, everyone else there in CC. The owner starts it and sends each follow-up.
  * The rules live here. The emails themselves are sent and read by a small script inside the outreach Gmail
  * account, which asks api/outreach.php what to do. In TEST mode a brand's address is never handed to it.
  */
 
-const OR_STATUSES = ['Draft', 'Backup', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
-const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'per_artist' => '1', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
-    'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'run_sends' => '0', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => ''];
+const OR_STATUSES = ['Draft', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
+const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
+    'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => '', 'reminded' => ''];
+const OR_SCRIPT = 10; // the Gmail script that knows about CC and follow-ups sent by hand
+const OR_ROUND = 6;   // live emails per 5-minute round, so they don't all leave at once
+const OR_GENDERS = ['female' => ['Woman', 'she', 'her'], 'male' => ['Man', 'he', 'him'], 'other' => ['Non-binary or a group', 'they', 'them']];
 const OR_FIELDS = ['first', 'artist', 'artistFirst', 'brand', 'category', 'act', 'fit', 'reach', 'audience', 'past', 'she', 'her', 'their', 'me', 'role'];
 
 function or_get(string $k, ?string $set = null): string
@@ -36,7 +40,7 @@ function or_log(string $what, ?array $c = null, string $detail = '', bool $test 
 
 function or_contact(int $id): ?array
 {
-    return q('SELECT c.*, a.name artist FROM outreach_contacts c JOIN outreach_artists a ON a.id = c.artist_id WHERE c.id = ?', [$id])->fetch() ?: null;
+    return q('SELECT c.*, c.artist_name artist FROM outreach_contacts c WHERE c.id = ?', [$id])->fetch() ?: null;
 }
 
 function or_artist(int $id): ?array
@@ -136,13 +140,6 @@ function or_guess(string $email, string $brand): array
 
 // ---------- adding ----------
 
-function or_brand_add(string $name, string $cat, string $note = ''): bool
-{
-    $name = mb_substr(trim(str_replace(',', ' ', $name)), 0, 120);
-    if ($name === '') return false;
-    return q('INSERT IGNORE INTO outreach_brands (name, category, note, created_at) VALUES (?, ?, ?, NOW())', [$name, mb_substr($cat, 0, 60), mb_substr($note, 0, 500)])->rowCount() > 0;
-}
-
 /** A name without accents, spaces or punctuation, so "Cafe" finds "Café". */
 function or_key(string $s): string
 {
@@ -153,9 +150,10 @@ function or_key(string $s): string
 function or_cats(array $b): array { return array_values(array_filter(array_merge([$b['category']], or_brands($b['also'])), 'strlen')); }
 
 /** Every category in use, plus the one given, in order. */
-function or_all_cats(string $plus): array
+function or_all_cats(string $plus = ''): array
 {
-    $o = [$plus => 1];
+    $o = $plus === '' ? [] : [$plus => 1];
+    foreach (q('SELECT name FROM outreach_cats')->fetchAll(PDO::FETCH_COLUMN) as $c) $o[$c] = 1;
     foreach (q('SELECT category, also FROM outreach_brands')->fetchAll() as $b) foreach (or_cats($b) as $c) $o[$c] = 1;
     uksort($o, 'strcasecmp');
     return array_map('strval', array_keys($o));
@@ -244,11 +242,9 @@ function or_person_add(int $brand, string $name, string $title, string $email): 
 /** Brands with nobody saved and nobody written to. One searched without luck is left alone for 90 days. */
 function or_feed_brands(): array
 {
-    $busy = [];
-    foreach (q('SELECT brands FROM outreach_contacts')->fetchAll(PDO::FETCH_COLUMN) as $l) foreach (or_brands($l) as $b) $busy[mb_strtolower($b)] = 1;
     $o = [];
     foreach (q('SELECT * FROM outreach_brands b WHERE (tried_on IS NULL OR tried_on < CURDATE() - INTERVAL 90 DAY) AND NOT EXISTS (SELECT 1 FROM outreach_people p WHERE p.brand_id = b.id AND p.email IS NOT NULL) ORDER BY category, name')->fetchAll() as $b) {
-        if (!isset($busy[mb_strtolower($b['name'])])) $o[] = ['name' => $b['name'], 'categories' => or_cats($b)];
+        $o[] = ['name' => $b['name'], 'categories' => or_cats($b)];
     }
     return $o;
 }
@@ -280,25 +276,14 @@ function or_feed_add(array $in): array
     return ['added' => $added, 'already_there' => $known, 'skipped' => $skipped, 'results' => $results, 'left' => count(or_feed_brands())];
 }
 
-/** The spelling already here for a typed brand and category, so "Cafe X" doesn't become a second "Café X". */
-function or_known(string $brand, string $cat): array
-{
-    $brand = mb_substr(trim(str_replace(',', ' ', $brand)), 0, 120);
-    $cat = mb_substr(trim(str_replace(',', ' ', $cat)), 0, 60);
-    foreach (q('SELECT name, category, also FROM outreach_brands ORDER BY id DESC')->fetchAll() as $b) {
-        if (or_key($brand) !== '' && or_key($b['name']) === or_key($brand)) $brand = $b['name'];
-        foreach (or_cats($b) as $c) if (or_key($c) === or_key($cat)) $cat = $c;
-    }
-    return [$brand, $cat];
-}
-
 /**
  * Saves a brand and its people from the edit page. $have is who is saved now, $f what was typed (new people have keys that aren't ids).
- * Emails that haven't gone out follow the change and lose their approval. Returns ['error' => …] or ['say' => …, 'warn' => bool].
+ * $b has id 0 for a new brand. Emails still waiting to go follow the change. Returns ['error' => …] or ['say' => …, 'warn' => bool].
  */
 function or_brand_save(array $b, array $have, array $f): array
 {
     $spell = []; $keys = [];
+    foreach (or_all_cats() as $c) $spell[or_key($c)] = $c;
     foreach (q('SELECT id, name, category, also FROM outreach_brands')->fetchAll() as $x) {
         if ((int)$x['id'] !== (int)$b['id']) $keys[or_key($x['name'])] = $x['name'];
         foreach (or_cats($x) as $c) $spell += [or_key($c) => $c];
@@ -320,95 +305,49 @@ function or_brand_save(array $b, array $have, array $f): array
         foreach (or_brands($p['phone']) as $t) if (!preg_match('/^[+\d\s().\/-]+(\s*(ext|x)\.?\s*\d{1,6})?$/i', $t) || strlen(preg_replace('/\D/', '', $t)) < 6 || strlen(preg_replace('/\D/', '', $t)) > 20) return ['error' => $who . ': “' . $t . '” doesn’t look like a phone number.'];
         if ($e !== '' && isset($seen[$e])) return ['error' => $e . ' is there twice.'];
         if ($e !== '') $seen[$e] = 1;
-        $people[$i] = ['name' => $p['name'], 'title' => $p['title'], 'email' => $e === '' ? null : $e, 'phone' => implode(', ', or_brands($p['phone']))];
+        $people[$i] = ['name' => $p['name'], 'title' => $p['title'], 'email' => $e === '' ? null : $e, 'phone' => implode(', ', or_brands($p['phone'])), 'is_main' => (string)$i === (string)($f['main'] ?? '') ? 1 : 0];
     }
     // The written emails for this brand
     $old = mb_strtolower($b['name']); $mine = [];
-    foreach (q('SELECT * FROM outreach_contacts ORDER BY id')->fetchAll() as $c) if (in_array($old, array_map('mb_strtolower', or_brands($c['brands'])), true)) {
+    foreach ($b['id'] ? q('SELECT * FROM outreach_contacts ORDER BY id')->fetchAll() : [] as $c) if (in_array($old, array_map('mb_strtolower', or_brands($c['brands'])), true)) {
         $c['new_brands'] = implode(', ', array_map(function ($x) use ($old, $f) { return mb_strtolower($x) === $old ? $f['name'] : $x; }, or_brands($c['brands'])));
         if (mb_strlen($c['new_brands']) > 400) return ['error' => 'That name is too long for an email that covers several brands. Use a shorter one.'];
         $mine[] = $c;
     }
     db()->beginTransaction();
+    foreach ($cats as $c) q('INSERT IGNORE INTO outreach_cats (name) VALUES (?)', [$c]);
+    if (!$b['id']) { q('INSERT INTO outreach_brands (name, created_at) VALUES (?, NOW())', [$f['name']]); $b['id'] = (int)db()->lastInsertId(); }
     q('UPDATE outreach_brands SET name = ?, category = ?, also = ?, note = ? WHERE id = ?', [$f['name'], $cats[0] ?? '', implode(', ', array_slice($cats, 1)), $f['note'], $b['id']]);
     foreach ($have as $i => $p) if (isset($people[$i]) && $people[$i]['email'] !== $p['email']) q('UPDATE outreach_people SET email = NULL WHERE id = ?', [$i]); // so two people can swap addresses
     foreach ($people as $i => $p) {
-        if (isset($have[$i])) q('UPDATE outreach_people SET name = ?, title = ?, email = ?, phone = ? WHERE id = ?', array_merge(array_values($p), [$i]));
-        else q('INSERT INTO outreach_people (brand_id, name, title, email, phone, created_at) VALUES (?, ?, ?, ?, ?, NOW())', array_merge([$b['id']], array_values($p)));
+        if (isset($have[$i])) q('UPDATE outreach_people SET name = ?, title = ?, email = ?, phone = ?, is_main = ? WHERE id = ?', array_merge(array_values($p), [$i]));
+        else q('INSERT INTO outreach_people (brand_id, name, title, email, phone, is_main, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())', array_merge([$b['id']], array_values($p)));
     }
-    $n = 0; $check = 0; $clash = 0; $held = 0;
+    $n = 0; $check = 0; $held = 0;
+    $moved = []; // old address => the person as they are now
+    foreach ($have as $i => $p) if (isset($people[$i]) && $p['email'] !== null) $moved[$p['email']] = ['was' => $p] + $people[$i];
     foreach ($mine as $c) {
         $set = $c['new_brands'] === $c['brands'] ? [] : ['brands' => $c['new_brands']];
-        if (!in_array($c['status'], ['Draft', 'Backup', 'Held'], true) || $c['sent_at']) { // sent, or being sent: only the brand's name on the record changes
-            if ($set) or_update((int)$c['id'], $set);
-            continue;
-        }
-        $a = or_artist((int)$c['artist_id']);
-        foreach ($have as $i => $p) if (isset($people[$i]) && $p['email'] !== null && $p['email'] === $c['email']) {
-            $new = $people[$i];
-            if ($new['email'] !== null && $new['email'] !== $p['email']) {
-                if (q('SELECT COUNT(*) FROM outreach_contacts WHERE artist_id = ? AND email = ? AND id <> ?', [$c['artist_id'], $new['email'], $c['id']])->fetchColumn()) $clash++;
-                else $set['email'] = $new['email'];
-            }
-            // The greeting follows, unless another first name was typed for this email
-            $was = $p['name'] !== '' ? preg_split('/\s+/u', $p['name'])[0] : or_guess($p['email'], $b['name'])[0];
-            if ($new['name'] !== $p['name'] && $new['name'] !== '' && $c['first_name'] === $was) $set['first_name'] = preg_split('/\s+/u', $new['name'])[0];
-        }
-        if (!isset($set['first_name']) && isset($set['brands']) && $c['first_name'] === $b['name'] . ' team') $set['first_name'] = mb_substr($f['name'] . ' team', 0, 120);
-        if ($c['category'] !== '' && $cats && !in_array($c['category'], $cats, true) && in_array($c['category'], or_cats($b), true)) $set['category'] = $cats[0];
+        $a = $c['status'] === 'Draft' && $c['approved'] && !$c['archived'] ? or_artist((int)$c['artist_id']) : null;
+        if (!$a) { if ($set) or_update((int)$c['id'], $set); continue; } // sent or stopped: only the brand's name on the record changes
+        $new = $moved[$c['email']] ?? null;
+        if ($new && $new['email'] !== null && $new['email'] !== $c['email']) $set['email'] = $new['email'];
+        if ($new && $new['name'] !== '' && $new['name'] !== $new['was']['name']) $set['first_name'] = or_first($new['name']);
+        elseif (isset($set['brands']) && $c['first_name'] === $b['name'] . ' team') $set['first_name'] = mb_substr($f['name'] . ' team', 0, 120);
+        $cc = implode(', ', array_unique(array_map(function ($e) use ($moved) { return $moved[$e]['email'] ?? $e; }, or_brands((string)$c['cc']))));
+        if ($cc !== (string)$c['cc']) $set['cc'] = $cc;
         if (!$set) continue;
         $text = or_write($c, $a);
         if ($c['body'] === $text['body'] && $c['subject'] === $text['subject']) $set += or_write($set + $c, $a);
-        elseif (array_diff_key($set, ['email' => 1, 'category' => 1])) $check++; // edited by hand, so the wording is left alone
-        $set['approved'] = 0;
-        $no = or_wont($a, ($set['brands'] ?? $c['brands']) . ' ' . ($set['category'] ?? $c['category']));
-        if ($no !== '' && $c['status'] !== 'Held') { $set += ['status' => 'Held', 'note' => $a['name'] . ' won’t do ' . $no . '.']; $held++; }
-        if (or_update((int)$c['id'], $set, $c['status'])) { $n++; or_log('Details changed', $set + $c); }
+        elseif (isset($set['brands']) || isset($set['first_name'])) $check++; // worded by hand, so left alone
+        $no = or_wont($a, ($set['brands'] ?? $c['brands']) . ' ' . implode(' ', $cats));
+        if ($no !== '') { $set += ['status' => 'Held', 'approved' => 0, 'note' => $a['name'] . ' won’t do ' . $no . '.']; $held++; }
+        if (or_update((int)$c['id'], $set, 'Draft')) { $n++; or_log('Details changed', $set + $c); }
     }
-    or_log('Brand edited', null, $f['name'] . ($f['name'] !== $b['name'] ? ' (was ' . $b['name'] . ')' : ''));
+    or_log($b['name'] === '' ? 'Brand added' : 'Brand edited', null, $f['name'] . ($b['name'] !== '' && $f['name'] !== $b['name'] ? ' (was ' . $b['name'] . ')' : ''));
     db()->commit();
-    return ['warn' => $check + $clash + $held > 0, 'say' => $f['name'] . ' is saved.' . ($n ? ' ' . $n . ($n === 1 ? ' unsent email was' : ' unsent emails were') . ' updated to match. Please read and approve ' . ($n === 1 ? 'it' : 'them') . ' again.' : '')
-        . ($check ? ' You had edited the wording of ' . $check . ', so check the names in ' . ($check === 1 ? 'it' : 'them') . '.' : '') . ($held ? ' ' . $held . ' stopped, because the artist won’t do this kind of brand.' : '')
-        . ($clash ? ' ' . $clash . ' kept the old address, because the new one already has an email for that artist.' : '')];
-}
-
-/** Lists a brand that's already here under one more category. */
-function or_brand_link(string $name, string $cat): void
-{
-    $b = q('SELECT * FROM outreach_brands WHERE name = ?', [$name])->fetch();
-    $all = $b ? or_cats($b) : [];
-    if (!$b || $cat === '' || in_array($cat, $all, true)) return;
-    $all[] = $cat;
-    q('UPDATE outreach_brands SET category = ?, also = ? WHERE id = ?', [$all[0], mb_substr(implode(', ', array_slice($all, 1)), 0, 500), $b['id']]);
-}
-
-/** Adds one person at one brand. Returns 'added', 'joined' (the person gets this brand too), or 'known'. */
-function or_add(array $a, string $brand, string $cat, string $name, string $email): string
-{
-    $brand = mb_substr(trim(str_replace(',', ' ', $brand)), 0, 120);
-    or_brand_add($brand, $cat);
-    $c = q('SELECT * FROM outreach_contacts WHERE artist_id = ? AND email = ?', [$a['id'], $email])->fetch();
-    if ($c) {
-        $have = or_brands($c['brands']);
-        if (in_array(mb_strtolower($brand), array_map('mb_strtolower', $have), true)) return 'known';
-        if (!in_array($c['status'], ['Draft', 'Backup'], true) || $c['approved'] || mb_strlen($c['brands'] . ', ' . $brand) > 400) return 'known';
-        // Only rewrite an email nobody has edited
-        $same = $c['body'] === or_write($c, $a)['body'];
-        $c['brands'] .= ', ' . $brand;
-        or_update((int)$c['id'], ['brands' => $c['brands']] + ($same ? or_write($c, $a) : []));
-        return $same ? 'joined' : 'joined_edited';
-    }
-    [$first, $note] = $name !== '' ? [preg_split('/\s+/u', $name)[0], ''] : or_guess($email, $brand);
-    $taken = false; // one person per brand at a time; the others wait as backups
-    foreach (q("SELECT brands FROM outreach_contacts WHERE artist_id = ? AND status NOT IN ('Bounced','No reply','Do not contact')", [$a['id']])->fetchAll(PDO::FETCH_COLUMN) as $b) if (in_array(mb_strtolower($brand), array_map('mb_strtolower', or_brands($b)), true)) $taken = true;
-    $no = or_wont($a, $brand . ' ' . $cat);
-    $dnc = or_blocked($email);
-    $c = ['artist_id' => (int)$a['id'], 'brands' => $brand, 'category' => mb_substr($cat, 0, 60), 'first_name' => mb_substr($first, 0, 120), 'email' => $email];
-    $c += or_write($c, $a);
-    $c['status'] = $dnc !== '' ? 'Do not contact' : ($no !== '' ? 'Held' : ($taken ? 'Backup' : 'Draft'));
-    $c['note'] = trim($dnc !== '' ? 'On the do-not-contact list.' : ($no !== '' ? $a['name'] . ' won’t do ' . $no . '.' : ($taken ? 'Someone else at this brand comes first. ' : '') . $note));
-    or_insert($c);
-    return 'added';
+    return ['warn' => $check + $held > 0, 'say' => $f['name'] . ' is ' . ($b['name'] === '' ? 'added' : 'saved') . '.' . ($n ? ' ' . $n . ($n === 1 ? ' email that was' : ' emails that were') . ' waiting to go changed to match.' : '')
+        . ($check ? ' ' . $check . ' had its own wording, so check the names in it under Outreach.' : '') . ($held ? ' ' . $held . ' won’t be sent, because the artist won’t do this kind of brand.' : '')];
 }
 
 function or_insert(array $c): int
@@ -418,17 +357,130 @@ function or_insert(array $c): int
     return (int)db()->lastInsertId();
 }
 
-/** When one person doesn't work out, the next at that brand becomes a draft to approve. */
-function or_next_backup(array $c): void
+function or_first(string $name): string { return mb_substr(preg_split('/\s+/u', trim($name))[0], 0, 120); }
+
+/** Everyone who can be emailed, by brand id: the main person first. People on the do-not-contact list are left out. */
+function or_reachable(): array
 {
-    $mine = array_map('mb_strtolower', or_brands($c['brands']));
-    foreach (q("SELECT * FROM outreach_contacts WHERE artist_id = ? AND status = 'Backup' ORDER BY id", [$c['artist_id']])->fetchAll() as $x) {
-        if (!array_intersect($mine, array_map('mb_strtolower', or_brands($x['brands'])))) continue;
-        or_update((int)$x['id'], ['status' => 'Draft', 'approved' => 0, 'note' => 'Next person to try: ' . $c['email'] . ' didn’t work out.']);
-        return;
+    $no = array_flip(q('SELECT value FROM outreach_block')->fetchAll(PDO::FETCH_COLUMN));
+    $o = [];
+    foreach (q('SELECT * FROM outreach_people WHERE email IS NOT NULL ORDER BY is_main DESC, id')->fetchAll() as $p) {
+        if (!isset($no[$p['email']]) && !isset($no[substr((string)strrchr($p['email'], '@'), 1)])) $o[(int)$p['brand_id']][] = $p;
     }
+    return $o;
 }
 
+/** [brand in small letters => date] for brands already emailed, or about to be, about this artist. */
+function or_contacted(int $artist): array
+{
+    $o = [];
+    foreach (q("SELECT brands, sent_at, created_at FROM outreach_contacts WHERE artist_id = ? AND archived = 0 AND test = ? AND status <> 'Bounced' AND (sent_at IS NOT NULL OR status IN ('Draft','Sending')) ORDER BY id", [$artist, or_live() ? 0 : 1])->fetchAll() as $c)
+        foreach (or_brands($c['brands']) as $b) $o[mb_strtolower($b)] = $c['sent_at'] ?: $c['created_at'];
+    return $o;
+}
+
+/**
+ * The emails a selection would make. $pick: brand id => person id for To. $again: brand ids to write to a second time.
+ * One person who looks after several of the brands gets one email that names them all.
+ */
+function or_plan(array $a, array $pick, array $again, string $cat, string $subject, string $intro): array
+{
+    $o = ['emails' => [], 'repeat' => [], 'wont' => [], 'none' => []];
+    $people = or_reachable(); $done = or_contacted((int)$a['id']);
+    foreach ($pick ? q('SELECT * FROM outreach_brands WHERE id IN (' . implode(',', array_map('intval', array_keys($pick))) . ') ORDER BY name')->fetchAll() : [] as $b) {
+        $id = (int)$b['id']; $all = $people[$id] ?? [];
+        if (($w = or_wont($a, $b['name'] . ' ' . implode(' ', or_cats($b)))) !== '') { $o['wont'][] = $b['name'] . ' (' . $w . ')'; continue; }
+        if (!$all) { $o['none'][] = $b['name']; continue; }
+        if (isset($done[mb_strtolower($b['name'])])) {
+            $o['repeat'][$id] = ['name' => $b['name'], 'at' => $done[mb_strtolower($b['name'])]];
+            if (!in_array($id, $again, true)) continue;
+        }
+        $to = $all[0];
+        foreach ($all as $p) if ((int)$p['id'] === $pick[$id]) $to = $p;
+        $k = $to['email'];
+        while (isset($o['emails'][$k]) && mb_strlen(implode(', ', $o['emails'][$k]['brands']) . ', ' . $b['name']) > 400) $k .= '+';
+        $e = $o['emails'][$k] ?? ['brands' => [], 'email' => $to['email'], 'name' => $to['name'], 'cc' => [], 'category' => $cat !== '' && in_array($cat, or_cats($b), true) ? $cat : $b['category']];
+        $e['brands'][] = $b['name'];
+        foreach ($all as $p) if ($p['email'] !== $to['email']) $e['cc'][$p['email']] = $p['email'];
+        if ($e['name'] === '') $e['name'] = $to['name'];
+        $o['emails'][$k] = $e;
+    }
+    foreach ($o['emails'] as &$e) {
+        $c = ['brands' => implode(', ', $e['brands']), 'category' => $e['category'], 'email' => $e['email'], 'cc' => implode(', ', $e['cc']), 'first_name' => $e['name'] !== '' ? or_first($e['name']) : or_guess($e['email'], $e['brands'][0])[0]];
+        $e = $c + ['subject' => mb_substr(or_fill($subject, $c, $a), 0, 250), 'body' => or_fill($intro, $c, $a)];
+    }
+    unset($e);
+    $o['emails'] = array_values($o['emails']);
+    return $o;
+}
+
+/** Puts the planned emails in line. The Gmail script picks them up within 5 minutes. */
+function or_send(array $a, array $emails): int
+{
+    db()->beginTransaction();
+    foreach ($emails as $e) {
+        $e['id'] = or_insert($e + ['artist_id' => (int)$a['id'], 'artist_name' => $a['name'], 'status' => 'Draft', 'approved' => 1, 'test' => or_live() ? 0 : 1]);
+        or_log('Outreach started', $e, $e['brands'], !or_live());
+    }
+    db()->commit();
+    return count($emails);
+}
+
+/** Renames a category everywhere. A name that's already in use joins the two. $new = '' takes the category off instead. */
+function or_cat_change(string $old, string $new): int
+{
+    $n = 0;
+    $swap = function (array $l) use ($old, $new): array { return array_values(array_unique(array_filter(array_map(function ($c) use ($old, $new) { return $c === $old ? $new : $c; }, $l), 'strlen'))); };
+    db()->beginTransaction();
+    foreach (q('SELECT * FROM outreach_brands')->fetchAll() as $b) {
+        if (!in_array($old, or_cats($b), true)) continue;
+        $l = $swap(or_cats($b)); $n++;
+        q('UPDATE outreach_brands SET category = ?, also = ? WHERE id = ?', [$l[0] ?? '', mb_substr(implode(', ', array_slice($l, 1)), 0, 500), $b['id']]);
+    }
+    foreach (q('SELECT id, cats FROM outreach_artists')->fetchAll() as $a) if (in_array($old, or_brands((string)$a['cats']), true)) q('UPDATE outreach_artists SET cats = ? WHERE id = ?', [implode(', ', $swap(or_brands((string)$a['cats']))), $a['id']]);
+    q('DELETE FROM outreach_cats WHERE name = ?', [$old]);
+    if ($new !== '') {
+        q('INSERT IGNORE INTO outreach_cats (name) VALUES (?)', [$new]);
+        q('UPDATE outreach_contacts SET category = ? WHERE category = ?', [$new, $old]);
+    }
+    $say = or_angles();
+    if (isset($say[$old])) { if ($new !== '') $say += [$new => $say[$old]]; unset($say[$old]); or_set('angles', json_encode($say, JSON_UNESCAPED_UNICODE)); }
+    or_log($new === '' ? 'Category deleted' : 'Category renamed', null, $old . ($new === '' ? '' : ' to ' . $new) . ', ' . $n . ' brands');
+    db()->commit();
+    return $n;
+}
+
+/** Moves a brand and its people, or an artist, to the Bin. History stays, and anything still waiting to go is called off. */
+function or_bin(string $kind, array $x): void
+{
+    db()->beginTransaction();
+    if ($kind === 'or_brand') {
+        $ppl = q('SELECT * FROM outreach_people WHERE brand_id = ?', [$x['id']])->fetchAll();
+        bin_put($kind, $x['name'], count($ppl) . (count($ppl) === 1 ? ' contact' : ' contacts') . ($x['category'] !== '' ? ' · ' . $x['category'] : ''), ['brand' => $x, 'people' => $ppl]);
+        q('DELETE FROM outreach_people WHERE brand_id = ?', [$x['id']]);
+        q('DELETE FROM outreach_brands WHERE id = ?', [$x['id']]);
+    } else {
+        bin_put($kind, $x['name'], $x['act'], ['artist' => $x]);
+        q('DELETE FROM outreach_artists WHERE id = ?', [$x['id']]);
+    }
+    foreach (q("SELECT * FROM outreach_contacts WHERE archived = 0 AND ((status = 'Draft' AND approved = 1) OR fu_ready = 1)")->fetchAll() as $c) {
+        if ($kind === 'or_brand' ? !in_array(mb_strtolower($x['name']), array_map('mb_strtolower', or_brands($c['brands'])), true) : (int)$c['artist_id'] !== (int)$x['id']) continue;
+        or_update((int)$c['id'], ($c['status'] === 'Draft' ? ['status' => 'Held', 'approved' => 0] : []) + ['fu_ready' => 0, 'note' => $x['name'] . ' was deleted before this went.']);
+    }
+    or_log($kind === 'or_brand' ? 'Brand deleted' : 'Artist deleted', null, $x['name']);
+    db()->commit();
+}
+
+/** Puts a brand or artist back from the Bin. Called inside its transaction. Returns why it can't, or ''. */
+function or_unbin(string $kind, array $d): string
+{
+    $t = $kind === 'or_brand' ? 'outreach_brands' : 'outreach_artists'; $x = $kind === 'or_brand' ? $d['brand'] : $d['artist'];
+    if (q("SELECT COUNT(*) FROM $t WHERE name = ?", [$x['name']])->fetchColumn()) return $x['name'] . ' has been added again since. Rename or delete that one first.';
+    $id = bin_insert($t, $x);
+    foreach ($d['people'] ?? [] as $p) { $p['brand_id'] = $id; bin_insert('outreach_people', $p); }
+    if ($kind === 'or_artist' && $id !== (int)$x['id']) q('UPDATE outreach_contacts SET artist_id = ? WHERE artist_id = ? AND artist_name = ?', [$id, $x['id'], $x['name']]);
+    return '';
+}
 // ---------- a run: check replies, then send ----------
 
 function or_hours(): bool
@@ -449,21 +501,56 @@ function or_hello(array $in): array
         if (or_update((int)$c['id'], ['status' => 'Held', 'approved' => 0, 'note' => 'Stopped while sending. Look in the outreach Sent folder before trying again.'], 'Sending')) or_log('Held', $c, 'Stopped while sending', (bool)$c['test']);
     }
     $live = or_live();
-    $wanted = or_get('wanted') === '1' || !empty($in['now']);
-    if (!$wanted && (!$live || (or_get('checked') !== '' && strtotime(or_get('checked')) > time() - 3300))) return ['go' => false];
+    $t = $live ? 0 : 1;
+    $new = (int)or_get('version') >= OR_SCRIPT; // an older script would leave out the people in CC
+    $out = $new ? ['remind' => or_reminder()] : [];
+    $full = or_get('wanted') === '1' || !empty($in['now']) || or_get('checked') === '' || strtotime(or_get('checked')) <= time() - 3300;
+    $queue = $new && !or_paused() && (!$live || (or_hours() && or_sent_today() < (int)or_get('cap'))) && array_sum(or_waiting()) > 0;
+    if (!$full && !$queue) return ['go' => false] + $out;
     $run = (int)or_get('run') + 1;
     or_set('run', (string)$run);
     or_set('run_at', date('Y-m-d H:i:s'));
-    or_set('run_sends', !$live || or_hours() ? '1' : '0');
-    or_set('checked', date('Y-m-d H:i:s'));
-    or_set('last', '');
-    if (or_get('wanted') === '1') or_set('wanted', '0');
-    // Someone may still answer after the last follow-up, so those are checked for another 60 days
+    if ($full) { or_set('checked', date('Y-m-d H:i:s')); or_set('wanted', '0'); or_close_old(); }
+    // Every hour all open threads are checked. In between, only those about to get a follow-up.
+    // Someone may still answer after the last follow-up, so those are checked for another 60 days.
     $check = [];
-    foreach (q("SELECT * FROM outreach_contacts WHERE test = ? AND thread_id <> '' AND (status = 'Emailed' OR (status = 'No reply' AND sent_at > NOW() - INTERVAL 100 DAY)) ORDER BY id", [$live ? 0 : 1])->fetchAll() as $c) {
-        $check[] = ['id' => (int)$c['id'], 'email' => $c['email'], 'thread' => $c['thread_id'], 'message' => $c['message_id'], 'since' => strtotime($c['sent_at']), 'sent' => 1 + (int)$c['followups'], 'late' => $c['status'] === 'No reply'];
+    foreach (q("SELECT * FROM outreach_contacts WHERE archived = 0 AND test = ? AND thread_id <> '' AND " . ($full ? "(status = 'Emailed' OR (status = 'No reply' AND sent_at > NOW() - INTERVAL 100 DAY))" : "status = 'Emailed' AND fu_ready = 1") . ' ORDER BY fu_ready DESC, id', [$t])->fetchAll() as $c) {
+        $check[] = ['id' => (int)$c['id'], 'email' => $c['email'], 'cc' => or_brands((string)$c['cc']), 'thread' => $c['thread_id'], 'message' => $c['message_id'], 'since' => strtotime($c['sent_at']), 'sent' => 1 + (int)$c['followups'], 'late' => $c['status'] === 'No reply'];
     }
-    return ['go' => true, 'run' => $run, 'live' => $live, 'check' => $check];
+    // A reply about another artist, in that artist's own thread, says nothing about this one
+    $threads = q("SELECT DISTINCT thread_id FROM outreach_contacts WHERE test = ? AND thread_id <> ''", [$t])->fetchAll(PDO::FETCH_COLUMN);
+    return ['go' => true, 'run' => $run, 'live' => $live, 'check' => $check, 'threads' => $threads] + $out;
+}
+
+/** How many first emails and follow-ups are waiting for the script to send them. */
+function or_waiting(): array
+{
+    $t = or_live() ? 0 : 1;
+    return ['first' => (int)q("SELECT COUNT(*) FROM outreach_contacts WHERE archived = 0 AND test = ? AND status = 'Draft' AND approved = 1", [$t])->fetchColumn(),
+        'follow' => (int)q("SELECT COUNT(*) FROM outreach_contacts WHERE archived = 0 AND test = ? AND status = 'Emailed' AND fu_ready = 1", [$t])->fetchColumn()];
+}
+
+/** A week after the last follow-up with no answer: finished. */
+function or_close_old(): void
+{
+    foreach (q("SELECT * FROM outreach_contacts WHERE archived = 0 AND status = 'Emailed' AND followups >= ? AND next_at <= CURDATE()", [(int)or_get('max')])->fetchAll() as $c) {
+        if (or_update((int)$c['id'], ['status' => 'No reply', 'next_at' => null, 'fu_ready' => 0], 'Emailed')) or_log('No reply', $c, $c['brands'], (bool)$c['test']);
+    }
+}
+
+/** The weekly email listing the follow-ups due by Sunday, or []. Sent on the first working hour of the week with any due. */
+function or_reminder(): array
+{
+    if (!or_hours() || or_paused() || or_get('reminded') === date('o-W') || or_email(or_get('inbox')) === '') return [];
+    $rows = q("SELECT * FROM outreach_contacts WHERE archived = 0 AND test = ? AND status = 'Emailed' AND fu_ready = 0 AND followups < ? AND next_at <= ? ORDER BY followups, next_at, brands", [or_live() ? 0 : 1, (int)or_get('max'), date('Y-m-d', strtotime('sunday this week'))])->fetchAll();
+    if (!$rows) return [];
+    or_set('reminded', date('o-W'));
+    $say = '';
+    foreach (array_slice($rows, 0, 60) as $c) $say .= "\n" . 'Follow-up ' . ($c['followups'] + 1) . ': ' . $c['brands'] . ' for ' . $c['artist_name'] . ', due ' . date('j M', strtotime($c['next_at']));
+    if (count($rows) > 60) $say .= "\nand " . (count($rows) - 60) . ' more';
+    $n = count($rows);
+    return ['to' => or_get('inbox'), 'subject' => (or_live() ? '' : '[TEST] ') . $n . ($n === 1 ? ' follow-up' : ' follow-ups') . ' due this week',
+        'text' => 'These brands haven’t replied yet. Nothing is sent until you click Send Follow Up.' . "\n" . $say . "\n\nOpen the ERP: https://circulrentertainment.com" . url('outreach')];
 }
 
 /** What the script found in one thread. Returns the alert to send, if any. */
@@ -472,21 +559,35 @@ function or_found(int $run, array $in): array
     $c = or_contact((int)($in['id'] ?? 0));
     if (!$c || $run !== (int)or_get('run') || !in_array($c['status'], ['Emailed', 'No reply'], true)) return [];
     $st = is_string($in['status'] ?? null) ? $in['status'] : '';
+    // Someone in CC has a wrong address: leave them out from now on and carry on with the rest
+    $cc = or_brands((string)$c['cc']);
+    if ($bad = array_intersect($cc, array_map('strval', array_filter(is_array($in['cc_bad'] ?? null) ? $in['cc_bad'] : [], 'is_string')))) {
+        $c['cc'] = implode(', ', $cc = array_values(array_diff($cc, $bad)));
+        $c['note'] = mb_substr('Not delivered to ' . implode(', ', $bad) . ', so they’re left out from now on. The others got it.', 0, 500);
+        or_update((int)$c['id'], ['cc' => $c['cc'], 'note' => $c['note']]);
+        or_log('CC not delivered', $c, implode(', ', $bad), (bool)$c['test']);
+    }
     if ($st === '') { or_update((int)$c['id'], ['checked_run' => $run]); return []; }
+    if ($st === 'Bounced' && empty($in['ours']) && !$c['test'] && $cc && $c['status'] === 'Emailed') { // the others still got it
+        $p = q('SELECT name FROM outreach_people WHERE email = ? ORDER BY name = "" LIMIT 1', [$cc[0]])->fetchColumn();
+        or_update((int)$c['id'], ['email' => $cc[0], 'cc' => implode(', ', array_slice($cc, 1)), 'first_name' => $p ? or_first($p) : or_guess($cc[0], or_brands($c['brands'])[0])[0], 'checked_run' => $run,
+            'note' => mb_substr('Not delivered to ' . $c['email'] . '. ' . $cc[0] . ' was in CC and is now the main person.', 0, 500)]);
+        or_log('Main person changed', $c, $c['email'] . ' didn’t work, now ' . $cc[0], false);
+        return [];
+    }
     if (!in_array($st, ['Replied', 'Bounced', 'You took over'], true) || ($c['status'] === 'No reply' && $st !== 'Replied')) return [];
     $test = (bool)$c['test'];
     $ours = $st === 'Bounced' && !empty($in['ours']);
     $note = $st === 'Replied' ? 'Reply from ' . clean_text($in['from'] ?? '', 190) : ($st === 'Bounced' ? ($ours ? 'Blocked because of your domain’s email settings (SPF, DKIM or DMARC), not a wrong address. Sending is paused.' : 'Not delivered. Check the address.') : 'You wrote in this thread yourself, so follow-ups stopped.');
     $when = (int)($in['when'] ?? 0);
     $link = clean_text($in['link'] ?? '', 300);
-    or_update((int)$c['id'], ['status' => $st, 'next_at' => null, 'note' => $note, 'reply_at' => $when > 0 ? date('Y-m-d H:i:s', $when) : null,
+    or_update((int)$c['id'], ['status' => $st, 'next_at' => null, 'fu_ready' => 0, 'note' => $note, 'reply_at' => $when > 0 ? date('Y-m-d H:i:s', $when) : null,
         'reply_text' => $st === 'Replied' ? clean_text($in['text'] ?? '', 3000) : null, 'reply_link' => strpos($link, 'https://mail.google.com/') === 0 ? $link : '', 'checked_run' => $run]);
     or_log($st, $c, $c['brands'], $test);
     if ($ours) { or_set('paused', '1'); or_log('Paused', null, 'Emails were blocked because of the domain’s SPF, DKIM or DMARC settings.', $test); }
-    elseif ($st === 'Bounced') or_next_backup($c);
     if ($st !== 'Replied') return [];
     return ['to' => or_get('inbox'), 'subject' => 'Reply from ' . $c['brands'] . ' about ' . $c['artist'],
-        'text' => $c['first_name'] . ' (' . $c['email'] . ') replied. Follow-ups have stopped.' . "\n\n" . clean_text($in['text'] ?? '', 600) . "\n\nOpen it in the ERP: Outreach, then Replies."];
+        'text' => (clean_text($in['from'] ?? '', 190) ?: $c['email']) . ' at ' . $c['brands'] . ' replied. No more follow-ups are due for them.' . "\n\n" . clean_text($in['text'] ?? '', 600) . "\n\nOpen it in the ERP, under Outreach."];
 }
 
 /** The next email to send in this run, or why there isn't one. */
@@ -495,31 +596,29 @@ function or_next(int $run): array
     $live = or_live();
     if ($run < 1 || $run !== (int)or_get('run') || strtotime(or_get('run_at')) < time() - 1500) return ['done' => 'This run is over.'];
     if (or_paused()) return ['done' => 'Sending is paused.'];
-    if (or_get('run_sends') !== '1' || ($live && !or_hours())) return ['done' => 'Outside sending hours: replies were checked, nothing was sent.'];
+    if ((int)or_get('version') < OR_SCRIPT) return ['done' => 'Replies were checked. To send, the outreach Gmail needs version ' . OR_SCRIPT . ' of the script.'];
+    if ($live && !or_hours()) return ['done' => 'Outside sending hours: replies were checked, nothing was sent.'];
     if ($live && or_sent_today() >= (int)or_get('cap')) return ['done' => 'Today’s limit is reached.'];
     if (or_email(or_get('inbox')) === '') return ['done' => 'Add your test and alert inbox in Outreach settings.'];
+    if ($live && (int)q('SELECT COUNT(*) FROM outreach_contacts WHERE test = 0 AND last_run = ?', [$run])->fetchColumn() >= OR_ROUND) return ['done' => 'More go in the next round.'];
+    $t = $live ? 0 : 1;
     $texts = q('SELECT n, body FROM outreach_followups')->fetchAll(PDO::FETCH_KEY_PAIR);
 
-    // 1. Follow-ups that are due, only where replies were checked in this same run
-    foreach (q("SELECT * FROM outreach_contacts WHERE status = 'Emailed' AND test = ? AND checked_run = ? AND last_run <> ?" . ($live ? ' AND next_at <= CURDATE()' : '') . ' ORDER BY next_at, id', [$live ? 0 : 1, $run, $run])->fetchAll() as $c) {
+    // 1. Follow-ups the owner asked for, only where replies were checked in this same run
+    foreach (q("SELECT * FROM outreach_contacts WHERE archived = 0 AND status = 'Emailed' AND fu_ready = 1 AND test = ? AND checked_run = ? AND last_run <> ? ORDER BY id", [$t, $run, $run])->fetchAll() as $c) {
         $n = (int)$c['followups'] + 1;
-        if (or_blocked($c['email']) !== '') { or_update((int)$c['id'], ['status' => 'Do not contact', 'next_at' => null], 'Emailed'); continue; }
-        if ($n > (int)or_get('max') || trim($texts[$n] ?? '') === '') {
-            if (or_update((int)$c['id'], ['status' => 'No reply', 'next_at' => null, 'note' => ''], 'Emailed')) { or_log('No reply', $c, $c['brands'], (bool)$c['test']); or_next_backup($c); }
-            continue;
-        }
         $a = or_artist((int)$c['artist_id']);
+        $no = or_blocked($c['email']) !== '' ? 'On the do-not-contact list.' : (!$a ? $c['artist_name'] . ' was deleted, so no follow-up was sent.' : ($n > (int)or_get('max') || trim($texts[$n] ?? '') === '' ? 'Follow-up ' . $n . ' has no text in Settings.' : ''));
+        if ($no !== '') { or_update((int)$c['id'], ['fu_ready' => 0, 'note' => $no], 'Emailed'); continue; }
         if ($job = or_job($c, $a, 'follow', 'Re: ' . $c['subject'], or_fill($texts[$n], $c, $a), $run, $live)) return $job;
     }
 
-    // 2. New emails the owner approved
-    foreach (q("SELECT * FROM outreach_contacts WHERE status = 'Draft' AND approved = 1 ORDER BY id")->fetchAll() as $c) {
-        $did = $live ? (int)q("SELECT COUNT(*) FROM outreach_contacts WHERE artist_id = ? AND test = 0 AND sent_at >= CURDATE()", [$c['artist_id']])->fetchColumn()
-            : (int)q('SELECT COUNT(*) FROM outreach_contacts WHERE artist_id = ? AND test = 1 AND last_run = ? AND followups = 0', [$c['artist_id'], $run])->fetchColumn();
-        if ($did >= (int)or_get('per_artist')) continue;
-        $no = or_problem($c);
-        if ($no !== '') { or_update((int)$c['id'], ['status' => or_blocked($c['email']) !== '' ? 'Do not contact' : 'Held', 'approved' => 0, 'note' => $no], 'Draft'); continue; }
-        if ($job = or_job($c, or_artist((int)$c['artist_id']), 'first', $c['subject'], $c['body'], $run, $live)) return $job;
+    // 2. First emails the owner sent from Start Outreach
+    foreach (q("SELECT * FROM outreach_contacts WHERE archived = 0 AND status = 'Draft' AND approved = 1 AND test = ? ORDER BY id", [$t])->fetchAll() as $c) {
+        $a = or_artist((int)$c['artist_id']);
+        $no = $a ? or_problem($c) : $c['artist_name'] . ' was deleted.';
+        if ($no !== '') { or_update((int)$c['id'], ['status' => 'Held', 'approved' => 0, 'note' => $no], 'Draft'); continue; }
+        if ($job = or_job($c, $a, 'first', $c['subject'], $c['body'], $run, $live)) return $job;
     }
     return ['done' => ''];
 }
@@ -530,20 +629,20 @@ function or_problem(array $c): string
     if (or_email($c['email']) === '' || trim($c['subject']) === '' || trim($c['body']) === '') return 'The email address, subject or text is missing.';
     if (preg_match('/\{\w+\}/', $c['subject'] . $c['body'])) return 'The text still has a {field} that isn’t filled in.';
     if (or_blocked($c['email']) !== '') return 'On the do-not-contact list.';
-    if (q("SELECT COUNT(*) FROM outreach_contacts WHERE email = ? AND id <> ? AND status IN ('Sending','Emailed','Replied','You took over')", [$c['email'], $c['id']])->fetchColumn()) return 'You are already talking to this person about another artist.';
     return '';
 }
 
 function or_job(array $c, array $a, string $kind, string $subject, string $body, int $run, bool $live): ?array
 {
     $job = bin2hex(random_bytes(16));
-    if (!or_update((int)$c['id'], ['status' => 'Sending', 'job' => $job, 'job_kind' => $kind, 'job_at' => date('Y-m-d H:i:s'), 'last_run' => $run, 'test' => $live ? 0 : 1], $kind === 'first' ? 'Draft' : 'Emailed')) return null;
+    if (!or_update((int)$c['id'], ['status' => 'Sending', 'job' => $job, 'job_kind' => $kind, 'job_at' => date('Y-m-d H:i:s'), 'last_run' => $run, 'fu_ready' => 0], $kind === 'first' ? 'Draft' : 'Emailed')) return null;
+    $cc = array_values(array_filter(or_brands((string)$c['cc']), function ($e) use ($c) { return $e !== $c['email'] && or_email($e) !== '' && or_blocked($e) === ''; }));
     if (!$live) {
         $subject = preg_replace('/^(Re: )?/', '$1[TEST] ', $subject, 1);
-        $body = '(Test. In live mode this goes to ' . $c['email'] . ")\n\n" . $body;
+        $body = '(Test. In live mode this goes to ' . $c['email'] . ($cc ? ', with ' . implode(', ', $cc) . ' in CC' : '') . ")\n\n" . $body;
     }
-    return ['job' => $job, 'kind' => $kind, 'live' => $live, 'to' => $live ? $c['email'] : or_get('inbox'), 'contact' => $c['email'], 'from_name' => or_get('name'), 'subject' => $subject, 'text' => $body, 'links' => or_links($a),
-        'thread' => $kind === 'follow' ? $c['thread_id'] : '', 'message' => $kind === 'follow' ? $c['message_id'] : '', 'check_old' => $live && $kind === 'first' && !$c['repeat_ok']];
+    return ['job' => $job, 'kind' => $kind, 'live' => $live, 'to' => $live ? $c['email'] : or_get('inbox'), 'cc' => $live ? $cc : [], 'contact' => $c['email'], 'from_name' => or_get('name'), 'subject' => $subject, 'text' => $body, 'links' => or_links($a),
+        'thread' => $kind === 'follow' ? $c['thread_id'] : '', 'message' => $kind === 'follow' ? $c['message_id'] : ''];
 }
 
 /** The script reports how one email went. */
@@ -554,9 +653,11 @@ function or_result(array $in): void
     if (!$c || !in_array($c['status'], ['Sending', 'Held'], true)) return;
     $id = (int)$c['id'];
     $test = (bool)$c['test'];
-    if (!empty($in['skipped'])) {
-        or_update($id, ['status' => 'Held', 'approved' => 0, 'job' => '', 'note' => 'Already emailed before (last on ' . clean_text($in['skipped'], 20) . ').']);
-        or_log('Held', $c, 'Already emailed before', $test);
+    $why = clean_text($in['error'] ?? '', 300);
+    if (empty($in['ok']) && preg_match('/limit|quota|too many|\brate\b/i', $why)) { // Gmail has had enough for now: nothing is lost, it waits
+        or_update($id, ($c['job_kind'] === 'first' ? ['status' => 'Draft', 'approved' => 1] : ['status' => 'Emailed', 'fu_ready' => 1]) + ['job' => '', 'note' => '']);
+        or_set('paused', '1');
+        or_log('Paused', $c, 'Gmail’s sending limit: ' . $why, $test);
         return;
     }
     if (empty($in['ok'])) {
@@ -576,60 +677,17 @@ function or_sent_today(): int
     return (int)q("SELECT COUNT(*) FROM outreach_log WHERE test = 0 AND at >= CURDATE() AND (what = 'First email' OR what LIKE 'Follow-up%')")->fetchColumn();
 }
 
-/** Test results are cleared and every approval is taken off, so nothing goes to a brand until it's approved again. */
-function or_go_live(): void
+/** Test and live emails never mix. Anything still waiting is called off, so nothing leaves by surprise after a switch. */
+function or_mode(bool $live): int
 {
     db()->beginTransaction();
-    q("UPDATE outreach_contacts SET status = 'Draft', note = '', test = 0, sent_at = NULL, followups = 0, next_at = NULL, reply_at = NULL, reply_text = NULL, reply_link = '', thread_id = '', message_id = '', job = '', last_run = 0, checked_run = 0 WHERE test = 1");
-    q("UPDATE outreach_contacts SET status = 'Backup', note = 'Someone else at this brand comes first.' WHERE status = 'Draft' AND note LIKE 'Next person to try%'");
-    q('UPDATE outreach_contacts SET approved = 0');
-    or_set('run', (string)((int)or_get('run') + 1)); // ends any test run in progress
+    $n = q("UPDATE outreach_contacts SET status = 'Held', approved = 0, note = 'Not sent: test mode was turned " . ($live ? 'off' : 'on') . " first.' WHERE status = 'Draft' AND archived = 0")->rowCount();
+    $n += q('UPDATE outreach_contacts SET fu_ready = 0 WHERE fu_ready = 1')->rowCount();
+    or_set('run', (string)((int)or_get('run') + 1)); // ends any run in progress
     or_set('wanted', '0');
-    or_set('mode', 'LIVE');
-    or_log('Went live');
-    db()->commit();
-}
-
-// ---------- the copy from the Google Sheet ----------
-
-/** Adds what the ERP doesn't have yet. It never changes or removes anything already here. */
-function or_import(array $in): array
-{
-    $n = ['artists' => 0, 'contacts' => 0, 'brands' => 0];
-    $rows = function (string $k) use ($in): array { return array_slice(array_filter(is_array($in[$k] ?? null) ? $in[$k] : [], 'is_array'), 0, 5000); };
-    $t = function (array $r, string $k, int $max = 500): string { return clean_text($r[$k] ?? '', $max); };
-    db()->beginTransaction();
-    $s = is_array($in['settings'] ?? null) ? $in['settings'] : [];
-    foreach (['inbox', 'name', 'first', 'role', 'per_artist', 'gap', 'max', 'cap', 'from', 'until', 'intro', 'subject'] as $k) {
-        $have = q('SELECT COUNT(*) FROM erp_settings WHERE k = ?', ['outreach_' . $k])->fetchColumn();
-        $v = $t($s, $k, 5000);
-        if ($k === 'inbox') $v = or_email($v);
-        if (in_array($k, ['per_artist', 'gap', 'max', 'cap', 'from', 'until'], true) && !preg_match('/^\d{1,3}$/', $v)) $v = '';
-        if (!$have && $v !== '') or_set($k, $v);
-    }
-    foreach ($rows('artists') as $r) {
-        if ($t($r, 'name', 120) === '') continue;
-        $n['artists'] += q('INSERT IGNORE INTO outreach_artists (name, first_name, she, her, act, instagram, youtube, ig_url, yt_url, audience, past, fit, wont_do) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            [$t($r, 'name', 120), $t($r, 'first_name', 60), $t($r, 'she', 10) ?: 'they', $t($r, 'her', 10) ?: 'them', $t($r, 'act', 80), $t($r, 'instagram', 80), $t($r, 'youtube', 80),
-                or_url($t($r, 'ig_url', 250)) ? $t($r, 'ig_url', 250) : '', or_url($t($r, 'yt_url', 250)) ? $t($r, 'yt_url', 250) : '', $t($r, 'audience'), $t($r, 'past'), $t($r, 'fit'), $t($r, 'wont_do', 250)])->rowCount();
-    }
-    foreach ($rows('followups') as $r) if ((int)($r['n'] ?? 0) >= 1 && (int)$r['n'] <= 10 && $t($r, 'body', 3000) !== '') q('INSERT IGNORE INTO outreach_followups (n, body) VALUES (?, ?)', [(int)$r['n'], $t($r, 'body', 3000)]);
-    foreach ($rows('block') as $r) if (($v = ltrim(mb_strtolower($t($r, 'value', 190)), '@')) !== '') q('INSERT IGNORE INTO outreach_block (value, why, created_at) VALUES (?, ?, NOW())', [$v, $t($r, 'why', 250)]);
-    foreach ($rows('brands') as $r) $n['brands'] += or_brand_add($t($r, 'name', 120), $t($r, 'category', 60), $t($r, 'note')) ? 1 : 0;
-    $ids = q('SELECT LOWER(name), id FROM outreach_artists')->fetchAll(PDO::FETCH_KEY_PAIR);
-    foreach ($rows('contacts') as $r) {
-        $a = $ids[mb_strtolower($t($r, 'artist', 120))] ?? 0;
-        $email = or_email($t($r, 'email', 190));
-        if (!$a || $email === '' || q('SELECT COUNT(*) FROM outreach_contacts WHERE artist_id = ? AND email = ?', [$a, $email])->fetchColumn()) continue;
-        // The sheet only ever sent tests, so a contact it "emailed" starts again as a draft
-        $st = in_array($r['status'] ?? '', ['Backup', 'Held', 'Do not contact'], true) ? $r['status'] : 'Draft';
-        $next = strpos($t($r, 'note'), 'Next person to try') === 0;
-        or_insert(['artist_id' => (int)$a, 'brands' => $t($r, 'brands', 400), 'category' => $t($r, 'category', 60), 'first_name' => $t($r, 'first_name', 120), 'email' => $email, 'subject' => $t($r, 'subject', 250), 'body' => $t($r, 'body', 5000),
-            'status' => $next ? 'Backup' : $st, 'note' => $next || !empty($r['tested']) ? '' : $t($r, 'note')]);
-        foreach (or_brands($t($r, 'brands', 400)) as $b) or_brand_add($b, $t($r, 'category', 60));
-        $n['contacts']++;
-    }
-    or_log('Copied from the sheet', null, $n['contacts'] . ' contacts, ' . $n['brands'] . ' brands');
+    or_set('reminded', '');
+    or_set('mode', $live ? 'LIVE' : 'TEST');
+    or_log($live ? 'Test mode off: live' : 'Test mode on');
     db()->commit();
     return $n;
 }
@@ -642,26 +700,45 @@ function or_connected(): bool
     return or_get('key') !== '' && or_get('seen') !== '' && strtotime(or_get('seen')) > time() - 3600;
 }
 
+/** [words, colour] for where one outreach stands. */
+function or_state(array $c): array
+{
+    if ($c['archived']) return ['Archived', 'draft'];
+    if ($c['status'] === 'Draft') return ['Waiting to go', 'part'];
+    if ($c['status'] === 'Held') return [$c['sent_at'] ? 'Stopped' : 'Not sent', 'draft'];
+    if ($c['status'] === 'Emailed' && $c['fu_ready']) return ['Follow-up ' . ($c['followups'] + 1) . ' going out', 'part'];
+    return [$c['status'], ['Emailed' => 'part', 'Sending' => 'part', 'Replied' => 'paid', 'You took over' => 'paid', 'Bounced' => 'overdue', 'Do not contact' => 'overdue'][$c['status']] ?? 'draft'];
+}
+
 function or_chip(array $c): string
 {
-    $k = ['Emailed' => 'part', 'Sending' => 'part', 'Replied' => 'paid', 'You took over' => 'paid', 'Bounced' => 'overdue', 'Do not contact' => 'overdue'][$c['status']] ?? 'draft';
-    $l = $c['status'];
-    if ($l === 'Draft') { $l = $c['approved'] ? 'Approved' : 'To approve'; if ($c['approved']) $k = 'paid'; }
+    [$l, $k] = or_state($c);
     return '<span class="chip s-' . $k . '">' . h($l) . '</span>';
 }
 
+/** What the owner needs to know about sending right now. Nothing when all is well. */
 function or_state_card(): string
 {
-    $pause = '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="pause"><button class="btn sm" type="submit">' . (or_paused() ? 'Start sending again' : 'Pause') . '</button></form>';
-    $kind = 'info';
-    if (or_get('key') === '') return '<div class="flash warn">The outreach Gmail isn’t connected yet, so nothing can be sent. <a href="' . h(url('outreach_settings')) . '">Connect it in Settings</a></div>';
-    if (!or_connected()) { $kind = 'err'; $t = or_get('seen') === '' ? 'Waiting for the outreach Gmail to connect. Nothing is sent until then.' : 'Nothing heard from the outreach Gmail since ' . date('j M, H:i', strtotime(or_get('seen'))) . '. Nothing is being sent. In the outreach Apps Script, choose “connect” and click Run.'; }
-    elseif (or_paused()) { $kind = 'warn'; $t = 'Paused. Nothing is sent. Replies are still checked.'; }
-    elseif (!or_live()) $t = 'Test mode: every email goes to ' . or_get('inbox') . ', never to a brand. Each test run counts as a week passing.';
-    else { $kind = 'ok'; $t = 'Live from ' . or_get('mailbox') . '. Sends Monday to Friday, ' . or_get('from') . ':00 to ' . or_get('until') . ':00.'; }
-    if (or_get('wanted') === '1') $t .= ' A run is waiting to start.';
-    elseif (or_get('checked') !== '') $t .= ' Last run ' . date('j M, H:i', strtotime(or_get('checked'))) . (or_get('last') !== '' ? ': ' . or_get('last') : '.');
-    return '<div class="flash ' . $kind . ' or-state"><span>' . h($t) . '</span>' . $pause . '</div>';
+    $set = '<a href="' . h(url('outreach_settings')) . '">Open Settings</a>';
+    $o = '';
+    if (or_get('key') === '') return '<div class="flash warn">The outreach Gmail isn’t connected yet, so nothing can be sent. ' . $set . '</div>';
+    if (!or_connected()) return '<div class="flash err">' . h(or_get('seen') === '' ? 'Waiting for the outreach Gmail to connect. Nothing is sent until then.' : 'Nothing heard from the outreach Gmail since ' . date('j M, H:i', strtotime(or_get('seen'))) . ', so nothing is being sent. In the outreach Apps Script, choose “connect” and click Run.') . '</div>';
+    if ((int)or_get('version') < OR_SCRIPT) $o .= '<div class="flash warn">One step is left before emails can go out: paste version ' . OR_SCRIPT . ' of the script into the outreach Gmail. Yours is version ' . h(or_get('version')) . '. Until then, only replies are checked.</div>';
+    $w = or_waiting();
+    $say = implode(' and ', array_filter([$w['first'] ? $w['first'] . ($w['first'] === 1 ? ' email' : ' emails') : '', $w['follow'] ? $w['follow'] . ($w['follow'] === 1 ? ' follow-up' : ' follow-ups') : '']));
+    $f = function (string $act, string $l, string $sure = ''): string { return '<form method="post" action="' . h(url('outreach')) . '"' . ($sure !== '' ? ' data-confirm="' . h($sure) . '"' : '') . '>' . csrf_field() . '<input type="hidden" name="act" value="' . $act . '"><button class="btn sm" type="submit">' . $l . '</button></form>'; };
+    if (or_paused()) $o .= '<div class="flash warn or-state"><span>Sending is paused.' . ($say !== '' ? ' ' . h($say) . ' waiting.' : '') . ' Replies are still checked.</span>' . $f('pause', 'Start sending again') . '</div>';
+    elseif ($say !== '') {
+        $when = !or_live() ? 'They reach your own inbox within about 5 minutes.' : (or_sent_today() >= (int)or_get('cap') ? 'Today’s limit of ' . or_get('cap') . ' is reached, so they carry on the next working day.' : (or_hours() ? 'They’re going out now, a few every 5 minutes.' : 'They go out Monday to Friday, ' . or_get('from') . ':00 to ' . or_get('until') . ':00.'));
+        $o .= '<div class="flash info or-state"><span><b>' . h($say) . ' waiting to go.</b> ' . h($when) . '</span>' . $f('pause', 'Pause') . $f('cancel', 'Cancel them', 'Cancel everything that’s waiting? Emails already sent aren’t affected.') . '</div>';
+    }
+    return $o;
+}
+
+/** What's missing before emails about this artist read well. */
+function or_missing(array $a): array
+{
+    return array_keys(array_filter(['gender' => $a['gender'] === '', 'why they’re a good fit' => $a['fit'] === '', 'followers' => $a['instagram'] === '' && $a['youtube'] === '', 'brand categories' => trim((string)$a['cats']) === '']));
 }
 
 /** Adds the website's artists, and fills only the empty boxes of anyone already here. [added, filled] */

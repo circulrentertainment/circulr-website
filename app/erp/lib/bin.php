@@ -6,7 +6,7 @@
  */
 
 const BIN_DAYS = 30;
-const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'user' => 'User', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item', 'bank' => 'Bank line'];
+const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'user' => 'User', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item', 'bank' => 'Bank line', 'or_brand' => 'Outreach brand', 'or_artist' => 'Outreach artist'];
 
 /** "Invoice CE/…/004", "Client Name", but "Draft #9" rather than "Draft Draft #9". */
 function bin_name(array $e): string
@@ -270,10 +270,11 @@ function bin_restore(int $binId): string
         payment_status_refresh((int)$n['invoice_id']);
         return '';
     }
-    if (in_array($e['kind'], ['voucher', 'event', 'cash', 'bank'], true)) {
+    if (in_array($e['kind'], ['voucher', 'event', 'cash', 'bank', 'or_brand', 'or_artist'], true)) {
         $pdo->beginTransaction();
         $why = '';
         if ($e['kind'] === 'voucher') $why = voucher_restore($d);
+        elseif (strpos($e['kind'], 'or_') === 0) $why = or_unbin($e['kind'], $d);
         elseif ($e['kind'] === 'event') bin_insert('erp_events', $d['event']);
         elseif ($e['kind'] === 'cash') bin_insert('erp_cash', $d['cash']);
         else foreach ($d['bank'] as $r) {
