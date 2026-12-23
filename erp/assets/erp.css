@@ -355,3 +355,12 @@ summary{cursor:pointer}
 .inline-form .stagesel{width:138px}
 .q-top{align-items:start}
 .stack>p{margin:0}
+/* menu sections */
+.links details{margin-top:4px}
+.links summary{display:flex;align-items:center;justify-content:space-between;list-style:none;padding:11px 12px;border-radius:10px;font-size:14px;font-weight:700;color:#fff}
+.links summary::-webkit-details-marker{display:none}
+.links summary::after{content:"";width:7px;height:7px;border:solid #a39d95;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 0}
+.links details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.links summary:hover{background:#1d1d1d}
+.links details>a{padding-left:24px}
+@media (max-width:820px){.links{flex-direction:column}.links details{margin-top:0}.links summary,.links details>a{padding-top:9px;padding-bottom:9px}}

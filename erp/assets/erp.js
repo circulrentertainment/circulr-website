@@ -12,6 +12,14 @@
     return (neg ? '−' : '') + '₹' + last + '.' + p[1];
   }
 
+  // Menu sections stay the way you left them. On a phone only the one you are in starts open.
+  $$('details[data-nav]').forEach(function (d) {
+    var key = 'c_nav_' + d.getAttribute('data-nav'), was = null, wide = window.matchMedia('(min-width:821px)').matches;
+    try { was = localStorage.getItem(key); } catch (e) {}
+    if (wide && was !== null && !d.hasAttribute('data-here')) d.open = was === '1';
+    d.querySelector('summary').addEventListener('click', function () { if (wide) try { localStorage.setItem(key, d.open ? '0' : '1'); } catch (e) {} });
+  });
+
   // QR code on the set-up page
   $$('.qr[data-qr]').forEach(function (el) {
     if (!window.qrcode) return;

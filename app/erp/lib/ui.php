@@ -45,21 +45,41 @@ const ERP_NAV = [
     'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings', 'visitors' => 'Website visitors', 'outreach' => 'Outreach',
     'profit' => 'Profit', 'tds' => 'TDS', 'reports' => 'GST reports', 'settings' => 'Settings', 'users' => 'Users', 'backups' => 'Backups', 'bin' => 'Bin',
 ];
+// The menu's sections. A page that is in none of them stands on its own above them, as the Dashboard does.
+const ERP_NAV_GROUPS = [
+    'Sales' => ['deals', 'calendar', 'quotes', 'bookings', 'parties', 'products'],
+    'Money' => ['invoices', 'reminders', 'bills', 'vouchers', 'commissions', 'expenses', 'cash', 'bank'],
+    'Reports' => ['profit', 'tds', 'reports'],
+    'Outreach & website' => ['outreach', 'visitors'],
+    'Admin' => ['settings', 'users', 'backups', 'bin'],
+];
+
+/** The menu, with only the pages this person may open. The section you are in is open; erp.js remembers the others. */
+function nav_html(string $active): string
+{
+    $may = array_filter(ERP_NAV, function ($r) { return access_ok(access_needs($r, [])); }, ARRAY_FILTER_USE_KEY);
+    $link = function (string $r) use ($may, $active): string {
+        return '<a href="' . h(url($r)) . '"' . ($r === $active ? ' class="on" aria-current="page"' : '') . '>' . h($may[$r]) . '</a>';
+    };
+    $o = implode('', array_map($link, array_diff(array_keys($may), array_merge(...array_values(ERP_NAV_GROUPS)))));
+    foreach (ERP_NAV_GROUPS as $name => $in) {
+        $in = array_values(array_filter($in, function ($r) use ($may) { return isset($may[$r]); }));
+        if (!$in) continue;
+        $here = in_array($active, $in, true);
+        $o .= '<details data-nav="' . h($name) . '"' . ($here ? ' data-here' : '') . ($here || count($may) <= 8 ? ' open' : '') . '><summary>' . h($name) . '</summary>' . implode('', array_map($link, $in)) . '</details>';
+    }
+    return $o;
+}
 
 function page_start(string $title, string $active): void
 {
     bin_purge(); // anything in the Bin longer than 30 days is deleted for good
-    $nav = '';
-    foreach (ERP_NAV as $r => $label) {
-        if (!access_ok(access_needs($r, []))) continue;
-        $nav .= '<a href="' . h(url($r)) . '"' . ($r === $active ? ' class="on" aria-current="page"' : '') . '>' . h($label) . '</a>';
-    }
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
         . '<link rel="icon" href="/img/favicon-32.png"><link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '">'
         . '<link rel="stylesheet" href="/erp/assets/invoice.css?v=' . ERP_ASSET_VER . '"></head><body>'
         . '<div class="shell"><nav class="side" aria-label="ERP"><a class="brand" href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP · PRIVATE</span></a>'
-        . '<div class="links">' . $nav . '</div>'
+        . '<div class="links">' . nav_html($active) . '</div>'
         . '<div class="who">' . (($u = erp_user()) ? '<span>' . h($u['name'] !== '' ? $u['name'] : $u['username']) . '</span>' : '') . '<a href="' . h(url('security')) . '">Password &amp; sign-in</a>'
         . '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit" class="linkbtn">Sign out</button></form></div></nav>'
         . '<main class="main">' . take_flash();
