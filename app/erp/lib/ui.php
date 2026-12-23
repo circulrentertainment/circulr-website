@@ -69,7 +69,7 @@ function page_start(string $title, string $active): void
 function page_end($script = ''): void
 {
     echo '</main></div><script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script>'
-        . implode('', array_map(function ($s) { return '<script src="/erp/assets/' . h($s) . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_filter((array)$script))) . '</body></html>';
+        . implode('', array_map(function ($s) { return '<script src="/erp/assets/' . h($s) . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_merge(array_filter((array)$script), ['pick.js']))) . '</body></html>';
 }
 
 /** A bare page (sign-in, set-up, errors). */

@@ -28,7 +28,7 @@ require_once __DIR__ . '/lib/bank.php';
 require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
 
-const ERP_ASSET_VER = '23';
+const ERP_ASSET_VER = '24';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]

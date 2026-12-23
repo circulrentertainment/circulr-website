@@ -248,3 +248,10 @@ form[data-ro] .bulk,form[data-ro] .bank-help,form[data-ro] .b-split{display:none
 /* Outreach */
 .t tbody th .small{font-weight:400}.or-state{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}.or-state span{flex:1 1 300px}.or-state form{margin:0}
 .mailview{border:1px solid var(--line);border-radius:12px;padding:16px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}.mailview p{margin:14px 0 0}.or-p{margin-bottom:6px;overflow-wrap:anywhere}
+
+/* dropdowns that are also search boxes (pick.js): the real one keeps its shape, its text is drawn by the box on top */
+.cb{display:block;position:relative;width:100%;min-width:0}.cb[hidden]{display:none}
+.inline-form .cb,.period .cb,label.inline .cb{width:auto;max-width:100%}
+.cb>select{color:transparent!important;-webkit-appearance:none;appearance:none;padding-right:28px!important;pointer-events:none}.cb>select option,.cb>select optgroup{color:var(--ink)}
+.cb:focus-within>select{border-color:var(--o);outline:2px solid rgba(236,81,0,.25)}
+.t.lines .cb{min-width:78px}.b-ref .cb,.b-form .cb{width:100%}

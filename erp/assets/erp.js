@@ -35,6 +35,7 @@
     function box(sel) {
       var l = f.querySelector('[data-new="' + sel.name + '"]'), on = sel.value === '+';
       l.hidden = !on; l.querySelector('input').required = on;
+      if (on && sel.pickTyped) l.querySelector('input').value = sel.pickTyped; // typed in the dropdown's search
     }
     function list() { // only the brands in the chosen category
       if (!b) return;
