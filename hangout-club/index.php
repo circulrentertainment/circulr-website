@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site/site.css?v=20270130">
+<link rel="stylesheet" href="/site/site.css?v=20270131">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Event", "name": "F.R.I.E.N.D.S. Trivia Night", "startDate": "2026-09-27", "eventStatus": "https://schema.org/EventScheduled", "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode", "location": {"@type": "Place", "name": "AB’s Social", "address": {"@type": "PostalAddress", "streetAddress": "Dighalipukhuri, Guwahati", "addressLocality": "Guwahati", "addressRegion": "Assam", "addressCountry": "IN"}}, "description": "The one where it all began. The first Hangout Club night: teams, solo players and duos battling it out over everything Ross, Rachel, Monica, Chandler, Joey and Phoebe.", "url": "https://circulrentertainment.com/the-hangout-club/", "organizer": {"@type": "Organization", "name": "Circulr Entertainment", "url": "https://circulrentertainment.com"}, "image": "https://circulrentertainment.com/img/thc/friends-trivia-room.jpg"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://circulrentertainment.com/"}, {"@type": "ListItem", "position": 2, "name": "IPs", "item": "https://circulrentertainment.com/ips/"}, {"@type": "ListItem", "position": 3, "name": "The Hangout Club", "item": "https://circulrentertainment.com/the-hangout-club/"}]}</script>
 </head>
@@ -91,6 +91,6 @@
   </div>
 </footer>
 <div class="mbar"><a href="tel:+919282041414">Call</a><a href="https://wa.me/919282041414" target="_blank" rel="noopener">WhatsApp</a><button class="bkb" type="button" data-book>Book now</button></div>
-<script src="/site/site.js?v=20270130" defer></script>
+<script src="/site/site.js?v=20270131" defer></script>
 </body>
 </html>

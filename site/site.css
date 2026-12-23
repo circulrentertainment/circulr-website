@@ -402,7 +402,8 @@ input[type=date].fi{color-scheme:dark}
 .done h3{font-family:var(--display);font-weight:900;font-stretch:115%;font-size:clamp(40px,5vw,58px);text-transform:uppercase;letter-spacing:-.045em;line-height:.95;margin:0 0 16px}
 .done p{color:var(--fg2);margin:0 0 26px;max-width:40ch}
 .done .acts{display:flex;flex-wrap:wrap;gap:10px}
-.wa{background:#25D366;color:#000}.wa::before{background:#fff}
+.wapp{background:#25D366;color:#000}.wapp::before{background:#fff}
+.done .alt{margin:18px 0 0;font-size:14px;overflow-wrap:anywhere}.done .alt a{color:inherit;text-decoration:underline}
 @media (max-width:620px){
   .bk .panel{top:auto;height:92svh;border-left:0;border-top:1px solid var(--line);border-radius:22px 22px 0 0;transform:translateY(100%)}
   .fg{grid-template-columns:1fr}

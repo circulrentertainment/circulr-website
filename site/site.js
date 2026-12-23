@@ -46,7 +46,7 @@ document.addEventListener('click', function(e){
   var a = e.target.closest && e.target.closest('a[href]'); if(!a) return;
   var h = a.getAttribute('href');
   if(/^tel:/.test(h)) hit('contact', 'Call');
-  else if(/^mailto:/.test(h)) hit('contact', 'Email');
+  else if(/^mailto:|^https:\/\/mail\.google\.com\//.test(h)) hit('contact', 'Email');
   else if(/^https:\/\/wa\.me\/\d/.test(h)) hit('contact', 'WhatsApp');
   else if(a.classList.contains('ig')) hit('profile', a.textContent.trim());
 }, true);
@@ -544,11 +544,15 @@ function done(p, logged){
   progress(3);
   var text = summary(p);
   var wa = 'https://wa.me/' + CFG.WHATSAPP + '?text=' + encodeURIComponent(text);
-  var mail = 'mailto:' + CFG.EMAIL + '?subject=' + encodeURIComponent(p.request + (p.artist ? ': ' + p.artist : '') + ' — ' + p.name) + '&body=' + encodeURIComponent(text);
+  var subject = encodeURIComponent(p.request + (p.artist ? ': ' + p.artist : '') + ' — ' + p.name), mailBody = encodeURIComponent(text);
+  var mail = 'mailto:' + CFG.EMAIL + '?subject=' + subject + '&body=' + mailBody;
+  // A computer often has no mail app set up, and then a mailto link does nothing. Open Gmail in a new tab there.
+  var gmail = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(CFG.EMAIL) + '&su=' + subject + '&body=' + mailBody;
   bBody.innerHTML = '<div class="stepv done"><svg class="chk" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><path d="M38 62l15 15 30-33"/></svg>' +
     (logged ? '<h3>Request<br><span class="o">received.</span></h3><p>Thanks, ' + esc(p.name.split(' ')[0]) + '. Our team has your request and will reply within one working day. Want a faster reply? Send it to us on WhatsApp too.</p>'
             : '<h3>Almost<br><span class="o">there.</span></h3><p>Thanks, ' + esc(p.name.split(' ')[0]) + '. Tap below to send your request to our team on WhatsApp or email. Everything is already filled in.</p>') +
-    '<div class="acts"><a class="btn wa" href="' + wa + '" target="_blank" rel="noopener" data-cursor="Open">WhatsApp us <span class="arw">→</span></a><a class="btn ghost" href="' + mail + '">Email instead</a><button class="btn ghost" type="button" data-close>Close</button></div></div>';
+    '<div class="acts"><a class="btn wapp" href="' + wa + '" target="_blank" rel="noopener" data-cursor="Open">WhatsApp us <span class="arw">→</span></a><a class="btn ghost" href="' + (fine ? gmail + '" target="_blank" rel="noopener' : mail) + '">Email instead</a><button class="btn ghost" type="button" data-close>Close</button></div>' +
+    (fine ? '<p class="alt">Don’t use Gmail? Write to <a href="' + mail + '">' + esc(CFG.EMAIL) + '</a></p>' : '') + '</div>';
 }
 function openBooking(o){
   o = o || {};
