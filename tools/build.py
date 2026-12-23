@@ -11,7 +11,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270127'
+VER = '20270128'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -275,9 +275,10 @@ FEAT = [('Abhishek Upmanyu', 'abhishek-upmanyu-thane.jpg'), ('Gaurav Kapoor', 'g
         ('Nation Wants To Guess', 'nation-wants-to-guess-mumbai-wide.jpg', 'Comedy quiz show · Mumbai')]
 def featured(items=None, role='Stand-up comedian', loop=False, blurb='A few of the comedians we’ve put on stage. Tap one to start a booking, or search the full roster below.'):
     def card(n, img, show=None, city=None):
-        # A show (one of Circulr's IPs) opens an IP enquiry; an artist opens a booking for that artist.
+        # A show is a picture only; an artist opens a booking for that artist.
         if show:
-            attrs, sub, name = f'data-book="ip" data-title="{e(n)}"', show, e(n)
+            return f'''<div class="fc show">
+<div class="im" style="background-image:url(/img/{img})"></div><div class="tx"><span><b>{e(n)}</b><span class="mono">{e(show)}</span></span></div></div>'''
         else:
             c = city or _roster.get(n, '')
             attrs, sub, name = f'data-book data-artist="{e(n)}" data-city="{e(c)}" data-role="{e(role)}"', c, ig(n)
@@ -433,9 +434,8 @@ workedips = '<div class="ips2 worked">' + ''.join(f'''<article class="ccard" dat
     ('nation-wants-to-guess', 'Comedy quiz show', 'Nation Wants To Guess', 'A comedy quiz show by Gursimran Khamba.', '#000'),
     ('relationshit-advice', 'Comedy talk show', 'Relationshit Advice', 'A comedy talk show by Raunaq Rajani.', '#131521;--fit:cover')])) + '</div>'
 ips = phead([('Home', '/'), ('IPs', '')], 'IPs', 'Communities we built and run ourselves, and the comedy IPs we’ve worked on, with the brands, venues and audiences who make them happen.', scene='ips') + \
-    sec('Our IPs', 'Built by<br>Circulr', 'Come along, host one at your venue, or partner with us as a brand.', ipcards) + \
-    sec('IPs we’ve worked with', 'IPs we’ve<br>worked with', 'Comedy formats we’ve helped bring to audiences.', workedips) + \
-    cta('Partner on<br>an IP.', 'Talk to us', 'ip')
+    sec('Our IPs', 'Built by<br>Circulr', 'Come along, or partner with us as a brand.', ipcards) + \
+    sec('IPs we’ve worked with', 'IPs we’ve<br>worked with', 'Comedy formats we’ve helped bring to audiences.', workedips)
 page('/ips/', 'IPs: The Hangout Club & F1 Watch Parties | Circulr Entertainment', 'The Hangout Club and Circulr’s F1 community and watch parties in Guwahati.', 'IPs', ips)
 
 # ------------------------------------------------------------------ THE HANGOUT CLUB
@@ -460,7 +460,7 @@ def thc_up():
     <div class="ringmark" aria-hidden="true"><i class="r spin"></i><span class="mono">Soon</span></div>
     <div><p class="mono label">Next hangout</p><h3>Dates coming soon</h3>
       <p>Karaoke, game nights, sports screenings and pub quizzes are lining up next. The community hears about every event first, before it goes anywhere else.</p>
-      <div class="acts"><a class="btn" href="{THC_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the WhatsApp community <span class="arw">→</span></a><button class="btn ghost" type="button" data-book="ip" data-title="The Hangout Club" data-cursor="Book">Host one at your venue</button></div></div>
+      <div class="acts"><a class="btn" href="{THC_COMMUNITY}" target="_blank" rel="noopener" data-cursor="Join">Join the WhatsApp community <span class="arw">→</span></a></div></div>
   </div>"""
     out = ''
     for i, (n, k, d, t, v, b, link) in enumerate(THC_UPCOMING):
@@ -503,8 +503,7 @@ thc = '''<section class="phead thc-head">
         ('Sports screenings', 'Big matches on a big screen, with a room full of fans.'),
         ('Pub quizzes', 'Quick-fire rounds and bragging rights.')])) + \
     '<div id="upcoming"></div>' + sec('Upcoming', 'Upcoming<br>events', 'What’s next at the club.', thc_up()) + \
-    sec('Archive', 'Past<br>events', 'Nights we’ve already hosted.', thc_past()) + \
-    cta('Host a hangout<br>with us.', 'Talk to us', 'ip', 'The Hangout Club')
+    sec('Archive', 'Past<br>events', 'Nights we’ve already hosted.', thc_past())
 page('/the-hangout-club/', 'The Hangout Club | Circulr Entertainment', 'The Hangout Club by Circulr Entertainment: trivia nights, karaoke, game nights, sports screenings and pub quizzes in Guwahati.', 'IPs', thc, dest='hangout-club/index.php')
 
 # ------------------------------------------------------------------ THE FORMULA 1 COMMUNITY

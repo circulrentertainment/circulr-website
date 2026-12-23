@@ -310,8 +310,7 @@ var TYPES = {
   private:{label:'Private show', hint:'Weddings, parties & celebrations', what:'Occasion', opts:['Wedding','Birthday','Anniversary','House party','Other'], org:'Organisation (optional)', extra:[['venue','Venue','chips',false,['Indoor','Outdoor','Not sure yet']]], dates:'Event date', city:true, aud:true, audLabel:'Number of guests'},
   other:{label:'Other', hint:'Tell us what you have in mind', what:'What is it for?', opts:['Event appearance','Shoot','Podcast / show','Other'], org:'Organisation', dates:'Date(s)', city:true, aud:false, detailsReq:true},
   sponsorship:{label:'Sponsorship', what:'I am a', opts:['Brand','Property (event, festival, league, show)','Other'], extra:[['format','Help with (pick all that apply)','chips',false,['Planning the deal','Finding brands or properties','Making it happen on ground','Reporting & renewals','Not sure yet'],true]], org:'Brand / organisation', dates:'Event or campaign date', city:true, aud:true},
-  event:{label:'Event production', what:'Type of event', opts:['Concert / music night','Corporate event','College fest','Comedy show / tour','Community event','Other'], org:'Organisation', dates:'Event date', city:true, aud:true},
-  ip:{label:'IP enquiry', multi:true, what:'Which IP? (pick all that apply)', opts:['The Hangout Club','F1 Community & Watch Parties','Relationshit Advice','Nation Wants To Guess'], extra:[['interest','I would like to','chips',true,['Attend','Partner as a brand','Host at my venue','Other'],true]], org:'Brand / organisation (optional)', dates:'Preferred date', city:true, aud:false}
+  event:{label:'Event production', what:'Type of event', opts:['Concert / music night','Corporate event','College fest','Comedy show / tour','Community event','Other'], org:'Organisation', dates:'Event date', city:true, aud:true}
 };
 var ARTIST_TYPES = ['brand','corporate','college','private','other'];
 /* Content creators are booked for brand work, not shows. */
@@ -430,6 +429,7 @@ function done(p, logged){
 }
 function openBooking(o){
   o = o || {};
+  if(o.type && !TYPES[o.type]) o.type = '';
   state = { artist: o.artist || '', city: o.city || '', role: o.role || '', preset: o.type && !ARTIST_TYPES.includes(o.type) ? o.type : '', title: o.title || '', opened: Date.now() };
   lastFocus = document.activeElement;
   if(state.preset) step2(state.preset); else if(o.type) step2(o.type); else step1();

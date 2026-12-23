@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site/site.css?v=20270127">
+<link rel="stylesheet" href="/site/site.css?v=20270128">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -57,7 +57,7 @@
     <div class="ringmark" aria-hidden="true"><i class="r spin"></i><span class="mono">Soon</span></div>
     <div><p class="mono label">Next hangout</p><h3>Dates coming soon</h3>
       <p>Karaoke, game nights, sports screenings and pub quizzes are lining up next. The community hears about every event first, before it goes anywhere else.</p>
-      <div class="acts"><a class="btn" href="https://chat.whatsapp.com/FZE2sFg0kLG0MPNhZTaiVO" target="_blank" rel="noopener" data-cursor="Join">Join the WhatsApp community <span class="arw">→</span></a><button class="btn ghost" type="button" data-book="ip" data-title="The Hangout Club" data-cursor="Book">Host one at your venue</button></div></div>
+      <div class="acts"><a class="btn" href="https://chat.whatsapp.com/FZE2sFg0kLG0MPNhZTaiVO" target="_blank" rel="noopener" data-cursor="Join">Join the WhatsApp community <span class="arw">→</span></a></div></div>
   </div>
 </section>
 <section class="sec">
@@ -69,8 +69,6 @@
     <div class="thc-grid photos"><figure class="thc-ph has" data-reveal style="transition-delay:0.00s"><img src="/img/thc/friends-trivia-room.jpg" alt="Teams watching a question on screen at the F.R.I.E.N.D.S. Trivia Night" loading="lazy" style="object-position:50% 62%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.06s"><img src="/img/thc/friends-trivia-princess-consuela.jpg" alt="Team Princess Consuela" loading="lazy" style="object-position:50% 60%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.12s"><img src="/img/thc/friends-trivia-unagis.jpg" alt="Team unaGis" loading="lazy" style="object-position:50% 62%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.18s"><img src="/img/thc/friends-trivia-smelly-cats.jpg" alt="Team Smelly Cats" loading="lazy" style="object-position:50% 60%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.24s"><img src="/img/thc/friends-trivia-ugly-naked-guys.jpg" alt="Team Ugly Naked Guys" loading="lazy" style="object-position:50% 55%"></figure><figure class="thc-ph has" data-reveal style="transition-delay:0.00s"><img src="/img/thc/friends-trivia-smelly-cats-prize.jpg" alt="Team Smelly Cats with their prize" loading="lazy" style="object-position:50% 52%"></figure></div>
   </article>
 </section>
-<section class="cta-band"><h2 class="disp" data-split>Host a hangout<br>with us.</h2>
-  <button class="btn" type="button" data-book="ip" data-title="The Hangout Club" data-magnetic=".3" data-cursor="Book">Talk to us <span class="arw">→</span></button></section>
 </main>
 <footer class="foot" id="contact">
   <div class="fring" aria-hidden="true"></div>
@@ -91,6 +89,6 @@
   </div>
 </footer>
 <div class="mbar"><a href="tel:+919282041414">Call</a><a href="https://wa.me/919282041414" target="_blank" rel="noopener">WhatsApp</a><button class="bkb" type="button" data-book>Book now</button></div>
-<script src="/site/site.js?v=20270127" defer></script>
+<script src="/site/site.js?v=20270128" defer></script>
 </body>
 </html>

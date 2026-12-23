@@ -527,6 +527,7 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 .cfeat .fc{scroll-snap-align:start;border:1px solid var(--line);border-radius:22px;overflow:hidden;text-align:left;padding:0;cursor:pointer;position:relative;color:inherit}
 .cfeat .fc .im{aspect-ratio:1;background-size:cover;background-position:center;transition:transform 1.1s var(--ease)}
 .cfeat .fc:hover .im{transform:scale(1.07)}
+.cfeat .fc.show{cursor:default}.cfeat .fc.show .tx{min-height:74px}
 .cfeat .fc .tx{padding:16px 18px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cfeat .fc b{display:block;font-family:var(--display);font-weight:800;font-size:19px;letter-spacing:-.01em}
 .cfeat .fc span{color:var(--g);font-size:11px}
