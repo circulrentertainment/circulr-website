@@ -10,7 +10,7 @@ const VOUCHER_MODES = ['cash' => 'Cash', 'upi' => 'UPI', 'bank' => 'Bank transfe
 const VOUCHER_TO = ['Cash Customer', 'Customer', 'Walk-in Guest', 'Online Customer'];
 const VOUCHER_MAX = 500;
 const VOUCHER_BLANK = ['id' => 0, 'set_id' => 0, 'number' => '', 'event_id' => 0, 'vdate' => '', 'issued_to' => 'Cash Customer', 'phone' => '', 'ticket' => 'Entry ticket', 'sac' => '',
-    'price' => 0, 'gst_incl' => 1, 'gst_rate' => 18, 'pay_mode' => 'cash', 'cash_part' => 0, 'reference' => '', 'notes' => '', 'cancelled' => 0];
+    'price' => 0, 'gst_incl' => 1, 'gst_rate' => 5, 'pay_mode' => 'cash', 'cash_part' => 0, 'reference' => '', 'notes' => '', 'cancelled' => 0];
 const EVENT_BLANK = ['id' => 0, 'name' => '', 'event_date' => '', 'venue' => '', 'state_code' => '', 'notes' => ''];
 
 function real_date(string $d): bool

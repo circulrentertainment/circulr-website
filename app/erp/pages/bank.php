@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cat = clean_text($x['cat'] ?? '', 60);
         foreach (expense_categories() as $c) if (mb_strtolower($c) === mb_strtolower($cat)) $cat = $c;
         $why = bank_book($id, ['kind' => clean_text($x['kind'] ?? '', 12), 'ref' => clean_text($x['ref'] ?? '', 20), 'cat' => $cat, 'who' => clean_text($x['who'] ?? '', 200),
-            'rate' => clean_text($x['rate'] ?? '18', 8), 'qty' => clean_text($x['qty'] ?? '1', 6), 'note' => clean_text($x['note'] ?? '', 255)]);
+            'rate' => clean_text($x['rate'] ?? '5', 8), 'qty' => clean_text($x['qty'] ?? '1', 6), 'note' => clean_text($x['note'] ?? '', 255)]);
         if ($why === '') $ok++;
         else { $r = bank_line($id); $bad[] = ($r ? nice_date($r['bdate']) . ', ' . money(abs((float)$r['amount'])) : 'A line') . ': ' . $why; }
     }
@@ -159,7 +159,7 @@ echo period_bar('bank', $per, $keep); ?>
     <label data-c="cat" hidden>Category<select name="<?= $n ?>[cat]"></select></label>
     <label data-c="who" hidden><span data-wholabel>Paid to</span><input name="<?= $n ?>[who]" value="<?= h($s['who']) ?>" maxlength="200"></label>
     <label data-c="qty" hidden>Vouchers<input name="<?= $n ?>[qty]" value="1" inputmode="numeric"></label>
-    <label data-c="rate" hidden>GST included<select name="<?= $n ?>[rate]"><?php foreach (VOUCHER_GST_RATES as $g) echo '<option value="' . $g . '"' . ($g === '18' ? ' selected' : '') . '>' . $g . '%</option>'; ?></select></label>
+    <label data-c="rate" hidden>GST included<select name="<?= $n ?>[rate]"><?php foreach (VOUCHER_GST_RATES as $g) echo '<option value="' . $g . '"' . ($g === '5' ? ' selected' : '') . '>' . $g . '%</option>'; ?></select></label>
     <label data-c="note" hidden>Note<input name="<?= $n ?>[note]" maxlength="255"></label>
     <details class="b-split"><summary class="small">Split</summary><div class="row-actions"><label>First part (₹)<input name="<?= $n ?>[split]" inputmode="decimal"></label><button class="btn sm" type="submit" name="split" value="<?= (int)$r['id'] ?>">Split in two</button></div></details>
   </div>
