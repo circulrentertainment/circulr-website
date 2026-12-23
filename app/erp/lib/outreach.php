@@ -416,7 +416,7 @@ function or_state_card(): string
     $pause = '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="pause"><button class="btn sm" type="submit">' . (or_paused() ? 'Start sending again' : 'Pause') . '</button></form>';
     $kind = 'info';
     if (or_get('key') === '') return '<div class="flash warn">The outreach Gmail isn’t connected yet, so nothing can be sent. <a href="' . h(url('outreach_settings')) . '">Connect it in Settings</a></div>';
-    if (!or_connected()) { $kind = 'err'; $t = or_get('seen') === '' ? 'Waiting for the outreach sheet to connect. Nothing is sent until then.' : 'Nothing heard from the outreach Gmail since ' . date('j M, H:i', strtotime(or_get('seen'))) . '. Nothing is being sent. Open the outreach sheet and choose “2. Sync now”.'; }
+    if (!or_connected()) { $kind = 'err'; $t = or_get('seen') === '' ? 'Waiting for the outreach Gmail to connect. Nothing is sent until then.' : 'Nothing heard from the outreach Gmail since ' . date('j M, H:i', strtotime(or_get('seen'))) . '. Nothing is being sent. In the outreach Apps Script, choose “connect” and click Run.'; }
     elseif (or_paused()) { $kind = 'warn'; $t = 'Paused. Nothing is sent. Replies are still checked.'; }
     elseif (!or_live()) $t = 'Test mode: every email goes to ' . or_get('inbox') . ', never to a brand. Each test run counts as a week passing.';
     else { $kind = 'ok'; $t = 'Live from ' . or_get('mailbox') . '. Sends Monday to Friday, ' . or_get('from') . ':00 to ' . or_get('until') . ':00.'; }
