@@ -35,7 +35,7 @@ if ($days) {
 }
 
 $pages = $all("SELECT page l, $V n, COUNT(*) v$W AND kind = 'view' GROUP BY page ORDER BY n DESC, v DESC LIMIT 15");
-$artists = $all("SELECT label l, COUNT(DISTINCT CASE WHEN kind = 'open' THEN visitor END) o, COUNT(DISTINCT CASE WHEN kind = 'profile' THEN visitor END) p, COUNT(DISTINCT CASE WHEN kind = 'sent' THEN visitor END) s, COUNT(DISTINCT visitor) n$W AND kind IN ('open','profile','sent') AND label <> '' AND label NOT LIKE '(%' GROUP BY label ORDER BY n DESC, o DESC, l LIMIT 25");
+$artists = $all("SELECT label l, COUNT(DISTINCT CASE WHEN kind = 'open' THEN visitor END) o, COUNT(DISTINCT CASE WHEN kind = 'pick' THEN visitor END) k, COUNT(DISTINCT CASE WHEN kind = 'profile' THEN visitor END) p, COUNT(DISTINCT CASE WHEN kind = 'sent' THEN visitor END) s, COUNT(DISTINCT visitor) n$W AND kind IN ('open','pick','profile','sent') AND label <> '' AND label NOT LIKE '(%' GROUP BY label ORDER BY n DESC, o DESC, l LIMIT 25");
 $sources = $all("SELECT IF(source = 'direct', 'Direct or unknown', source) l, $V n$W AND kind = 'view' AND source <> '' GROUP BY source ORDER BY n DESC LIMIT 12");
 $left = $all("SELECT label l, $V n$W AND kind = 'left' AND label <> '' GROUP BY label ORDER BY n DESC LIMIT 8");
 $errors = $all("SELECT label l, $V n$W AND kind = 'error' AND label <> '' GROUP BY label ORDER BY n DESC LIMIT 8");
@@ -80,8 +80,8 @@ if (!$first): ?>
 <?php if ($errors): ?><h3>Missed or wrong when they pressed Send</h3><?= $bars($errors, '') ?><?php endif; ?></section>
 </div>
 <section class="card flush"><div class="card-h"><h2>Artists people looked at</h2></div>
-<?php if (!$artists): ?><p class="empty">Nobody tapped an artist in this period.</p><?php else: ?><div class="tw"><table class="t"><thead><tr><th scope="col">Artist</th><th scope="col" class="r">Opened the booking form</th><th scope="col" class="r">Tapped their profile link</th><th scope="col" class="r">Sent a request</th></tr></thead><tbody>
-<?php foreach ($artists as $r) echo '<tr><td><b>' . h($r['l']) . '</b></td><td class="r">' . $num((int)$r['o']) . '</td><td class="r">' . $num((int)$r['p']) . '</td><td class="r">' . $num((int)$r['s']) . '</td></tr>'; ?></tbody></table></div><?php endif; ?></section>
+<?php if (!$artists): ?><p class="empty">Nobody tapped an artist in this period.</p><?php else: ?><div class="tw"><table class="t"><thead><tr><th scope="col">Artist</th><th scope="col" class="r">Opened the booking form</th><th scope="col" class="r">Shortlisted</th><th scope="col" class="r">Tapped their profile link</th><th scope="col" class="r">Sent a request</th></tr></thead><tbody>
+<?php foreach ($artists as $r) echo '<tr><td><b>' . h($r['l']) . '</b></td><td class="r">' . $num((int)$r['o']) . '</td><td class="r">' . $num((int)$r['k']) . '</td><td class="r">' . $num((int)$r['p']) . '</td><td class="r">' . $num((int)$r['s']) . '</td></tr>'; ?></tbody></table></div><?php endif; ?></section>
 <div class="vgrid">
 <section class="card"><h2>Pages</h2><?= $bars(array_map(function ($r) use ($names) { return ['l' => $names[$r['l']] ?? $r['l'], 'n' => $r['n']]; }, $pages), 'No pages opened in this period.', $visits) ?></section>
 <section class="card"><h2>Where visitors came from</h2><?= $bars($sources, 'No visits in this period.') ?></section>

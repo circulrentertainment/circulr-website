@@ -10,6 +10,7 @@ declare(strict_types=1);
 const HIT_KINDS = [
     'view',    // a page was opened; source is set on the first page of a visit
     'profile', // an artist's Instagram or YouTube link was tapped
+    'pick',    // an artist was added to the shortlist
     'contact', // call, WhatsApp or email was tapped
     'open',    // the booking form was opened; label is the artist or what it was opened for
     'step',    // its questions were reached; label is the type of request

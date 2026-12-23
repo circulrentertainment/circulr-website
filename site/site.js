@@ -47,7 +47,7 @@ document.addEventListener('click', function(e){
   var h = a.getAttribute('href');
   if(/^tel:/.test(h)) hit('contact', 'Call');
   else if(/^mailto:/.test(h)) hit('contact', 'Email');
-  else if(/^https:\/\/wa\.me\//.test(h)) hit('contact', 'WhatsApp');
+  else if(/^https:\/\/wa\.me\/\d/.test(h)) hit('contact', 'WhatsApp');
   else if(a.classList.contains('ig')) hit('profile', a.textContent.trim());
 }, true);
 var LOGO = '/img/circulr-wordmark.png';
@@ -267,6 +267,57 @@ if(rt.length && !reduce){
   startSpin();
 }
 
+/* ===== Shortlist =====
+   Up to MAXPICK artists, kept only on this device. Each is {n: name, c: city, r: role, p: has a photo}. */
+var MAXPICK = 5, picks = [];
+function slugOf(n){ return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+function readPicks(){
+  var a = []; try { a = JSON.parse(localStorage.getItem('c_short') || '[]'); } catch(e){}
+  if(!Array.isArray(a)) a = [];
+  var known = null, R = window.CIRCULR_ARTISTS;
+  if(R){ known = {}; Object.keys(R).forEach(function(k){ R[k].forEach(function(x){ known[x[0]] = 1; }); }); }
+  picks = a.filter(function(x){ return x && typeof x.n === 'string' && x.n && (!known || known[x.n]); }).slice(0, MAXPICK)
+    .map(function(x){ return { n: x.n, c: String(x.c || ''), r: String(x.r || 'Artist'), p: !!x.p }; });
+}
+function savePicks(){ try { localStorage.setItem('c_short', JSON.stringify(picks)); } catch(e){} drawPicks(); }
+function picked(n){ return picks.some(function(x){ return x.n === n; }); }
+function pickPic(x){
+  if(x.p) return '<i class="pk"><img src="/img/avatars/' + slugOf(x.n) + '.jpg" alt=""></i>';
+  return '<i class="pk ini" aria-hidden="true">' + esc(x.n.split(/\s+/).map(function(w){ return w.charAt(0); }).join('').slice(0,2).toUpperCase()) + '</i>';
+}
+function pickPics(a){ return '<span class="pks" aria-hidden="true">' + a.map(pickPic).join('') + '</span>'; }
+function pickBtn(n){
+  var on = picked(n);
+  return '<button type="button" class="sl' + (on ? ' on' : '') + '" data-pick="' + esc(n) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' : 'Add ') + esc(n) + (on ? ' from' : ' to') + ' your shortlist"></button>';
+}
+var slBar = document.createElement('div'); slBar.className = 'slbar'; slBar.hidden = true;
+slBar.innerHTML = '<span class="slp"></span><span class="slt" role="status"></span><button class="btn" type="button" data-list>View list <span class="arw">→</span></button>';
+body.appendChild(slBar);
+function drawPicks(){
+  var show = picks.length > 0 && !/^\/the-hangout-club\//.test(location.pathname); // that page has its own sign-up
+  slBar.hidden = !show; body.classList.toggle('has-picks', show);
+  $('.slp', slBar).innerHTML = pickPics(picks);
+  $('.slt', slBar).textContent = picks.length + ' shortlisted'; slBar.classList.remove('full');
+  $$('.sl').forEach(function(b){
+    var n = b.dataset.pick, on = picked(n);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-label', (on ? 'Remove ' : 'Add ') + n + (on ? ' from' : ' to') + ' your shortlist');
+    var c = b.closest('.cell'); if(c) c.classList.toggle('has', on);
+  });
+}
+function togglePick(x){
+  if(picked(x.n)) picks = picks.filter(function(y){ return y.n !== x.n; });
+  else if(picks.length >= MAXPICK){
+    $('.slt', slBar).textContent = 'Up to ' + MAXPICK + ' artists'; slBar.classList.remove('full'); void slBar.offsetWidth; slBar.classList.add('full');
+    return;
+  } else { picks.push(x); hit('pick', x.n); }
+  savePicks();
+}
+readPicks(); drawPicks();
+addEventListener('storage', function(e){ if(e.key === 'c_short'){ readPicks(); drawPicks(); } });
+addEventListener('pageshow', function(e){ if(e.persisted){ readPicks(); drawPicks(); } });
+slBar.addEventListener('click', function(e){ if(e.target.closest('[data-list]')) openList(); });
+
 /* ===== Catalogue ===== */
 var cat = $('[data-catalogue]');
 if(cat && window.CIRCULR_ARTISTS){
@@ -295,7 +346,7 @@ if(cat && window.CIRCULR_ARTISTS){
       return '<section class="grp" id="l-' + L + '"><div class="L disp">' + L + '</div><div class="cells">' + groups[L].map(function(a){
         var d = animate ? ' style="animation-delay:' + Math.min(n++ * 0.012, .6) + 's"' : '';
         var h = IG[a[0]], url = h && (/^https?:/.test(h) ? h : 'https://www.instagram.com/' + h + '/'), nm = h ? '<a class="ig" href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(a[0]) + (/youtu/.test(url) ? ' on YouTube' : ' on Instagram') + '">' + esc(a[0]) + '</a>' : esc(a[0]);
-        return '<div role="button" tabindex="0" class="cell' + (animate ? ' enter' : '') + '"' + d + ' data-cursor="Book" data-artist="' + esc(a[0]) + '" data-city="' + esc(a[1]) + '"><b class="nmr">' + avatar(a[0]) + nm + '</b><span class="mono">' + esc(a[2] || a[1]) + (a[2] ? ' · ' + esc(a[1]) : '') + '</span><em>Book →</em></div>';
+        return '<div role="button" tabindex="0" class="cell' + (animate ? ' enter' : '') + (picked(a[0]) ? ' has' : '') + '"' + d + ' data-cursor="Book" data-artist="' + esc(a[0]) + '" data-city="' + esc(a[1]) + '"><b class="nmr">' + avatar(a[0]) + nm + '</b><span class="mono">' + esc(a[2] || a[1]) + (a[2] ? ' · ' + esc(a[1]) : '') + '</span><em>Book →</em>' + pickBtn(a[0]) + '</div>';
       }).join('') + '</div></section>';
     }).join('') : '<p class="empty">No match. Try another name or city, or <button type="button" class="chip" data-book>tell us who you\'re looking for</button></p>';
     azEl.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(function(L){ return groups[L] ? '<a href="#l-' + L + '">' + L + '</a>' : '<span>' + L + '</span>'; }).join('');
@@ -317,6 +368,7 @@ if(cat && window.CIRCULR_ARTISTS){
     var v = e.target.closest('.av');
     if(v){ var on = !v.classList.contains('big'); $$('.av.big', grid).forEach(function(x){ x.classList.remove('big'); }); v.classList.toggle('big', on); return; }
     var c = e.target.closest('.cell'); if(!c || e.target.closest('a.ig')) return;
+    if(e.target.closest('.sl')){ togglePick({ n: c.dataset.artist, c: c.dataset.city, r: role, p: !!AV[slugOf(c.dataset.artist)] }); return; }
     openBooking({artist: c.dataset.artist, city: c.dataset.city, role: role});
   });
 }
@@ -345,7 +397,9 @@ var TYPES = {
 };
 var ARTIST_TYPES = ['brand','corporate','college','private','other'];
 /* Content creators are booked for brand work, not shows. */
-function typesFor(){ return (/creator/i.test(state.role || '') || /^\/artists\/content-creators\//.test(location.pathname)) ? ['brand','other'] : ARTIST_TYPES; }
+function typesFor(){
+  if(state.picks) return state.picks.every(function(x){ return /creator/i.test(x.r); }) ? ['brand','other'] : ARTIST_TYPES;
+  return (/creator/i.test(state.role || '') || /^\/artists\/content-creators\//.test(location.pathname)) ? ['brand','other'] : ARTIST_TYPES; }
 
 var bk = document.createElement('div'); bk.className = 'bk'; bk.setAttribute('aria-hidden','true');
 bk.innerHTML = '<div class="dim" data-close></div><div class="panel" role="dialog" aria-modal="true" aria-label="Booking request"><div class="ph"><span class="mono">Booking request</span><button class="x" type="button" data-close aria-label="Close">✕</button></div><div class="prog"><i></i><i></i><i></i></div><div class="body"></div></div>';
@@ -354,6 +408,7 @@ var bBody = $('.body', bk), bProg = $$('.prog i', bk), state = {}, lastFocus = n
 
 function progress(n){ bProg.forEach(function(i, k){ i.classList.toggle('on', k < n); }); }
 function whoHTML(){
+  if(state.picks) return '<div class="slw">' + pickPics(state.picks) + '<span><span class="mono">Your ' + (state.picks.length > 1 ? state.picks.length + ' picks' : 'pick') + '</span><b>' + esc(state.artist) + '</b></span><button type="button" data-list>Edit</button></div>';
   if(state.artist){
     var ini = state.artist.split(/\s+/).map(function(w){ return w.charAt(0); }).join('').slice(0,2).toUpperCase();
     var slug = state.artist.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -372,8 +427,30 @@ function touched(el){
   if(!state.last) hit('start', TYPES[state.type].label);
   state.last = n;
 }
+/* The shortlist opens in the same panel as the booking form */
+function listHTML(){
+  if(!picks.length) return '<div class="stepv"><h3 class="disp slh">Your picks</h3><p class="slx">Your shortlist is empty. Tap + next to an artist to add them.</p>' + addMore() + '</div>';
+  var text = 'My artist shortlist from Circulr Entertainment:\n' + picks.map(function(x, i){ return (i + 1) + '. ' + x.n + ' (' + x.r + (x.c ? ', ' + x.c : '') + ')'; }).join('\n') + '\n\nhttps://circulrentertainment.com/artists/';
+  return '<div class="stepv sll"><h3 class="disp slh">Your picks</h3><p class="slx">Send one request and we’ll check ' + (picks.length > 1 ? 'all of them' : 'them') + ' for your date. This is an enquiry, not a confirmed booking.</p><ul>' +
+    picks.map(function(x){ return '<li>' + pickPic(x) + '<span><b>' + esc(x.n) + '</b><span class="mono">' + esc(x.r) + (x.c ? ' · ' + esc(x.c) : '') + '</span></span><button type="button" data-drop="' + esc(x.n) + '" aria-label="Remove ' + esc(x.n) + '">Remove</button></li>'; }).join('') + '</ul>' +
+    (picks.length < MAXPICK ? addMore() : '<p class="slx slm">That’s the most you can shortlist. Remove one to add another.</p>') +
+    '<div class="slf"><button type="button" class="btn" data-check>Check availability <span class="arw">→</span></button><a class="btn ghost" href="https://wa.me/?text=' + encodeURIComponent(text) + '" target="_blank" rel="noopener">Share list on WhatsApp</a><small>Kept only on this device. No sign-up.</small></div></div>';
+}
+function addMore(){ return '<a class="sla" href="/artists/"' + (cat ? ' data-close' : '') + '>+ Add ' + (picks.length ? 'another' : 'an') + ' artist</a>'; }
+function drawList(){
+  $('.ph .mono', bk).textContent = 'Your shortlist · ' + picks.length + ' of ' + MAXPICK;
+  bBody.innerHTML = listHTML();
+}
+function openList(){
+  formLeft();
+  if(!bk.classList.contains('open')) lastFocus = document.activeElement;
+  state = { list: true };
+  bk.classList.add('listing'); bBody.scrollTop = 0; $('.panel', bk).setAttribute('aria-label', 'Your shortlist');
+  drawList(); showPanel();
+  if(fine){ var x = $('.x', bk); setTimeout(function(){ x.focus(); }, 50); }
+}
 function step1(){
-  progress(1);
+  progress(1); bBody.scrollTop = 0;
   bBody.innerHTML = '<div class="stepv">' + whoHTML() + '<div class="bq">What would you like to book?</div>' +
     typesFor().map(function(k, i){ var t = TYPES[k];
       return '<button type="button" class="opt" data-type="' + k + '"><span class="n mono">0' + (i+1) + '</span><span><b>' + t.label + '</b><small>' + t.hint + '</small></span><span class="arrowc">→</span></button>';
@@ -409,7 +486,7 @@ function step2(type){
   h += '<div class="f full bnav">' + (state.preset ? '<span></span>' : '<button type="button" class="back" data-back>← Back</button>') +
        '<button type="submit" class="btn sbtn" data-cursor="Send"><span class="lb">Send request <span class="arw">→</span></span><span class="ld"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="80 200"/></svg></span></button></div>';
   h += '<p class="mono f full" style="color:var(--g);margin:6px 0 0">Your details are only used to reply to this request. <a href="/privacy/" target="_blank" style="text-decoration:underline">Privacy</a></p></form></div>';
-  bBody.innerHTML = h;
+  bBody.innerHTML = h; bBody.scrollTop = 0;
   var first = $('input[name="name"], input[name="artist"]', bBody); if(first && fine) first.focus();
 }
 function collect(form){
@@ -437,7 +514,7 @@ function validate(form, d){
 }
 function summary(p){
   var L = ['New ' + p.request + ' request / Circulr Entertainment'];
-  if(p.artist) L.push('Artist: ' + p.artist);
+  if(p.artist) L.push((state.picks && state.picks.length > 1 ? 'Artists: ' : 'Artist: ') + p.artist);
   [['What',p.what],['Name',p.name],['Organisation',p.org],['Date',p.date + (p.flexible === 'Yes' && p.date !== 'Flexible' ? ' (flexible)' : '')],['City / venue',p.city],['Audience',p.audience],['Budget',p.budget],['Phone',p.phone],['Email',p.email],['Details',p.extra],['Notes',p.details]].forEach(function(r){ if(r[1] && String(r[1]).trim()) L.push(r[0] + ': ' + r[1]); });
   return L.join('\n');
 }
@@ -460,7 +537,10 @@ function submit(form){
   Promise.all([send, minWait]).then(function(r){ done(p, r[0]); });
 }
 function done(p, logged){
-  state.sent = true; if(logged) hit('sent', state.artist);
+  state.sent = true; if(logged){
+    if(state.picks){ state.picks.forEach(function(x){ hit('sent', x.n); }); picks = []; savePicks(); }
+    else hit('sent', state.artist);
+  }
   progress(3);
   var text = summary(p);
   var wa = 'https://wa.me/' + CFG.WHATSAPP + '?text=' + encodeURIComponent(text);
@@ -474,9 +554,18 @@ function openBooking(o){
   o = o || {};
   if(o.type && !TYPES[o.type]) o.type = '';
   state = { artist: o.artist || '', city: o.city || '', role: o.role || '', preset: o.type && !ARTIST_TYPES.includes(o.type) ? o.type : '', title: o.title || '', opened: Date.now() };
-  lastFocus = document.activeElement;
-  hit('open', state.artist || '(' + (state.title || (state.preset ? TYPES[state.preset].label : 'Book now')) + ')');
+  if(o.picks && o.picks.length){
+    state.picks = o.picks.slice(); state.artist = state.picks.map(function(x){ return x.n; }).join(', ');
+    if(state.picks.length === 1) state.city = state.picks[0].c;
+  }
+  bk.classList.remove('listing'); $('.panel', bk).setAttribute('aria-label', 'Booking request'); $('.ph .mono', bk).textContent = 'Booking request';
+  if(!bk.classList.contains('open')) lastFocus = document.activeElement;
+  if(state.picks) state.picks.forEach(function(x){ hit('open', x.n); });
+  else hit('open', state.artist || '(' + (state.title || (state.preset ? TYPES[state.preset].label : 'Book now')) + ')');
   if(state.preset) step2(state.preset); else if(o.type) step2(o.type); else step1();
+  showPanel();
+}
+function showPanel(){
   bk.classList.add('open'); bk.setAttribute('aria-hidden','false'); body.classList.add('bk-open');
   body.style.overflow = 'hidden';
   setTimeout(function(){ var x = $('.x', bk); if(x && !fine) x.focus(); }, 50);
@@ -489,7 +578,11 @@ function closeBooking(){
 }
 window.openBooking = openBooking;
 bk.addEventListener('click', function(e){
-  if(e.target.closest('[data-close]')){ closeBooking(); return; }
+  if(e.target.closest('[data-close]')){ e.preventDefault(); closeBooking(); return; }
+  if(e.target.closest('[data-list]')){ openList(); return; }
+  if(e.target.closest('[data-check]')){ openBooking({ picks: picks }); return; }
+  var drop = e.target.closest('[data-drop]');
+  if(drop){ picks = picks.filter(function(x){ return x.n !== drop.dataset.drop; }); savePicks(); drawList(); var nx = $('[data-drop],.sla', bBody); if(nx) nx.focus(); return; }
   var opt = e.target.closest('.opt'); if(opt){ step2(opt.dataset.type); return; }
   if(e.target.closest('[data-back]') || e.target.closest('[data-change]')){ step1(); return; }
   var ch = e.target.closest('.chip[data-name]');

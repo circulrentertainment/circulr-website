@@ -11,7 +11,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270129'
+VER = '20270130'
 UPDATED = '2026-12-23'  # shown to search engines in sitemap.xml: change it when the pages change
 PAGES = []
 e = html.escape
@@ -643,7 +643,7 @@ privacy = phead([('Home', '/'), ('Privacy', '')], 'Privacy', 'What we collect on
     psec('When you register for a Hangout Club event', 'We collect the name, phone number and email of each person you register, your team name and any choices the form asks for, such as a character. We use them to run the event and contact you about it. If you register other people, please check with them first.') + \
     psec('Visitor counts', 'We count visits to see which pages and artists people are interested in and which part of the booking form causes trouble. The counts:', ul('use no cookies and are kept on our own website, not with an advertising or analytics company', 'record the page, the artist or button tapped, the step of the form reached, the type of device and the website you came from', 'never include what you type', 'use a code that changes every day, so we can’t follow you from one day to the next'),
          'If your browser is set to ask websites not to track you, we don’t count your visit.') + \
-    psec('What is stored in your browser', 'Your choice of dark or light mode, and a few notes about your visit, such as whether you’ve seen the opening animation. The Hangout Club registration page uses one cookie, which keeps its form secure and ends with your visit.') + \
+    psec('What is stored in your browser', 'Your choice of dark or light mode, the artists you shortlist, and a few notes about your visit, such as whether you’ve seen the opening animation. Your shortlist stays on your device until you send it to us or share it. The Hangout Club registration page uses one cookie, which keeps its form secure and ends with your visit.') + \
     psec('Other companies involved', ul('<b>Our web hosting company</b> stores the website, its database and our records.', '<b>Google</b> provides the fonts on this site, so your browser contacts Google when a page opens. Booking requests and Hangout Club registrations are also copied to our private Google Sheets, and our email is with Gmail.', '<b>WhatsApp, Instagram, YouTube and other sites</b> we link to have their own privacy policies.'),
          'Some of these companies may store information outside India.') + \
     psec('How long we keep it', 'We keep booking requests and registrations for as long as we need them to handle your booking or event and to meet our legal and accounting duties. You can ask us to delete yours sooner.') + \
