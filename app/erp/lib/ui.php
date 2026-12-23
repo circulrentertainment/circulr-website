@@ -41,7 +41,7 @@ function get_int(string $k): int
 }
 
 const ERP_NAV = [
-    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book',
+    'dashboard' => 'Dashboard', 'invoices' => 'Sales invoices', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book', 'bank' => 'Bank statement',
     'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings',
     'reports' => 'GST reports', 'settings' => 'Settings', 'bin' => 'Bin',
 ];
@@ -64,10 +64,11 @@ function page_start(string $title, string $active): void
         . '<main class="main">' . take_flash();
 }
 
-function page_end(string $script = ''): void
+/** $script: one more script, or several in order. */
+function page_end($script = ''): void
 {
     echo '</main></div><script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script>'
-        . ($script !== '' ? '<script src="/erp/assets/' . h($script) . '?v=' . ERP_ASSET_VER . '"></script>' : '') . '</body></html>';
+        . implode('', array_map(function ($s) { return '<script src="/erp/assets/' . h($s) . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_filter((array)$script))) . '</body></html>';
 }
 
 /** A bare page (sign-in, set-up, errors). */

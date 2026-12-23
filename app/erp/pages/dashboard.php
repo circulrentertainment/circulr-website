@@ -26,7 +26,10 @@ $expCost = array_sum(array_map('expense_cost', $exp));
 $expGst = array_sum(array_map(function ($r) { return $r['itc'] ? (float)$r['gst'] : 0.0; }, $exp));
 $commRows = commission_rows($from, $to);
 $commission = array_sum(array_map(function ($r) { return (float)$r['commission']; }, $commRows));
-$left = $margin + $commission - $expCost;
+$otherIn = bank_income($from, $to);
+$inBank = bank_balances();
+$toCheck = (int)q("SELECT COUNT(*) FROM erp_bank WHERE kind = ''")->fetchColumn();
+$left = $margin + $commission + $otherIn - $expCost;
 $gstNet = (float)$s['tax'] - (float)$p['tax'] - $expGst;
 
 $open = function (string $kind): array {
@@ -54,13 +57,14 @@ echo period_bar('dashboard', $per);
 ?>
 <div class="kpis">
   <div class="kpi"><div class="lab">Cash in hand</div><div class="val<?= $cashNow < 0 ? ' neg' : '' ?>"><?= money($cashNow) ?></div><div class="sub">Today, whatever the period · <a href="<?= h(url('cash')) ?>"><?= cash_open()['set'] ? 'Cash book' : 'Set your opening cash' ?></a></div></div>
+  <?php if ($inBank): ?><div class="kpi"><div class="lab">In the bank</div><div class="val"><?= money(array_sum(array_column($inBank, 'balance'))) ?></div><div class="sub">Statement of <?= h(nice_date(max(array_column($inBank, 'bdate')))) ?> · <a href="<?= h(url('bank')) ?>"><?= $toCheck ? $toCheck . ' line' . ($toCheck === 1 ? '' : 's') . ' to check' : 'All checked' ?></a></div></div><?php endif; ?>
   <div class="kpi"><div class="lab">Sales</div><div class="val"><?= money((float)$s['taxable']) ?></div><div class="sub"><?= (int)$s['n'] ?> invoice<?= $s['n'] == 1 ? '' : 's' ?><?= $vs['n'] ? ' + <a href="' . h(url('vouchers', $per['q'])) . '">' . $vs['n'] . ' voucher' . ($vs['n'] === 1 ? '' : 's') . '</a> (' . money($vs['taxable']) . ')' : '' ?> · excl. GST<?= abs($sn['amount']) > 0.005 ? ' · notes ' . ($sn['amount'] > 0 ? '+' : '') . money($sn['amount']) : '' ?></div></div>
   <div class="kpi"><div class="lab">Purchases</div><div class="val"><?= money((float)$p['taxable']) ?></div><div class="sub"><?= (int)$p['n'] ?> bill<?= $p['n'] == 1 ? '' : 's' ?> · excl. GST<?= abs($pn['amount']) > 0.005 ? ' · notes ' . ($pn['amount'] > 0 ? '+' : '') . money($pn['amount']) : '' ?></div></div>
   <div class="kpi"><div class="lab">Gross margin</div><div class="val acc"><?= money($margin) ?></div><div class="sub"><?= (float)$s['taxable'] > 0 ? round($margin / (float)$s['taxable'] * 100, 1) . '% of sales' : '—' ?></div></div>
   <div class="kpi dark"><div class="lab">GST payable (net)</div><div class="val"><?= money($gstNet) ?></div><div class="sub">Output <?= money((float)$s['tax']) ?> − input <?= money((float)$p['tax'] + $expGst) ?></div></div>
   <div class="kpi"><div class="lab">Commission earned</div><div class="val"><?= money($commission) ?></div><div class="sub"><a href="<?= h(url('commissions', $per['q'])) ?>"><?= count($commRows) ?> bill<?= count($commRows) === 1 ? '' : 's' ?></a> · counted as income</div></div>
   <div class="kpi"><div class="lab">Expenses</div><div class="val"><?= money($expCost) ?></div><div class="sub"><a href="<?= h(url('expenses', $per['q'])) ?>"><?= count($exp) ?> expense<?= count($exp) === 1 ? '' : 's' ?></a> · less GST claimed</div></div>
-  <div class="kpi"><div class="lab">Left after expenses</div><div class="val <?= $left < 0 ? 'neg' : 'acc' ?>"><?= money($left) ?></div><div class="sub">Gross margin + commission − expenses</div></div>
+  <div class="kpi"><div class="lab">Left after expenses</div><div class="val <?= $left < 0 ? 'neg' : 'acc' ?>"><?= money($left) ?></div><div class="sub">Gross margin + commission<?= $otherIn > 0 ? ' + ' . money($otherIn) . ' other income' : '' ?> − expenses</div></div>
 </div>
 <div class="grid-main">
   <section class="card flush">

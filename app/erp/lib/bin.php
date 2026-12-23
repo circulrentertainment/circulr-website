@@ -6,7 +6,7 @@
  */
 
 const BIN_DAYS = 30;
-const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item'];
+const BIN_KINDS = ['draft' => 'Draft', 'invoice' => 'Invoice', 'bill' => 'Bill', 'client' => 'Client', 'vendor' => 'Vendor', 'payment' => 'Payment', 'expense' => 'Expense', 'note' => 'Note', 'voucher' => 'Voucher', 'event' => 'Event', 'cash' => 'Cash item', 'bank' => 'Bank line'];
 
 /** "Invoice CE/…/004", "Client Name", but "Draft #9" rather than "Draft Draft #9". */
 function bin_name(array $e): string
@@ -270,12 +270,16 @@ function bin_restore(int $binId): string
         payment_status_refresh((int)$n['invoice_id']);
         return '';
     }
-    if (in_array($e['kind'], ['voucher', 'event', 'cash'], true)) {
+    if (in_array($e['kind'], ['voucher', 'event', 'cash', 'bank'], true)) {
         $pdo->beginTransaction();
         $why = '';
         if ($e['kind'] === 'voucher') $why = voucher_restore($d);
         elseif ($e['kind'] === 'event') bin_insert('erp_events', $d['event']);
-        else bin_insert('erp_cash', $d['cash']);
+        elseif ($e['kind'] === 'cash') bin_insert('erp_cash', $d['cash']);
+        else foreach ($d['bank'] as $r) {
+            if (q('SELECT COUNT(*) FROM erp_bank WHERE hash = ?', [$r['hash']])->fetchColumn()) $why = 'These lines were uploaded again since.';
+            else bin_insert('erp_bank', $r);
+        }
         if ($why) { $pdo->rollBack(); return $why; }
         q('DELETE FROM erp_bin WHERE id = ?', [$binId]);
         $pdo->commit();

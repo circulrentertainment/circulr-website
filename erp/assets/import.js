@@ -38,14 +38,14 @@
   }
   function clean(s) { return (s || '').replace(/[\u200b-\u200f\u2060\ufeff\u00ad\u0000]/g, '').replace(/\u00a0/g, ' ').replace(/[‐‑]/g, '-'); }
 
-  function readPdf(file, progress) {
+  function readPdf(file, progress, most, plain) {
     return import('/erp/assets/pdfjs/pdf.min.js').then(function (pdfjs) {
       pdfjs.GlobalWorkerOptions.workerSrc = '/erp/assets/pdfjs/pdf.worker.min.js';
       return file.arrayBuffer().then(function (buf) {
         return pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false }).promise;
       });
     }).then(function (doc) {
-      var rows = [], shown = [], scanned = false, chain = Promise.resolve(), n = Math.min(doc.numPages, 5);
+      var rows = [], shown = [], scanned = false, chain = Promise.resolve(), n = Math.min(doc.numPages, most || 5);
       function draw(pg, side) {
         var v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: side / Math.max(v1.width, v1.height) });
         var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
@@ -65,10 +65,11 @@
               var lead = t.match(/^\s*/)[0].length, body = t.trim(), per = (it.width || 0) / t.length;
               words.push({ t: body, x: (p[0] + lead * per) / W, y: p[1] / W, w: body.length * per / W, h: h / W });
             });
+            if (plain) progress(Math.round(i / n * 100));
             if (chars > 40) { rows = rows.concat(toRows(words, i)); return null; }
             scanned = true;
             return draw(pg, 2400).then(function (c) { return ocrPage(c, progress); }).then(function (d) { rows = rows.concat(ocrRows(d, i)); });
-          }).then(function () { return i <= 3 ? draw(pg, 1300).then(function (c) { shown.push(c); }) : null; });
+          }).then(function () { return i <= 3 && !plain ? draw(pg, 1300).then(function (c) { shown.push(c); }) : null; });
         });
       }
       for (var i = 1; i <= n; i++) (function (i) { chain = chain.then(function () { return onePage(i); }); })(i);
@@ -166,6 +167,9 @@
   }
   function isPdf(f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; }
   function isImg(f) { return /\.(jpe?g|png)$/i.test(f.name) || /^image\/(jpeg|png)$/.test(f.type); }
+  // For bank statements: every page, and no previews
+  R.readPages = function (file, progress) { return isPdf(file) ? readPdf(file, progress, 200, true) : readImage(file, progress); };
+  R.findDate = findDate;
   function readFile(file, progress) { return isPdf(file) ? readPdf(file, progress) : readImage(file, progress); }
 
   // ---------- small readers ----------

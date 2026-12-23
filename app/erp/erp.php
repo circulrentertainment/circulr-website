@@ -23,8 +23,9 @@ require_once __DIR__ . '/lib/note.php';
 require_once __DIR__ . '/lib/commission.php';
 require_once __DIR__ . '/lib/voucher.php';
 require_once __DIR__ . '/lib/cash.php';
+require_once __DIR__ . '/lib/bank.php';
 
-const ERP_ASSET_VER = '14';
+const ERP_ASSET_VER = '15';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -37,7 +38,7 @@ const ERP_PAGES = [
     'expenses' => ['expenses', true], 'expense_edit' => ['expense_edit', true],
     'commissions' => ['commissions', true], 'notes' => ['notes', true], 'note_edit' => ['note_edit', true], 'note_print' => ['note_print', true],
     'vouchers' => ['vouchers', true], 'voucher_edit' => ['voucher_edit', true], 'voucher_print' => ['voucher_print', true],
-    'events' => ['events', true], 'event_edit' => ['event_edit', true], 'cash' => ['cash', true],
+    'events' => ['events', true], 'event_edit' => ['event_edit', true], 'cash' => ['cash', true], 'bank' => ['bank', true],
     'bin' => ['bin', true],
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true],

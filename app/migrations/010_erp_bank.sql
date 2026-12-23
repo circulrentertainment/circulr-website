@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS erp_bank (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  account VARCHAR(60) NOT NULL,
+  bdate DATE NOT NULL,
+  narration VARCHAR(500) NOT NULL DEFAULT '',
+  ref VARCHAR(80) NOT NULL DEFAULT '',
+  amount DECIMAL(14,2) NOT NULL,
+  balance DECIMAL(16,2) NULL,
+  hash CHAR(40) NOT NULL,
+  kind VARCHAR(12) NOT NULL DEFAULT '',
+  link VARCHAR(20) NOT NULL DEFAULT '',
+  made TINYINT(1) NOT NULL DEFAULT 0,
+  category VARCHAR(60) NOT NULL DEFAULT '',
+  who VARCHAR(200) NOT NULL DEFAULT '',
+  note VARCHAR(255) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL,
+  booked_at DATETIME NULL,
+  UNIQUE KEY uq_bank_hash (hash),
+  INDEX idx_bank_date (bdate),
+  INDEX idx_bank_kind (kind),
+  INDEX idx_bank_link (link)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

@@ -49,6 +49,8 @@ cp erp/index.php erp/.user.ini "$WEB/erp/"
 cp erp/assets/*.css erp/assets/*.js erp/assets/*.woff2 "$WEB/erp/assets/"
 mkdir -p "$WEB/erp/assets/pdfjs"
 cp erp/assets/pdfjs/* "$WEB/erp/assets/pdfjs/"
+mkdir -p "$WEB/erp/assets/xls"
+cp erp/assets/xls/* "$WEB/erp/assets/xls/"
 mkdir -p "$WEB/erp/assets/ocr"
 cp erp/assets/ocr/* "$WEB/erp/assets/ocr/"
 for pair in "erp/.htaccess:$WEB/erp/.htaccess:CIRCULR-ERP" "erp/assets/.htaccess:$WEB/erp/assets/.htaccess:CIRCULR-ERP-ASSETS"; do
