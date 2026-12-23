@@ -11,7 +11,7 @@ DOMAIN = 'https://circulrentertainment.com'
 PHONE, PHONE_TXT = '+919282041414', '+91 92820 41414'
 EMAIL, IG = 'circulrentertainment@gmail.com', 'circulrentertainment'
 WA = 'https://wa.me/919282041414'
-VER = '20270121'
+VER = '20270122'
 e = html.escape
 # Instagram handles live in site/artists.js (window.CIRCULR_IG); names with a handle become links.
 _ig = {'Varun Grover': 'vidushak'}
@@ -299,25 +299,25 @@ def worklog(rows=None, what='comedians'):
 page('/artists/stand-up-comedians/', 'Book Stand-Up Comedians | Circulr Entertainment',
      'Book India’s best stand-up comedians for corporate shows, college fests, brand collaborations and private events through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Stand-Up Comedians', '')], 'Stand-Up<br>Comedians',
-                      'Search the roster, tap a name and tell us about your event. We handle the rest.') +
+                      'Search the roster, tap a name and tell us about your event. We handle the rest.', scene='comedians') +
      featured(loop=True) + catalogue('comedians', 'Stand-up comedian') + worklog() + cta('Don’t see<br>your pick?', 'Tell us who', ''), scripts=['/site/artists.js'])
 page('/artists/others/', 'Mentalists, Magicians & More | Circulr Entertainment',
      'Book mentalists, magicians and unique acts for your event through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Others', '')], 'Others',
-                      'Mind-readers, magicians and acts that make a room lean in.') +
+                      'Mind-readers, magicians and acts that make a room lean in.', scene='others') +
      featured(FEAT_OTHERS, 'Actor', blurb='A few of the names we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
      catalogue('others', 'Artist') + cta('Looking for<br>something else?', 'Tell us', ''), scripts=['/site/artists.js'])
 
 page('/artists/musicians/', 'Book Singers & Musicians | Circulr Entertainment',
      'Book singers and live acts for concerts, college fests, corporate nights and weddings through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Musicians', '')], 'Musicians',
-                      'Singers and live acts for stages of every size. Tap a name and tell us about your event.') +
+                      'Singers and live acts for stages of every size. Tap a name and tell us about your event.', scene='musicians') +
      featured(FEAT_MUSIC, 'Singer', blurb='A few of the singers we’ve put on stage. Tap one to start a booking, or search the full roster below.') +
      catalogue('musicians', 'Singer') + cta('Looking for<br>a different sound?', 'Tell us', ''), scripts=['/site/artists.js'])
 page('/artists/content-creators/', 'Book Content Creators | Circulr Entertainment',
      'Book content creators for brand campaigns, collaborations and appearances through Circulr Entertainment.',
      'Artists', phead([('Home', '/'), ('Artists', '/artists/'), ('Content Creators', '')], 'Content<br>Creators',
-                      'Creators for campaigns, collaborations and appearances. Tap a name and share your brief.') +
+                      'Creators for campaigns, collaborations and appearances. Tap a name and share your brief.', scene='creators') +
      catalogue('creators', 'Content creator') + cta('Need a different<br>creator?', 'Tell us', ''), scripts=['/site/artists.js'])
 
 # ------------------------------------------------------------------ SPONSORSHIPS
