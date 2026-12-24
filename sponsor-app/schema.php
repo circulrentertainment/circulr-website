@@ -68,6 +68,7 @@ const SCHEMA = [
     'matches' => ['Audience match', 'Audience matches', ['partner_id' => ['_num'], 'title' => ['_text'], 'fans' => ['_num'], 'customers' => ['_num'], 'both_n' => ['_num'], 'by_email' => ['_num'], 'by_phone' => ['_num'], 'new_n' => ['_num'], 'new_fans' => ['_num'], 'spend' => ['_money']]],
     'files' => ['File', 'Files', ['kind' => ['_text'], 'ref_id' => ['_num'], 'partner_id' => ['_num'], 'name' => ['_text'], 'mime' => ['_text'], 'path' => ['_text'], 'url' => ['_text'], 'note' => ['_text'], 'by_id' => ['_num']]],
     'activity' => ['Activity', 'Activity', ['partner_id' => ['_num'], 'who' => ['_text'], 'kind' => ['_text'], 'text' => ['_text']]],
+    // totp, totp_last and codes are left from the old phone-code sign-in. Nothing reads them now.
     'users' => ['Person', 'Team', [
         'name' => ['text', 'Name', 'req'], 'job' => ['text', 'Job'], 'role' => ['pick', 'Access', ['full' => 'Full: sees amounts, sells and edits', 'guest' => 'Delivery only: tasks, proof and events, no amounts']], 'phone' => ['phone', 'WhatsApp (with country code)'],
         'username' => ['_text'], 'pass' => ['_text'], 'totp' => ['_text'], 'totp_last' => ['_num'], 'codes' => ['_long'], 'active' => ['_bool'], 'pv' => ['_text'], 'seen' => ['_dt']]],
