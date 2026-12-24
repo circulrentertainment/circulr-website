@@ -124,7 +124,6 @@ const OR_ROSTER = [
     ['Sumaira Shaikh', 'Sumaira', 'stand-up comedian', '56k+ followers', 'https://www.instagram.com/sumairashaikh__/', '93k+ subscribers', 'https://www.youtube.com/@SumairaShaikh'],
     ['Sundeep Rawat', 'Sundeep', 'stand-up comedian', '125k+ followers', 'https://www.instagram.com/thesundeeprawat/', '', ''],
     ['Sundeep Sharma', 'Sundeep', 'stand-up comedian', '447k+ followers', 'https://www.instagram.com/sundeep.sharma/', '', ''],
-    ['Suryansh Tiwari', 'Suryansh', 'stand-up comedian', '29k+ followers', 'https://www.instagram.com/suryanshitis/', '', ''],
     ['Swati Sachdeva', 'Swati', 'stand-up comedian', '1.3m+ followers', 'https://www.instagram.com/swati.sachdeva95/', '', ''],
     ['Tonakshi Kalra', 'Tonakshi', 'stand-up comedian', '26k+ followers', 'https://www.instagram.com/itonakshikalra/', '', ''],
     ['Urjita Wani', 'Urjita', 'stand-up comedian', '96k+ followers', 'https://www.instagram.com/urjita_wani/', '', ''],
