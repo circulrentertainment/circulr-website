@@ -59,6 +59,7 @@ const ERP_PAGES = [
 function erp_main(): void
 {
     erp_headers();
+    if (erp_force_https()) return;
     if (!db()) {
         erp_plain('The database is not connected', 'Check the database details in circulr-private/config.php.');
         return;

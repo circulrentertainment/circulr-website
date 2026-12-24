@@ -4,6 +4,28 @@ declare(strict_types=1);
 const ERP_IDLE_SECONDS = 7200;      // signed out after 2 hours without activity
 const ERP_MAX_SESSION = 43200;      // and after 12 hours at most
 
+function erp_is_https(): bool
+{
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+}
+
+/**
+ * Sends anyone on plain http:// to the same page on https://, before a session starts or a form is read.
+ * Returns true when it did. A form sent over http is never acted on: the person fills it in again, encrypted.
+ * Only a test copy on this computer (localhost) may run without https.
+ */
+function erp_force_https(): bool
+{
+    $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+    if (erp_is_https() || preg_match('/^(localhost|127\.0\.0\.1)(:\d+)?$/D', $host)) return false;
+    $host = preg_replace('/:\d+$/D', '', $host);
+    if (!preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/D', $host)) { http_response_code(400); return true; }
+    $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' || strpos($uri, '/erp') !== 0) $uri = '/erp/';
+    header('Location: https://' . $host . $uri, true, 303);
+    return true;
+}
+
 function erp_session_start(): void
 {
     $dir = CIRCULR_PRIVATE . '/sessions';
@@ -16,7 +38,7 @@ function erp_session_start(): void
     }
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $https = erp_is_https();
     session_name($https ? '__Host-circulr_erp' : 'circulr_erp');
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
     session_start();
