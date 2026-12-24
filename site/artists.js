@@ -72,7 +72,6 @@ window.CIRCULR_ARTISTS = {
     ["Mitesh Manuja", "Mumbai"],
     ["Mohd Suhel", "Mumbai"],
     ["Munawar Faruqui", "New Delhi"],
-    ["Naman Anand", "Mumbai"],
     ["Naman Arora", "Mumbai"],
     ["Nesan David", "Chennai"],
     ["Nirmal Pillai", "Bengaluru"],
@@ -142,6 +141,7 @@ window.CIRCULR_ARTISTS = {
   "others": [
     ["Suhani Shah", "Mumbai", "Mentalist"],
     ["Karan Singh Magic", "New Delhi", "Magician"],
+    ["Naman Anand", "Mumbai", "Mentalist / Magician"],
     ["KY Collective", "New Delhi", "Act"]
   ]
 };

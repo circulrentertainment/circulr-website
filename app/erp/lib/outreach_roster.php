@@ -73,7 +73,7 @@ const OR_ROSTER = [
     ['Mitesh Manuja', 'Mitesh', 'stand-up comedian', '172k+ followers', 'https://www.instagram.com/mitesh_manuja/', '', ''],
     ['Mohd Suhel', 'Mohd', 'stand-up comedian', '203k+ followers', 'https://www.instagram.com/mohdsuhelkohli/', '', ''],
     ['Munawar Faruqui', 'Munawar', 'stand-up comedian', '13.6m+ followers', 'https://www.instagram.com/munawar.faruqui/', '', ''],
-    ['Naman Anand', 'Naman', 'stand-up comedian', '27k+ followers', 'https://www.instagram.com/namananandmagic/', '', ''],
+    ['Naman Anand', 'Naman', 'mentalist and magician', '27k+ followers', 'https://www.instagram.com/namananandmagic/', '', ''],
     ['Naman Arora', 'Naman', 'stand-up comedian', '546k+ followers', 'https://www.instagram.com/namanarorax/', '', ''],
     ['Nesan David', 'Nesan', 'stand-up comedian', '1m+ followers', 'https://www.instagram.com/nesan_c_david/', '', ''],
     ['Nirmal Pillai', 'Nirmal', 'stand-up comedian', '878k+ followers', 'https://www.instagram.com/mahlyf_mahrulez/', '', ''],
