@@ -46,8 +46,8 @@ fi
 mkdir -p "$PRIV/sessions" && chmod 700 "$PRIV/sessions"
 
 mkdir -p "$WEB/erp/assets"
-cp erp/index.php erp/.user.ini "$WEB/erp/"
-cp erp/assets/*.css erp/assets/*.js erp/assets/*.woff2 "$WEB/erp/assets/"
+cp erp/index.php erp/.user.ini erp/app.webmanifest erp/sw.js "$WEB/erp/"
+cp erp/assets/*.css erp/assets/*.js erp/assets/*.png erp/assets/*.woff2 "$WEB/erp/assets/"
 mkdir -p "$WEB/erp/assets/pdfjs"
 cp erp/assets/pdfjs/* "$WEB/erp/assets/pdfjs/"
 mkdir -p "$WEB/erp/assets/pf"
@@ -57,7 +57,7 @@ cp erp/assets/xls/* "$WEB/erp/assets/xls/"
 mkdir -p "$WEB/erp/assets/ocr"
 cp erp/assets/ocr/* "$WEB/erp/assets/ocr/"
 mkdir -p "$WEB/quotes"
-cp quotes/index.php quotes/app.webmanifest quotes/*.css quotes/*.js quotes/*.png "$WEB/quotes/"
+cp quotes/index.php quotes/app.webmanifest quotes/*.css quotes/*.png erp/sw.js "$WEB/quotes/"
 for pair in "quotes/.htaccess:$WEB/quotes/.htaccess:CIRCULR-QUOTES" "erp/.htaccess:$WEB/erp/.htaccess:CIRCULR-ERP" "erp/assets/.htaccess:$WEB/erp/assets/.htaccess:CIRCULR-ERP-ASSETS"; do
   src=${pair%%:*}; rest=${pair#*:}; dst=${rest%%:*}; tag=${rest#*:}
   if [ -f "$dst" ]; then
@@ -66,6 +66,9 @@ for pair in "quotes/.htaccess:$WEB/quotes/.htaccess:CIRCULR-QUOTES" "erp/.htacce
     cp "$src" "$dst"
   fi
 done
+
+# the phone app came later: tell the server what kind of file its description is
+grep -q "CIRCULR-APP" "$WEB/erp/.htaccess" || printf '\n# CIRCULR-APP\nAddType application/manifest+json .webmanifest\n' >> "$WEB/erp/.htaccess"
 
 mkdir -p "$WEB/api"
 cp api/booking.php api/hit.php api/outreach.php api/contacts.php api/backup.php "$WEB/api/"

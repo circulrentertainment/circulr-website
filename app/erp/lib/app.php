@@ -79,13 +79,35 @@ function app_signed_in(): bool
 
 // ---------- the layout ----------
 
+/** What makes a phone treat the page as an app. */
+function app_meta(string $name = 'Circulr ERP', string $manifest = '/erp/app.webmanifest', string $icon = '/erp/assets/icon-180.png'): string
+{
+    return '<meta name="theme-color" content="#0c0c0c"><link rel="manifest" href="' . $manifest . '"><link rel="icon" href="/img/favicon-32.png"><link rel="apple-touch-icon" href="' . $icon . '">'
+        . '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="' . $name . '"><meta name="apple-mobile-web-app-status-bar-style" content="black">';
+}
+
+/** The bar at the top of the ERP on a phone, and the tabs at the bottom. */
+function mob_bar(): string
+{
+    return '<header class="mob"><button type="button" data-back hidden aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><a href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP</span></a></header>';
+}
+
+function mob_tabs(string $active): string
+{
+    $o = '';
+    foreach (['dashboard' => ['Home', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], 'deals' => ['Deals', 'M4 7h16v12H4zM9 7V4h6v3M4 12h16'], 'invoices' => ['Invoices', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'], 'calendar' => ['Calendar', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4']] as $r => [$l, $d]) {
+        if (!access_ok(access_needs($r, []))) continue;
+        $o .= '<a href="' . h(url($r)) . '"' . ($r === $active ? ' class="on" aria-current="page"' : '') . '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' . $d . '"/></svg>' . $l . '</a>';
+    }
+    return '<nav class="tabs" aria-label="Main pages">' . $o . '<button type="button" data-menu aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button></nav>';
+}
+
 function app_start(string $title, bool $in = true): void
 {
     $v = '?v=' . ERP_ASSET_VER;
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-        . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr Quotes</title><meta name="theme-color" content="#0c0c0c">'
-        . '<link rel="manifest" href="/quotes/app.webmanifest"><link rel="icon" href="/img/favicon-32.png"><link rel="apple-touch-icon" href="/quotes/icon-180.png">'
-        . '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Circulr Quotes"><meta name="apple-mobile-web-app-status-bar-style" content="black">'
+        . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr Quotes</title>'
+        . app_meta('Circulr Quotes', '/quotes/app.webmanifest', '/quotes/icon-180.png')
         . '<link rel="stylesheet" href="/erp/assets/erp.css' . $v . '"><link rel="stylesheet" href="/quotes/app.css' . $v . '"></head><body class="app' . ($in ? '' : ' app-out') . '">'
         . '<header class="app-top"><a href="/quotes/"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>QUOTES</span></a>'
         . ($in ? '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit">Lock</button></form>' : '') . '</header><main class="main">'
@@ -94,7 +116,7 @@ function app_start(string $title, bool $in = true): void
 
 function app_end(array $scripts = []): void
 {
-    echo '</main>' . implode('', array_map(function ($s) { return '<script src="' . $s . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_merge(['/erp/assets/erp.js', '/quotes/app.js'], array_map(function ($s) { return '/erp/assets/' . $s; }, $scripts)))) . '</body></html>';
+    echo '</main>' . implode('', array_map(function ($s) { return '<script src="' . $s . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_merge(['/erp/assets/erp.js', '/erp/assets/app.js'], array_map(function ($s) { return '/erp/assets/' . $s; }, $scripts)))) . '</body></html>';
 }
 
 function app_login(): void

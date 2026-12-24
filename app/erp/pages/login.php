@@ -58,11 +58,12 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
   <?php else: ?>
   <p class="muted">Circulr Entertainment billing. Owner sign-in.</p>
   <label>Password<input type="password" name="password" required autocomplete="current-password" autofocus></label>
-  <label>6-digit code from your phone<input name="otp" inputmode="numeric" autocomplete="one-time-code" required class="otp"></label>
+  <label>6-digit code from your phone<input name="otp" inputmode="numeric" autocomplete="one-time-code" required class="otp" data-otp></label>
   <p class="hint">Lost your phone? Enter one of your recovery codes instead.</p>
   <?php endif; ?>
   <button class="btn pri" type="submit">Open the ERP</button>
   <p class="hint"><?= $team ? '<a href="' . h(url('login', ['team' => '0'])) . '">Owner sign-in</a>' : '<a href="' . h(url('login', ['team' => '1'])) . '">Sign in with a username instead</a>' ?></p>
 </form>
+<?= app_hint() ?>
 <?php
 bare_end();

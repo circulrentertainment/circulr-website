@@ -1,0 +1,65 @@
+/* The ERP as a phone app. Nothing here changes a computer's screen. */
+.mob,.tabs,.side-x,.p-more{display:none}
+.fv{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#2a2826}
+.fv-on{overflow:hidden}
+.fv-top{display:flex;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#0c0c0c}
+.fv-top button{min-height:44px;padding:0 18px;border:1px solid #4a4540;border-radius:999px;background:none;color:#fff;font:600 14px/1 Montserrat,system-ui,sans-serif}
+.fv-top .go{border-color:#ec5100;background:#ec5100}.fv-top button:disabled{opacity:.5}
+.fv-body{flex:1;overflow:auto;padding:12px 10px calc(20px + env(safe-area-inset-bottom));text-align:center;color:#fff}
+.fv-body canvas,.fv-body img{display:block;width:100%;height:auto;margin:0 auto 10px;background:#fff}
+.app-add{margin-top:14px}.bare .app-add{margin-top:0}
+.side .app-add{padding:14px;background:#1a1a1a;border-color:#333;color:#ddd8d1;font-size:14px}.side .app-add h2{font-size:14px;color:#fff}
+.app-add[hidden],.app-add [hidden],[data-back][hidden]{display:none!important}
+.erp-qr{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.erp-qr .qr{width:150px;height:auto;min-height:0;margin:0}.erp-qr .stack{flex:1 1 260px}
+@media (min-width:821px){.side .app-add{display:none}}
+@media (max-width:820px){
+:root{--tab:calc(58px + env(safe-area-inset-bottom))}
+.mob{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:6px;min-height:52px;padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:#0c0c0c}
+.mob a{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 6px;color:#a39d95;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-decoration:none}
+.mob img{width:104px}
+.mob button{width:44px;height:44px;padding:10px;border:0;background:none;color:#fff}
+.mob svg,.tabs svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border-top:1px solid #2a2a2a;background:#0c0c0c}
+.tabs a,.tabs button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:58px;border:0;background:none;color:#b8b2aa;font:600 11px/1 Montserrat,system-ui,sans-serif;text-decoration:none}
+.tabs .on{color:#ff7a33}
+.shell{display:block;min-height:0}
+.side{display:none;position:fixed;inset:0;z-index:60;max-width:none;overflow:auto;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.nav-open{overflow:hidden}.nav-open .side{display:flex}
+.side-x{display:block;position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:0 18px;border:1px solid #4a4540;border-radius:999px;background:none;color:#fff;font:600 13px/1 Montserrat,system-ui,sans-serif}
+.links a,.links summary,.links details>a{min-height:46px;padding:12px 14px;font-size:16px}
+.links details>a{padding-left:26px}
+.who{margin-top:12px}.who a,.who .linkbtn{display:inline-flex;align-items:center;min-height:44px;font-size:15px}
+.main{padding:18px max(14px,env(safe-area-inset-right)) calc(var(--tab) + 26px) max(14px,env(safe-area-inset-left))}
+input,select,textarea,.t.lines input,.t.lines select,.qs-edit input,.qs-edit select{font-size:16px!important}
+input.otp{font-size:24px!important}
+.btn.sm,.pill{min-height:42px}
+.main .qs-save,.main .qs-pickbar{bottom:var(--tab)}.main .or-bottom{bottom:calc(var(--tab) + 8px)}
+.main .sticky,.main .pf-side{position:static}
+.bare-wrap{padding:calc(28px + env(safe-area-inset-top)) 16px 28px}
+[data-otp]{height:60px}
+.today .cal-d i{color:#fff}
+label.inline,form.filters{max-width:100%}label.inline select{min-width:0;max-width:100%;flex:1 1 auto}
+}
+@media (max-width:640px){
+.card{padding:16px}.card.flush{padding:0}
+.head .actions{width:100%}.head .actions .btn{flex:1 1 auto}
+.cards,.cards thead,.cards tbody,.cards tfoot,.cards tr,.cards th,.cards td{display:block}
+.cards tr[hidden],.cards [hidden],.cards .c-none{display:none}
+.cards thead th:not(.c-all):not(:has(.th-f)){display:none}.cards thead tr{display:flex;flex-wrap:wrap}.cards thead th:has(.th-f){padding:10px 16px;border:0}
+.cards thead tr{border:0}.cards thead .c-all{display:flex;align-items:center;gap:12px;padding:12px 16px}.cards thead .c-all::after{content:attr(data-l)}
+.cards tbody tr,.cards tfoot tr{position:relative;padding:12px 16px;border-bottom:1px solid var(--line)}
+.cards tbody tr:last-child{border-bottom:0}.cards tfoot tr{border-top:2px solid var(--line);background:#faf8f5}
+.cards tbody th,.cards tbody td,.cards tfoot th,.cards tfoot td{width:auto!important;min-width:0!important;max-width:none!important;padding:4px 0;border:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.period .filters:first-child{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.period .filters:first-child::-webkit-scrollbar{display:none}
+.period .pill{flex:none}.p-more{display:inline-flex;order:-1;font:inherit;font-size:13px;font-weight:600}.period .p-shut{display:none}
+.t.cards .r{text-align:left}
+.cards:not(.c-plain) tbody tr,.cards:not(.c-plain) tfoot tr{display:flex;flex-direction:column;align-items:stretch}.cards:not(.c-plain) .c-title{order:-1}
+.c-plain tbody tr{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}.c-plain tbody tr>:first-child{flex:1 1 100%;font-weight:600}
+.cards .c-title{font-size:15.5px;font-weight:600;padding-bottom:6px}
+.cards .c-has .c-title{padding-right:44px}
+.cards [data-l]:not(.c-all){position:relative;min-height:30px;padding-left:40%!important}
+.cards [data-l]:not(.c-all)::before{content:attr(data-l);position:absolute;left:0;top:6px;width:37%;font-size:12.5px;line-height:1.35;color:var(--mut)}
+.cards .c-tick{position:absolute;top:8px;right:14px;z-index:1;padding:6px!important}
+.cards td .btn,.cards td .btn.sm{margin:3px 4px 3px 0}
+}
+@media print{.mob,.tabs{display:none!important}}

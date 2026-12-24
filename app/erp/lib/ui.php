@@ -71,18 +71,22 @@ function nav_html(string $active): string
     return $o;
 }
 
+/** The menu item the page belongs to, kept for the tabs at the end of the page. */
+function nav_active(?string $set = null): string { static $a = ''; if ($set !== null) $a = $set; return $a; }
+
 function page_start(string $title, string $active): void
 {
     bin_purge(); // anything in the Bin longer than 30 days is deleted for good
     if (erp_app()) { app_start($title); return; }
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    nav_active($active);
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
-        . '<link rel="icon" href="/img/favicon-32.png"><link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '">'
-        . '<link rel="stylesheet" href="/erp/assets/invoice.css?v=' . ERP_ASSET_VER . '"></head><body>'
-        . '<div class="shell"><nav class="side" aria-label="ERP"><a class="brand" href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP · PRIVATE</span></a>'
+        . app_meta() . '<link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '">'
+        . '<link rel="stylesheet" href="/erp/assets/invoice.css?v=' . ERP_ASSET_VER . '"><link rel="stylesheet" href="/erp/assets/phone.css?v=' . ERP_ASSET_VER . '"></head><body>' . mob_bar()
+        . '<div class="shell"><nav class="side" id="menu" aria-label="ERP"><button type="button" class="side-x" data-menu-close>Close</button><a class="brand" href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP · PRIVATE</span></a>'
         . '<div class="links">' . nav_html($active) . '</div>'
         . '<div class="who">' . (($u = erp_user()) ? '<span>' . h($u['name'] !== '' ? $u['name'] : $u['username']) . '</span>' : '') . '<a href="' . h(url('security')) . '">Password &amp; sign-in</a>'
-        . '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit" class="linkbtn">Sign out</button></form></div></nav>'
+        . '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit" class="linkbtn">Sign out</button></form></div>' . app_hint() . '</nav>'
         . '<main class="main">' . take_flash();
 }
 
@@ -90,16 +94,16 @@ function page_start(string $title, string $active): void
 function page_end($script = ''): void
 {
     if (erp_app()) { app_end(array_filter((array)$script)); return; }
-    echo '</main></div><script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script>'
+    echo '</main></div>' . mob_tabs(nav_active()) . '<script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script><script src="/erp/assets/app.js?v=' . ERP_ASSET_VER . '"></script>'
         . implode('', array_map(function ($s) { return '<script src="/erp/assets/' . h($s) . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_merge(array_filter((array)$script), ['pick.js']))) . '</body></html>';
 }
 
 /** A bare page (sign-in, set-up, errors). */
 function bare_start(string $title): void
 {
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
-        . '<link rel="icon" href="/img/favicon-32.png"><link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '"></head><body class="bare">'
+        . app_meta() . '<link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '"><link rel="stylesheet" href="/erp/assets/phone.css?v=' . ERP_ASSET_VER . '"></head><body class="bare">'
         . '<div class="bare-wrap"><div class="bare-brand"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP</span></div>'
         . (session_status() === PHP_SESSION_ACTIVE ? take_flash() : '');
 }
@@ -107,7 +111,7 @@ function bare_start(string $title): void
 function bare_end(bool $qr = false): void
 {
     echo '</div>' . ($qr ? '<script src="/erp/assets/qrcode.js?v=' . ERP_ASSET_VER . '"></script>' : '')
-        . '<script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script></body></html>';
+        . '<script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script><script src="/erp/assets/app.js?v=' . ERP_ASSET_VER . '"></script></body></html>';
 }
 
 function erp_plain(string $title, string $msg): void

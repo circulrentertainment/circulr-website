@@ -59,5 +59,7 @@ if ($show): ?>
     <p class="hint">You stay signed in for up to 12 hours, or 2 hours without activity. After 5 wrong tries, sign-in pauses for 15 minutes.</p>
   </form>
 </div>
+<section class="card stack" id="phone"><h2>Use the ERP on your phone</h2><div class="erp-qr"><div class="qr" data-qr="https://circulrentertainment.com/erp/" role="img" aria-label="QR code that opens the ERP"></div><div class="stack"><p>Point your phone’s camera at this code, or open <b>circulrentertainment.com/erp</b> on your phone. Sign in with this same password and the 6-digit code from Google Authenticator, then follow the note there to add it to your Home Screen.</p></div></div></section>
+<script src="/erp/assets/qrcode.js?v=<?= ERP_ASSET_VER ?>"></script>
 <?php
 page_end();

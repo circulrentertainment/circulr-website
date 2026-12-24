@@ -203,6 +203,7 @@
     down.disabled = true; down.textContent = 'Making the PDF…';
     make(down.dataset.html).then(function (b) {
       var a = document.createElement('a');
+      if (window.circulrSave) return window.circulrSave(b, down.dataset.pfDown + '.pdf');
       a.href = URL.createObjectURL(b); a.download = down.dataset.pfDown + '.pdf'; a.click();
     }, function (e) { if (window.console) console.warn(e); window.alert('The PDF couldn’t be made. Refresh the page and try again.'); }).then(function () { down.disabled = false; down.textContent = was; });
   });

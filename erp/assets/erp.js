@@ -60,6 +60,52 @@
   });
 
   $$('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) {
+    $$('.bar-top span').forEach(function (s) { s.textContent = s.textContent.replace('In the print window choose “Save as PDF”, paper A4, margins Default.', 'In the print preview, tap the share icon to save the PDF or send it.'); });
+  }
+
+  // Invoices, vouchers and contracts are A4 wide: on a phone they are shown smaller, to fit. The printed size doesn't change.
+  if (document.body.classList.contains('inv-print')) {
+    var fit = function () { document.documentElement.style.setProperty('--fit', Math.min(1, (document.documentElement.clientWidth - 16) / 794)); };
+    fit(); window.addEventListener('resize', fit);
+    if (window.matchMedia('(max-width:820px)').matches) $$('.bar-top span').forEach(function (s) { s.textContent = s.textContent.replace('click any orange label to change that part, or edit everything at once.', 'tap “Edit this draft” to change it.'); });
+  }
+
+  // On a phone the date boxes stay folded away until asked for
+  $$('.period').forEach(function (p) {
+    var row = $$('.filters', p), used = p.querySelector('select.on') || !p.querySelector('.pill.on'), b = document.createElement('button'), more = row[1];
+    b.type = 'button'; b.className = 'pill p-more'; b.textContent = 'Other dates';
+    function set(on) { more.classList.toggle('p-shut', !on); b.setAttribute('aria-expanded', on); }
+    b.addEventListener('click', function () { set(more.classList.contains('p-shut')); });
+    row[0].appendChild(b); set(!!used);
+    var on = p.querySelector('.pill.on'); if (on && row[0].scrollWidth > row[0].clientWidth) row[0].scrollLeft = on.offsetLeft - row[0].offsetLeft - 60;
+  });
+
+  // On a phone each row of a wide table is shown as a card, so nothing has to be scrolled sideways (phone.css)
+  $$('.tw>.t:not(.acc)').forEach(function (t) {
+    var hr = $$('thead tr', t), heads = [];
+    if (!hr.length && $$('tr', t).some(function (r) { return r.children.length > 2; })) { t.classList.add('cards', 'c-plain'); return; }
+    if (hr.length !== 1 || hr[0].children.length < 3) return;
+    $$('th,td', hr[0]).forEach(function (h) {
+      var all = h.querySelector('[data-checkall]');
+      if (all) { h.className += ' c-all'; h.setAttribute('data-l', 'Select all'); }
+      for (var i = 0; i < h.colSpan; i++) heads.push(all || h.querySelector('.sr') ? '' : h.textContent.trim());
+    });
+    function card(tr) {
+      if (tr.parentNode.nodeName === 'THEAD' || tr.hasAttribute('data-card')) return;
+      var at = 0; tr.setAttribute('data-card', '');
+      Array.prototype.forEach.call(tr.children, function (c, i) {
+        var l = heads[at] || '', span = c.colSpan, ctl = c.querySelector('a,button,input,select,textarea,img,svg'); at += span;
+        if (/^[—–-]?$/.test(c.textContent.trim()) && !ctl) c.classList.add('c-none');
+        else if (!l && c.children.length === 1 && /^(INPUT|LABEL)$/.test(c.firstElementChild.nodeName) && c.querySelector('input[type=checkbox]')) { c.classList.add('c-tick'); tr.classList.add('c-has'); }
+        else if (c.nodeName === 'TH' || span > 2 || (i === 0 && !tr.querySelector('th'))) c.classList.add('c-title');
+        else if (l) c.setAttribute('data-l', l);
+      });
+    }
+    $$('tr', t).forEach(card);
+    t.classList.add('cards');
+    new MutationObserver(function () { $$('tbody tr', t).forEach(card); }).observe(t, { childList: true, subtree: true });
+  });
   $$('form[data-confirm]').forEach(function (f) {
     f.addEventListener('submit', function (e) { if (!window.confirm(f.getAttribute('data-confirm'))) e.preventDefault(); });
   });
