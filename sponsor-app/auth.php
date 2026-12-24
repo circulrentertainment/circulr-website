@@ -89,33 +89,4 @@ function csrf_check(): void
     }
 }
 
-// Codes from an authenticator app (RFC 6238)
-function b32_encode(string $bin): string
-{
-    $bits = ''; $out = '';
-    foreach (str_split($bin) as $c) $bits .= str_pad(decbin(ord($c)), 8, '0', STR_PAD_LEFT);
-    foreach (str_split($bits, 5) as $c) $out .= 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[bindec(str_pad($c, 5, '0'))];
-    return $out;
-}
-function b32_decode(string $s): string
-{
-    $bits = ''; $out = '';
-    foreach (str_split($s) as $c) if (($i = strpos('ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', $c)) !== false) $bits .= str_pad(decbin($i), 5, '0', STR_PAD_LEFT);
-    foreach (str_split($bits, 8) as $b) if (strlen($b) === 8) $out .= chr(bindec($b));
-    return $out;
-}
-function totp_code(string $secret, int $step): string
-{
-    $h = hash_hmac('sha1', pack('N2', 0, $step), b32_decode($secret), true);
-    $o = ord($h[19]) & 0xf;
-    return str_pad((string)((((ord($h[$o]) & 0x7f) << 24) | (ord($h[$o + 1]) << 16) | (ord($h[$o + 2]) << 8) | ord($h[$o + 3])) % 1000000), 6, '0', STR_PAD_LEFT);
-}
-/** The time step the code matched, so it can't be used twice, or 0. */
-function totp_match(string $secret, string $code, int $last = 0): int
-{
-    $code = preg_replace('/\D/', '', $code);
-    $now = intdiv(time(), 30);
-    foreach ([-1, 0, 1] as $i) if ($now + $i > $last && strlen($code) === 6 && hash_equals(totp_code($secret, $now + $i), $code)) return $now + $i;
-    return 0;
-}
 function setup_file(): string { return SPO_PRIVATE . '/sponsorships-setup-code.txt'; }
