@@ -1,0 +1,5 @@
+# CIRCULR-SPONSORSHIPS-ASSETS: static files only, never run scripts here.
+Options -Indexes
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>

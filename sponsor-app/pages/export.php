@@ -1,0 +1,6 @@
+<?php
+$t = get('t'); $safe = function ($v) { $v = (string)$v; return $v !== '' && strpos("=+-@\t\r", $v[0]) !== false && !is_numeric($v) ? "'" . $v : $v; };
+if ($t === 'all') { header('Content-Type: application/json'); header('Content-Disposition: attachment; filename="sponsorships-' . date('Y-m-d') . '.json"'); $o = []; foreach (SCHEMA as $k => $x) $o[$k] = array_map(function ($r) { unset($r['pass'], $r['totp'], $r['codes'], $r['pv'], $r['token']); return $r; }, q("SELECT * FROM {{$k}}")->fetchAll()); echo json_encode($o, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT); return; }
+if (!isset(SCHEMA[$t])) go('settings', ['v' => 'data']);
+$F = array_filter(SCHEMA[$t][2], function ($d) use ($t) { return $d[0][0] !== '_' && $d[0] !== 'colour'; }); header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="' . $t . (get('sample') ? '-sample' : '-' . date('Y-m-d')) . '.csv"'); $h = fopen('php://output', 'w'); fwrite($h, "\xEF\xBB\xBF"); fputcsv($h, array_merge($t === 'invoices' ? ['Number'] : [], array_map(function ($d) { return $d[1]; }, array_values($F))), ',', '"', '\\');
+foreach (rows($t, '1', [], get('sample') ? 'id LIMIT 2' : 'id') as $r) { $o = $t === 'invoices' ? [$r['no']] : []; foreach ($F as $k => $d) $o[] = $safe($d[0] === 'ref' ? name_of($d[2], $r[$k]) : $r[$k]); fputcsv($h, $o, ',', '"', '\\'); }

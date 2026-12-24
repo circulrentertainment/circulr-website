@@ -1,0 +1,10 @@
+<?php
+$A = asset_stats(); $cat = get('c'); $sold = $left = 0; $over = [];
+foreach ($A as $a) { $sold += $a['worth']; $left += $a['left_worth']; foreach (asset_days($a) as $x) if ($x['n'] > (int)$a['capacity']) { $over[(int)$a['id']] = true; } }
+page('Inventory', 'inventory', 'Sell', btn(eu('assets'), 'Add an asset', true));
+echo '<div class="tiles">' . tile('Sold in ' . season(), short($sold), 'signed contracts') . tile('Still to sell', short($left), 'at your usual prices') . tile('Oversold', (string)count($over), $over ? 'fix these first' : 'nothing sold twice') . '</div>';
+echo '<nav class="tabs">' . a(u('inventory'), 'All', $cat === '' ? 'on' : ''); foreach (CATS as $c) echo a(u('inventory', ['c' => $c]), $c, $cat === $c ? 'on' : ''); echo '</nav>'; $R = [];
+foreach ($A as $a) { if ($cat !== '' && $a['category'] !== $cat) continue; $t = max(1, $a['total'], $a['sold'] + $a['held']);
+    $R[] = [a(u('asset', ['id' => $a['id']]), $a['name'], 'main') . '<br><small class="cat"><i style="background:' . CAT_COLOURS[$a['category']] . '"></i>' . h($a['category']) . '</small>', $a['capacity'] . ' per ' . h($a['unit']) . ($a['event_type'] !== '' ? '<br><small>' . h($a['event_type']) . ' only</small>' : ''), '<span class="stackbar" role="img" aria-label="' . $a['sold'] . ' sold, ' . $a['held'] . ' held, ' . max(0, $a['free']) . ' free"><i class="s" style="width:' . round($a['sold'] / $t * 100, 1) . '%"></i><i class="h" style="width:' . round($a['held'] / $t * 100, 1) . '%"></i></span><small>' . $a['sold'] . ' sold · ' . $a['held'] . ' in proposals</small>', isset($over[(int)$a['id']]) ? chip('Oversold', 'late') : ($a['free'] > 0 ? '<b>' . $a['free'] . '</b>' : chip($a['held'] ? 'All spoken for' : 'Sold out', 'waiting')), money((float)$a['price'])]; }
+echo '<section class="card"><p class="legend"><span><i class="s"></i>Sold</span><span><i class="h"></i>In open proposals</span><span><i></i>Free</span></p>' . tbl(['Asset', 'Available', 'This season', 'Free', '>Price for one'], $R, 'Add what you can sell: LED screens, reels, stage mentions, tables, stalls.') . '</section>';
+page_end();
