@@ -1,0 +1,34 @@
+/* Quote sheets */
+.qs{max-width:900px;margin:0 auto;color:#141414}
+.qs-logo{display:block;width:170px;max-width:50%;margin:4px auto 16px}
+.qs h2{margin:0;padding-top:18px;border-top:1px solid #8a837b;text-align:center;color:#d04800;font-size:20px;letter-spacing:.09em;text-transform:uppercase}
+.qs-sub{margin:6px 0 0;text-align:center;font-size:13px;color:#5f5951}
+.qs-t{overflow-x:auto;margin-top:18px}
+.qs table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.qs thead th{background:#d04800;color:#fff;text-align:left;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;padding:10px;vertical-align:middle}
+.qs tbody th,.qs tbody td{text-align:left;padding:9px 10px;border-bottom:1px solid #e6e1da;overflow-wrap:break-word}
+.qs tbody th{font-weight:700;min-width:130px}
+.qs tbody tr:nth-child(even){background:#faf5f1}
+.qs .m{color:#b33d00;font-weight:700;white-space:nowrap}
+.qs tbody a{color:#1155cc}
+.qs-terms{margin-top:26px}.qs-terms h3{margin:0 0 8px;color:#d04800;font-size:16px}
+.qs-terms ul{margin:0;padding-left:20px;font-size:14px}.qs-terms li{margin:5px 0}.qs-terms li::marker{color:#ec5100}
+.qs-foot{margin:26px 0 0;text-align:center;font-size:12.5px}.qs-foot a{color:#5f5951}
+.qs-share{display:flex;flex-wrap:wrap;gap:10px}.qs-share input{flex:1 1 260px;width:auto}
+.qs-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.qs-bar h2{margin:0 auto 0 0}.qs-bar select{width:auto}
+.qs-edit{overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:12px}
+.qs-edit table{border-collapse:separate;border-spacing:0;width:100%}
+.qs-edit th,.qs-edit td{padding:5px;vertical-align:top;border-bottom:1px solid var(--line);text-align:left}
+.qs-edit thead th{position:sticky;top:0;background:#f4f1ec;z-index:1}
+.qs-edit input,.qs-edit select{min-height:38px;padding:6px 9px;font-size:13.5px;border-radius:8px}
+.qs-edit thead input{font-weight:700;margin-bottom:4px}.qs-edit thead select{font-size:12px}
+.qs-edit .m{color:#b33d00;font-weight:700}.qs-edit .l{margin-top:4px;min-height:30px;font-size:12px;color:#5f5951}
+.qs-tools{white-space:nowrap}
+.qs-x{min-width:32px;height:38px;border:1px solid #d3ccc3;border-radius:8px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.qs-x+.qs-x{margin-left:4px}.qs-x:hover{border-color:#8a837b}.qs-edit thead .qs-x{margin-top:4px;height:30px}
+.qs-save{position:sticky;bottom:0;display:flex;gap:14px;align-items:center;padding:12px 0;background:var(--bg);z-index:2}
+[data-qs-orig] img{display:block;max-width:100%;max-height:520px;border:1px solid var(--line);border-radius:10px}
+[data-qs-say].bad{color:#8f1d14}
+.qs-public main{max-width:980px;margin:0 auto;padding:20px 14px 40px}.qs-top{display:flex;justify-content:flex-end;margin-bottom:14px}
+@media(max-width:640px){.qs-public .card,.qs-t{border-radius:10px}.qs-public .card{padding:14px}.qs h2{font-size:17px}}
+.qs-edit .odd{border:2px solid #c0392b;background:#fdf0ee}

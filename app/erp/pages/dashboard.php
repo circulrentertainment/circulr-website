@@ -95,4 +95,5 @@ echo period_bar('dashboard', $per);
   </section>
 </div>
 <?php
-page_end();
+echo $auto = can('outreach') ? pf_auto() : '';
+page_end($auto !== '' ? ['profile.js'] : '');

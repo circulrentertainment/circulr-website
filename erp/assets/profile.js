@@ -173,6 +173,13 @@
       }, function () { out.textContent = 'That isn’t a Circulr profiles file.'; }).then(function () { pack.value = ''; });
     });
   }
+  var auto = document.querySelector('[data-pf-auto]');
+  if (auto) { // PDFs that went out of date are made again while a page is open. Leaving early is fine: the rest are made next time.
+    var todo = JSON.parse(auto.dataset.pfAuto), made = 0, missed = [];
+    todo.reduce(function (p, x, i) {
+      return p.then(function () { auto.textContent = 'Updating profile PDFs with the latest details: ' + (i + 1) + ' of ' + todo.length + '. You can keep working.'; return keep(x.id); }).then(function () { made++; }, function (e) { if (window.console) console.warn(x.name, e); missed.push(x.name); });
+    }, Promise.resolve()).then(function () { auto.textContent = made + (made === 1 ? ' profile PDF is' : ' profile PDFs are') + ' up to date.' + (missed.length ? ' Not done: ' + missed.join(', ') + '. They’re tried again on the next page you open.' : ''); });
+  }
   function blob(b64) { var s = atob(b64), u = new Uint8Array(s.length), i; for (i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return Promise.resolve(new Blob([u], { type: 'image/jpeg' })); }
 
   // ---------- the edit page ----------

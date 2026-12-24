@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 const OR_STATUSES = ['Draft', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
 const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
-    'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => '', 'reminded' => ''];
+    'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => '', 'reminded' => '', 'counts_at' => '', 'counts_seen' => ''];
 const OR_SCRIPT = 11; // the Gmail script that knows about CC, follow-ups sent by hand and the artist's profile PDF
 const OR_ROUND = 6;   // live emails per 5-minute round, so they don't all leave at once
 const OR_GENDERS = ['female' => ['Woman', 'she', 'her'], 'male' => ['Man', 'he', 'him'], 'other' => ['Non-binary or a group', 'they', 'them']];

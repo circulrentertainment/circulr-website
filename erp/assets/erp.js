@@ -350,7 +350,7 @@
     return tessLoading;
   }
   function ocr(canvas, progress) { return ocrData(canvas, progress).then(function (d) { return d.text || ''; }); }
-  function ocrData(canvas, progress) {
+  function ocrData(canvas, progress, block) { // block: the page is one table, so read it line by line
     return loadTesseract().then(function (T) {
       return T.createWorker('eng', 1, {
         workerPath: '/erp/assets/ocr/worker.min.js', corePath: '/erp/assets/ocr', langPath: '/erp/assets/ocr',
@@ -358,7 +358,7 @@
         logger: function (m) { if (m.status === 'recognizing text' && progress) progress(Math.round(m.progress * 100)); }
       });
     }).then(function (w) {
-      return w.recognize(canvas).then(function (res) { w.terminate(); return res.data; }, function (e) { w.terminate(); throw e; });
+      return (block ? w.setParameters({ tessedit_pageseg_mode: '6' }) : Promise.resolve()).then(function () { return w.recognize(canvas); }).then(function (res) { w.terminate(); return res.data; }, function (e) { w.terminate(); throw e; });
     });
   }
   function imageToCanvas(file, maxSide) {

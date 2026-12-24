@@ -66,7 +66,18 @@
               words.push({ t: body, x: (p[0] + lead * per) / W, y: p[1] / W, w: body.length * per / W, h: h / W });
             });
             if (plain) progress(Math.round(i / n * 100));
-            if (chars > 40) { rows = rows.concat(toRows(words, i)); return null; }
+            if (chars > 40) {
+              var got = toRows(words, i);
+              rows = rows.concat(got);
+              return plain ? pg.getAnnotations().then(function (l) { // where each link goes, kept on the words it covers
+                l.forEach(function (a) {
+                  if (a.subtype !== 'Link' || !a.url) return;
+                  var p = vp.convertToViewportPoint(a.rect[0], a.rect[1]).concat(vp.convertToViewportPoint(a.rect[2], a.rect[3])).map(function (n) { return n / W; });
+                  var x1 = Math.min(p[0], p[2]), x2 = Math.max(p[0], p[2]), y1 = Math.min(p[1], p[3]), y2 = Math.max(p[1], p[3]);
+                  got.forEach(function (r) { if (r.y - r.h / 3 > y1 && r.y - r.h / 3 < y2) r.cells.forEach(function (c) { if (c.x < x2 && c.x2 > x1) c.u = a.url; }); });
+                });
+              }) : null;
+            }
             scanned = true;
             return draw(pg, 2400).then(function (c) { return ocrPage(c, progress); }).then(function (d) { rows = rows.concat(ocrRows(d, i)); });
           }).then(function () { return i <= 3 && !plain ? draw(pg, 1300).then(function (c) { shown.push(c); }) : null; });
@@ -112,9 +123,10 @@
   }
   /** Reads a page twice: full size for small print, then smaller, which catches big headings the first pass skips. */
   function ocrPage(canvas, progress) {
-    var full = withoutLines(canvas, ownLayout), k = 0.5, small = document.createElement('canvas');
+    var full = withoutLines(R.prep ? R.prep(canvas) : canvas, ownLayout), k = 0.5, small = document.createElement('canvas');
     small.width = Math.round(full.width * k); small.height = Math.round(full.height * k);
     var g = small.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(full, 0, 0, small.width, small.height);
+    if (R.prep) return R.ocrData(full, progress, true);
     return R.ocrData(full, function (p) { progress(Math.round(p * 0.75)); }).then(function (a) {
       return R.ocrData(small, function (p) { progress(75 + Math.round(p / 4)); }).then(function (b) {
         var words = a.words || [];
@@ -135,7 +147,7 @@
     if (Math.abs(slope) > 0.2) slope = 0;
     var words = (d.words || []).filter(function (w) {
       if (/^[-—–]$/.test(w.text)) { w.text = '-'; return w.confidence > 50 && w.bbox.x1 - w.bbox.x0 < 40; }
-      return w.confidence > 25 && !/^[|_\[\]{}~—=-]+$/.test(w.text);
+      return (w.confidence > 25 || (R.prep && /\d{2}/.test(w.text))) && !/^[|_\[\]{}~—=-]+$/.test(w.text);
     });
     var W = Math.max.apply(null, words.map(function (w) { return w.bbox.x1; }).concat([1]));
     var hs = words.map(function (w) { return w.bbox.y1 - w.bbox.y0; }).sort(function (a, b) { return a - b; }), mid = hs[hs.length >> 1] || 20;

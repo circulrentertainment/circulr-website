@@ -1,0 +1,8 @@
+-- Quote sheets, and the follower counts read on the 1st of each month (one row for each profile and day).
+CREATE TABLE IF NOT EXISTS outreach_sheets (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, title VARCHAR(150) NOT NULL, sub VARCHAR(250) NOT NULL DEFAULT '', data MEDIUMTEXT NOT NULL,
+  token VARCHAR(32) NOT NULL DEFAULT '', rev INT UNSIGNED NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, KEY token (token)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS outreach_counts (
+  link VARCHAR(150) NOT NULL, day DATE NOT NULL, n BIGINT UNSIGNED NOT NULL, was VARCHAR(20) NOT NULL DEFAULT '', held TINYINT NOT NULL DEFAULT 0, PRIMARY KEY (link, day)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4

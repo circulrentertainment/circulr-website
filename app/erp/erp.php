@@ -27,13 +27,14 @@ require_once __DIR__ . '/lib/cash.php';
 require_once __DIR__ . '/lib/bank.php';
 require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
-foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
+foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '34';
+const ERP_ASSET_VER = '35';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
     'login' => ['login', false], 'setup' => ['setup', false], 'logout' => ['logout', true],
+    'sheet' => ['sheet', false], // a quote sheet the owner shared by link
     'dashboard' => ['dashboard', true],
     'invoices' => ['invoices', true], 'bills' => ['invoices', true],
     'invoice' => ['invoice_view', true], 'invoice_edit' => ['invoice_edit', true], 'invoice_print' => ['invoice_print', true],
@@ -46,7 +47,7 @@ const ERP_PAGES = [
     'bin' => ['bin', true],
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true], 'visitors' => ['visitors', true],
-    'outreach' => ['outreach', true], 'outreach_contact' => ['outreach_contact', true], 'outreach_brands' => ['outreach_brands', true], 'outreach_brand' => ['outreach_brand', true], 'outreach_settings' => ['outreach_settings', true], 'outreach_artist' => ['outreach_artist', true], 'outreach_profile' => ['outreach_profile', true], 'outreach_profile_pdf' => ['outreach_profile_pdf', true], 'outreach_photo' => ['outreach_photo', true], 'outreach_artists' => ['outreach_artists', true], 'outreach_start' => ['outreach_start', true], 'outreach_mode' => ['outreach_mode', true],
+    'outreach' => ['outreach', true], 'outreach_contact' => ['outreach_contact', true], 'outreach_brands' => ['outreach_brands', true], 'outreach_brand' => ['outreach_brand', true], 'outreach_settings' => ['outreach_settings', true], 'outreach_artist' => ['outreach_artist', true], 'outreach_profile' => ['outreach_profile', true], 'outreach_profile_pdf' => ['outreach_profile_pdf', true], 'outreach_photo' => ['outreach_photo', true], 'outreach_artists' => ['outreach_artists', true], 'outreach_sheets' => ['outreach_sheets', true], 'outreach_sheet' => ['outreach_sheet', true], 'outreach_counts' => ['outreach_counts', true], 'outreach_start' => ['outreach_start', true], 'outreach_mode' => ['outreach_mode', true],
     'deals' => ['deals', true], 'deal' => ['deal', true], 'deal_edit' => ['deal_edit', true], 'calendar' => ['calendar', true],
     'quotes' => ['quotes', true], 'quote' => ['quote', true], 'quote_edit' => ['quote_edit', true], 'quote_print' => ['quote_print', true],
     'agreement_text' => ['agreement_text', true], 'contract' => ['contract', true], 'contract_print' => ['contract_print', true], 'docfile' => ['docfile', true],
