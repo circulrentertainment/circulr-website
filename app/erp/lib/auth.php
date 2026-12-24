@@ -21,7 +21,7 @@ function erp_force_https(): bool
     $host = preg_replace('/:\d+$/D', '', $host);
     if (!preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/D', $host)) { http_response_code(400); return true; }
     $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' || strpos($uri, '/erp') !== 0) $uri = '/erp/';
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' || strpos($uri, erp_app() ? '/quotes' : '/erp') !== 0) $uri = erp_app() ? '/quotes/' : '/erp/';
     header('Location: https://' . $host . $uri, true, 303);
     return true;
 }
@@ -39,7 +39,7 @@ function erp_session_start(): void
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     $https = erp_is_https();
-    session_name($https ? '__Host-circulr_erp' : 'circulr_erp');
+    session_name(($https ? '__Host-' : '') . (erp_app() ? 'circulr_quotes' : 'circulr_erp'));
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
     session_start();
 }
@@ -56,8 +56,9 @@ function erp_owner(bool $fresh = false): ?array
 
 function erp_signed_in(): bool
 {
+    if (erp_app()) return app_signed_in();
     $o = erp_owner();
-    if (!$o || empty($_SESSION['uid'])) return false;
+    if (!$o || empty($_SESSION['uid']) || isset($_SESSION['app'])) return false;
     if (!empty($_SESSION['staff'])) {
         $o = erp_user(); // read afresh each time, so switching someone off works at once
         if (!$o || !$o['active']) { erp_sign_out(); return false; }
@@ -128,6 +129,7 @@ function csrf_check(): void
     $op = parse_url($origin, PHP_URL_PORT);
     $originOk = $origin === '' || strcasecmp($oh . ($op ? ':' . $op : ''), $host) === 0 || strcasecmp($oh, preg_replace('/:\d+$/', '', $host)) === 0 && !$op;
     if (!$originOk || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $t)) {
+        if (erp_app() && ($_GET['p'] ?? '') === 'login') { flash('Please enter your PIN again.', 'info'); redirect('login'); } // the app was left open for a long time
         http_response_code(400);
         erp_plain('This form has expired', 'Go back, reload the page and try again.');
         exit;

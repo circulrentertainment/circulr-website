@@ -27,9 +27,9 @@ require_once __DIR__ . '/lib/cash.php';
 require_once __DIR__ . '/lib/bank.php';
 require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
-foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
+foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets', 'app'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '35';
+const ERP_ASSET_VER = '36';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -66,10 +66,12 @@ function erp_main(): void
         return;
     }
     erp_session_start();
-    $route = (string)($_GET['p'] ?? 'dashboard');
+    $route = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'dashboard';
+    if (erp_app() && !in_array($route, APP_PAGES, true)) $route = 'outreach_sheets'; // the phone app opens quote sheets and nothing else
     if (!isset(ERP_PAGES[$route])) $route = 'dashboard';
     [$file, $needsAuth] = ERP_PAGES[$route];
 
+    if (!erp_owner() && erp_app()) { erp_plain('Not ready yet', 'Set up the ERP first.'); return; }
     if (!erp_owner() && $route !== 'setup') redirect('setup');
     if ($needsAuth && !erp_signed_in()) redirect('login');
     $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';

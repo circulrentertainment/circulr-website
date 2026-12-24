@@ -1,6 +1,7 @@
 <?php
 // The owner signs in with a password and phone code. People the owner added use a username and password.
 if (erp_signed_in()) redirect('dashboard');
+if (erp_app()) { app_login(); return; }
 $team = isset($_GET['team']) ? $_GET['team'] === '1' : ($_COOKIE['erp_team'] ?? '') === '1';
 $err = '';
 $name = '';

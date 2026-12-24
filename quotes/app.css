@@ -1,0 +1,18 @@
+/* The quote sheet phone app */
+[hidden]{display:none!important}
+body.app{min-height:100vh;min-height:100dvh}
+.app-top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:#0c0c0c}
+.app-top a{display:flex;align-items:center;gap:10px;min-height:44px;color:#fff;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;text-decoration:none}
+.app-top img{width:112px}
+.app-top button{min-height:44px;padding:0 16px;border:1px solid #4a4540;border-radius:999px;background:none;color:#fff;font:600 13px/1 Montserrat,system-ui,sans-serif}
+.app .main{max-width:980px;margin:0 auto;padding:18px max(14px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.app input,.app select,.app textarea{font-size:16px}
+.app h1{overflow-wrap:anywhere}
+.app-out{background:#0c0c0c}.app-pin{max-width:380px;margin:6vh auto 18px}.app-add{max-width:380px;margin:0 auto 18px}
+.app-pin input{height:64px;text-align:center;font-size:30px!important;letter-spacing:.5em;text-indent:.5em}
+.app-list{display:grid;gap:12px;margin:0 0 22px}
+.app-list a{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);text-decoration:none}
+.app-list a:active{background:#faf5f1}
+.app-list b{display:block;font-size:16px;line-height:1.35}.app-list span{display:block;margin-top:5px;font-size:13px;color:var(--mut)}
+.app-h{margin:0 0 10px;font-size:15px}
+@media(max-width:640px){.app .head .actions{width:100%}.app .head .actions .btn{flex:1 1 auto}.app .card{padding:16px}}

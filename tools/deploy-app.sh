@@ -3,6 +3,7 @@
 # - app/  → ~/circulr-app       shared PHP code and the ERP, outside public_html (the web can't reach it)
 # - api/  → ~/public_html/api   the booking endpoint
 # - erp/  → ~/public_html/erp   the ERP's one entry file and its styles/scripts
+# - quotes/ → ~/public_html/quotes  the quote sheet phone app (its code is the ERP's)
 # - ~/circulr-private/erp-setup-code.txt is created once: the one-time code that lets the owner set up the ERP.
 # - ~/circulr-private/config.php is created once from app/config.example.php and then
 #   never overwritten: it holds the database password, so it is not in GitHub.
@@ -16,7 +17,7 @@ BK=$HOME/site-backups/$STAMP
 
 [ -d app ] && [ -d api ] || { echo "app: no app/ or api/ folder, skipping"; exit 0; }
 
-for d in "$APP" "$WEB/api" "$WEB/erp"; do
+for d in "$APP" "$WEB/api" "$WEB/erp" "$WEB/quotes"; do
   if [ -d "$d" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then
     mkdir -p "$BK/$(basename "$d")" && cp -R "$d/." "$BK/$(basename "$d")/"
   fi
@@ -55,7 +56,9 @@ mkdir -p "$WEB/erp/assets/xls"
 cp erp/assets/xls/* "$WEB/erp/assets/xls/"
 mkdir -p "$WEB/erp/assets/ocr"
 cp erp/assets/ocr/* "$WEB/erp/assets/ocr/"
-for pair in "erp/.htaccess:$WEB/erp/.htaccess:CIRCULR-ERP" "erp/assets/.htaccess:$WEB/erp/assets/.htaccess:CIRCULR-ERP-ASSETS"; do
+mkdir -p "$WEB/quotes"
+cp quotes/index.php quotes/app.webmanifest quotes/*.css quotes/*.js quotes/*.png "$WEB/quotes/"
+for pair in "quotes/.htaccess:$WEB/quotes/.htaccess:CIRCULR-QUOTES" "erp/.htaccess:$WEB/erp/.htaccess:CIRCULR-ERP" "erp/assets/.htaccess:$WEB/erp/assets/.htaccess:CIRCULR-ERP-ASSETS"; do
   src=${pair%%:*}; rest=${pair#*:}; dst=${rest%%:*}; tag=${rest#*:}
   if [ -f "$dst" ]; then
     grep -q "$tag" "$dst" || { printf '\n' >> "$dst"; cat "$src" >> "$dst"; }

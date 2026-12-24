@@ -252,6 +252,18 @@ function sheet_save(int $id, string $title, string $sub, array $d, int $rev = 0)
     return [$id, $n];
 }
 
+/** A sheet of its own with only the rows chosen for one client. Its share link is on from the start. Returns its id, or 0. */
+function sheet_pick(array $s, array $rows, string $title): int
+{
+    $d = $s['data'];
+    $rows = array_flip(array_map('intval', array_filter($rows, 'is_int')));
+    $d['rows'] = array_values(array_intersect_key($d['rows'], $rows));
+    if (!$d['rows']) return 0;
+    [$id] = sheet_save(0, $title !== '' ? $title : $s['title'], $s['sub'], $d);
+    q('UPDATE outreach_sheets SET parent = ?, token = ? WHERE id = ?', [$s['parent'] ?: $s['id'], bin2hex(random_bytes(16)), $id]);
+    return $id;
+}
+
 /** What the editor offers when a name is typed: [name, Instagram link, followers, subscribers, city]. */
 function sheet_artists(): array
 {
@@ -308,4 +320,4 @@ function sheet_json(array $s): string
 }
 
 /** The address anyone with it can open, or ''. */
-function sheet_share(array $s): string { return $s['token'] !== '' ? 'https://circulrentertainment.com' . url('sheet', ['t' => $s['token']]) : ''; }
+function sheet_share(array $s): string { return $s['token'] !== '' ? 'https://circulrentertainment.com/erp/?p=sheet&t=' . $s['token'] : ''; }

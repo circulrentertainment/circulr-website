@@ -1,4 +1,5 @@
 /* Quote sheets */
+[hidden]{display:none!important}
 .qs{max-width:900px;margin:0 auto;color:#141414}
 .qs-logo{display:block;width:170px;max-width:50%;margin:4px auto 16px}
 .qs h2{margin:0;padding-top:18px;border-top:1px solid #8a837b;text-align:center;color:#d04800;font-size:20px;letter-spacing:.09em;text-transform:uppercase}
@@ -32,3 +33,34 @@
 .qs-public main{max-width:980px;margin:0 auto;padding:20px 14px 40px}.qs-top{display:flex;justify-content:flex-end;margin-bottom:14px}
 @media(max-width:640px){.qs-public .card,.qs-t{border-radius:10px}.qs-public .card{padding:14px}.qs h2{font-size:17px}}
 .qs-edit .odd{border:2px solid #c0392b;background:#fdf0ee}
+/* choosing artists for one client */
+.qs .pk{display:none}.picking .qs .pk{display:table-cell;width:40px;text-align:center}
+.qs .pk input{width:22px;height:22px;min-height:0;margin:0;accent-color:#d04800;vertical-align:middle}
+.picking .qs tbody tr{cursor:pointer}.picking .qs tbody tr.picked{background:#ffe9dc}
+.qs tr[hidden],.qs-edit tr[hidden]{display:none}
+.qs-pickbar[hidden]{display:none}
+.qs-pickbar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:16px 16px 0 0;background:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.09)}
+.qs-pickbar b{margin-right:auto}.qs-pickbar .btn:disabled{opacity:.45}
+[data-qs-pick] .inline input{width:20px;height:20px;min-height:0;margin:0}
+.qs-group th{padding-top:18px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.qs-pin{width:120px!important;letter-spacing:.2em}.qs-phone{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.qs-phone .qr{width:150px;height:auto;min-height:0;margin:0}
+.qs-edit .qs-sum,.qs-heads{display:none}
+@media(max-width:700px){
+.qs tbody th{position:sticky;left:0;background:#fff;min-width:112px;max-width:150px}.qs tbody tr:nth-child(even) th{background:#faf5f1}.picking .qs tbody tr.picked th{background:#ffe9dc}
+.qs-pickbar b{width:100%}.qs-pickbar .btn{flex:1 1 auto;padding:0 12px}
+.qs-heads{display:inline-flex}.qs-bar h2{width:100%}
+.qs-edit{max-height:none;overflow:visible;border:0}
+.qs-edit table,.qs-edit tbody,.qs-edit tr,.qs-edit td{display:block}
+.qs-edit thead{display:none}.qs-edit .heads thead{display:block;margin-bottom:14px;padding:4px 12px 12px;border:1px solid var(--line);border-radius:12px;background:#f4f1ec}
+.qs-edit .heads thead th{display:block;position:static;padding:10px 0}
+.qs-edit tbody tr{margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.qs-edit tbody td{display:none;padding:6px 14px;border:0}.qs-edit tbody tr.open td{display:block}
+.qs-edit tbody td[data-h]::before{content:attr(data-h);display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--mut)}
+.qs-edit tbody td.qs-sum{display:block;padding:0}
+.qs-sum button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;width:100%;min-height:52px;padding:10px 40px 10px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;position:relative}
+.qs-sum button::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid #8a837b;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.qs-sum button[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:-2px}
+.qs-sum span{font-size:13px;font-weight:600;color:#b33d00}
+.qs-edit input,.qs-edit select{min-height:46px;font-size:16px}
+.qs-edit .qs-tools{padding:8px 14px 14px}.qs-edit .qs-x{min-width:52px;height:44px}
+}

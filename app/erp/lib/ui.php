@@ -8,7 +8,7 @@ function h($s): string
 
 function url(string $route, array $q = []): string
 {
-    return '/erp/?' . http_build_query(['p' => $route] + $q);
+    return (erp_app() ? '/quotes/?' : '/erp/?') . http_build_query(['p' => $route] + $q);
 }
 
 function redirect(string $route, array $q = []): void
@@ -74,6 +74,7 @@ function nav_html(string $active): string
 function page_start(string $title, string $active): void
 {
     bin_purge(); // anything in the Bin longer than 30 days is deleted for good
+    if (erp_app()) { app_start($title); return; }
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
         . '<link rel="icon" href="/img/favicon-32.png"><link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '">'
@@ -88,6 +89,7 @@ function page_start(string $title, string $active): void
 /** $script: one more script, or several in order. */
 function page_end($script = ''): void
 {
+    if (erp_app()) { app_end(array_filter((array)$script)); return; }
     echo '</main></div><script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script>'
         . implode('', array_map(function ($s) { return '<script src="/erp/assets/' . h($s) . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_merge(array_filter((array)$script), ['pick.js']))) . '</body></html>';
 }
@@ -110,6 +112,7 @@ function bare_end(bool $qr = false): void
 
 function erp_plain(string $title, string $msg): void
 {
+    if (erp_app()) { app_start($title, false); echo '<div class="card stack app-pin"><h1>' . h($title) . '</h1><p>' . h($msg) . '</p><p><a class="btn pri" href="/quotes/">Open the app</a></p></div>'; app_end(); return; }
     bare_start($title);
     echo '<div class="card narrow"><h1>' . h($title) . '</h1><p>' . h($msg) . '</p></div>';
     bare_end();

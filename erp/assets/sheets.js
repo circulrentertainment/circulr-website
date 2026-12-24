@@ -133,25 +133,90 @@
       page.node.set(L.PDFName.of('Annots'), doc.context.obj(links));
     });
   }
-  var down = $('[data-qs-pdf]'), shown = $('[data-qs]');
-  if (down && shown) down.addEventListener('click', function () {
-    var was = down.textContent, s = JSON.parse(shown.dataset.qs);
-    down.disabled = true; down.textContent = 'Making the PDF…';
-    makePdf(s).then(function (b) {
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = 'Circulr ' + s.title.replace(/[\\/:*?"<>|]+/g, '-') + '.pdf'; a.click();
-    }, function (e) { if (window.console) console.warn(e); window.alert('The PDF couldn’t be made. Refresh the page and try again.'); }).then(function () { down.disabled = false; down.textContent = was; });
-  });
-  var copy = $('[data-qs-copy]');
+  // ---------- downloading, sending and choosing ----------
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), HOME = IOS && navigator.standalone === true;
+  var shown = $('[data-qs]'), S = shown && JSON.parse(shown.dataset.qs);
+  var canSend = (function () { try { return !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; } })();
+  /** Makes the PDF, then saves it or opens the phone's share sheet. An app on an iPhone's Home Screen can't save a file itself, so there both open the share sheet, which has Save to Files. */
+  function give(b, get, send) {
+    var ready = null, forWhat = '', name = b.textContent;
+    b.addEventListener('click', function () {
+      var s = get(), k = JSON.stringify(s), file = 'Circulr ' + s.title.replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
+      function out(blob) {
+        if ((send || HOME) && canSend) return navigator.share({ files: [new File([blob], file, { type: 'application/pdf' })] }).then(function () { b.textContent = name; }, function (e) {
+          if (e && e.name === 'NotAllowedError') { ready = blob; forWhat = k; b.textContent = 'PDF ready, tap again'; } // making it took too long for the phone to still count the tap
+          else b.textContent = name;
+        });
+        var a = document.createElement('a'), u = URL.createObjectURL(blob);
+        a.href = u; a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); b.textContent = name;
+      }
+      if (ready && forWhat === k) { var had = ready; ready = null; out(had); return; }
+      b.disabled = true; b.textContent = 'Making the PDF…';
+      makePdf(s).then(out).catch(function (e) { if (window.console) console.warn(e); b.textContent = name; window.alert('The PDF couldn’t be made. Refresh the page and try again.'); }).then(function () { b.disabled = false; });
+    });
+  }
+  if (S) {
+    var down = $('[data-qs-pdf]'), send = $('[data-qs-send]'), touchy = window.matchMedia('(pointer: coarse)').matches;
+    if (down) give(down, function () { return S; });
+    if (send && canSend && touchy) { send.hidden = false; give(send, function () { return S; }, true); }
+    if (touchy && canSend) load().catch(function () {}); // ready before the button is tapped
+    chooser();
+  }
+  function chooser() {
+    var on = $('[data-pick-on]');
+    if (!on) return;
+    var box = $('[data-pick-box]'), bar = $('[data-pick-bar]'), n = $('[data-pick-n]'), find = $('[data-pick-find]'), only = $('[data-pick-only]'), title = $('[data-pick-title]'), rows = $$('tbody tr', shown), ticks = [], at = 0;
+    S.cols.forEach(function (c, i) { if (c[0] === 'name') at = i; });
+    function plain(t) { return t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); }
+    function chosen() { return ticks.reduce(function (o, t, i) { if (t.checked) o.push(i); return o; }, []); }
+    function paint() {
+      var k = plain(find.value), c = 0;
+      rows.forEach(function (tr, i) {
+        var y = ticks[i].checked; if (y) c++;
+        tr.classList.toggle('picked', y);
+        tr.hidden = (!!k && plain(S.rows[i].c[at]).indexOf(k) < 0) || (only.checked && !y);
+      });
+      n.textContent = c + (c === 1 ? ' artist chosen' : ' artists chosen');
+      $$('button', bar).forEach(function (b) { b.disabled = !c; });
+    }
+    function setup() {
+      var th = document.createElement('th'); th.className = 'pk'; th.scope = 'col'; th.innerHTML = '<span class="sr">Chosen</span>'; $('thead tr', shown).prepend(th);
+      rows.forEach(function (tr, i) {
+        var td = document.createElement('td'), c = document.createElement('input');
+        td.className = 'pk'; c.type = 'checkbox'; c.setAttribute('aria-label', S.rows[i].c[at] || 'Row ' + (i + 1)); td.appendChild(c); tr.prepend(td); ticks.push(c);
+        c.addEventListener('change', paint);
+        tr.addEventListener('click', function (e) { if (!shown.classList.contains('picking') || e.target === c || e.target.closest('a')) return; c.checked = !c.checked; paint(); });
+      });
+    }
+    on.addEventListener('click', function () {
+      var go = box.hidden;
+      if (go && !ticks.length) setup();
+      box.hidden = bar.hidden = !go; shown.classList.toggle('picking', go); on.setAttribute('aria-expanded', go);
+      on.textContent = go ? 'Stop choosing' : 'Choose artists'; down.hidden = go; if (send) send.hidden = go || !(canSend && touchy);
+      if (go) { paint(); load().catch(function () {}); } else rows.forEach(function (tr) { tr.hidden = false; tr.classList.remove('picked'); });
+    });
+    find.addEventListener('input', paint); only.addEventListener('change', paint);
+    $('[data-pick-all]').addEventListener('click', function () { rows.forEach(function (tr, i) { if (!tr.hidden) ticks[i].checked = true; }); paint(); });
+    $('[data-pick-none]').addEventListener('click', function () { ticks.forEach(function (t) { t.checked = false; }); only.checked = false; paint(); });
+    function part() { return { title: txt(title.value) || S.title, sub: S.sub, cols: S.cols, rows: chosen().map(function (i) { return S.rows[i]; }), terms: S.terms }; }
+    give($('[data-pick-pdf]'), part);
+    if (canSend && touchy) { $('[data-pick-send]').hidden = false; give($('[data-pick-send]'), part, true); }
+    bar.addEventListener('submit', function () { bar.elements.rows.value = JSON.stringify(chosen()); bar.elements.title.value = title.value; });
+  }
+  var copy = $('[data-qs-copy]'), pass = $('[data-qs-sharelink]');
   if (copy) copy.addEventListener('click', function () {
     var i = $('[data-qs-link]');
     (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).catch(function () { i.select(); document.execCommand('copy'); }).then(function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy link'; }, 2000); });
   });
+  if (pass && navigator.share && touchy) {
+    pass.hidden = false;
+    pass.addEventListener('click', function () { navigator.share({ title: S.title, url: $('[data-qs-link]').value }).catch(function () {}); });
+  }
 
   // ---------- the editor ----------
   var form = $('[data-qs-form]');
   if (!form) return;
-  var info = JSON.parse($('#qs-data').textContent), table = $('[data-qs-table]'), D = JSON.parse(form.elements.data.value), dirty = false, saving = false;
+  var info = JSON.parse($('#qs-data').textContent), table = $('[data-qs-table]'), D = JSON.parse(form.elements.data.value), dirty = false, saving = false, open = new Set();
   var note = $('[data-qs-dirty]'), who = {};
   function key(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); }
   info.artists.forEach(function (a) { who[key(a[0])] = a; var o = document.createElement('option'); o.value = a[0]; $('#qs-names').appendChild(o); });
@@ -166,7 +231,16 @@
   function nameCol() { for (var i = 0; i < D.cols.length; i++) if (D.cols[i][0] === 'name') return i; return 0; }
   function widths(t) { return { name: 220, ig: 165, yt: 165, money: 130, link: 200, text: 130 }[t]; }
   function row(r) {
-    var tr = el('tr');
+    var tr = el('tr'), sum = el('button', { type: 'button', 'aria-expanded': open.has(r) }); // on a phone each artist is one line that opens
+    function brief() {
+      sum.textContent = '';
+      sum.appendChild(el('b', { text: r.c[nameCol()] || 'New artist' }));
+      sum.appendChild(el('span', { text: D.cols.map(function (c, i) { return c[0] === 'money' ? r.c[i] : ''; }).filter(Boolean).slice(0, 3).join(' · ') }));
+    }
+    brief(); tr.classList.toggle('open', open.has(r));
+    sum.addEventListener('click', function () { var on = !open.has(r); if (on) open.add(r); else open.delete(r); tr.classList.toggle('open', on); sum.setAttribute('aria-expanded', on); });
+    tr.addEventListener('input', brief);
+    tr.appendChild(el('td', { 'class': 'qs-sum' }, [sum]));
     D.cols.forEach(function (c, i) {
       var t = c[0], inp = el('input', { value: r.c[i] || '', maxlength: 200, 'aria-label': c[1] || 'Column ' + (i + 1), 'class': t === 'money' ? 'm' : '' }), kids = [inp];
       if (t === 'name') {
@@ -177,7 +251,7 @@
         inp.addEventListener('change', function () { fill(r); redraw(tr, r); });
       }
       inp.addEventListener('input', function () { r.c[i] = inp.value; });
-      tr.appendChild(el('td', {}, kids));
+      tr.appendChild(el('td', { 'data-h': c[1] || 'Column ' + (i + 1) }, kids));
     });
     var name = function () { return r.c[nameCol()] || 'this row'; };
     tr.appendChild(el('td', { 'class': 'qs-tools' }, [
@@ -224,13 +298,18 @@
     tr.appendChild(el('th', { scope: 'col' }, [el('span', { 'class': 'sr', text: 'Move or remove' })]));
     table.appendChild(el('thead', {}, [tr]));
     table.appendChild(el('tbody', {}, D.rows.map(row)));
-    sorts();
+    sorts(); finds();
   }
   // ₹2,50,000++ / 2.5L / 80K / 2.8M as one number, to sort by
   function amount(t) {
     var m = String(t).replace(/[₹,]/g, '').match(/(\d+(?:\.\d+)?)\s*(k|l|lakhs?|cr|crores?|m|b)?\b/i);
     return m ? m[1] * ({ k: 1e3, l: 1e5, c: 1e7, m: 1e6, b: 1e9 }[(m[2] || '')[0] ? m[2][0].toLowerCase() : ''] || 1) : null;
   }
+  var find = $('[data-qs-find]'), heads = $('[data-qs-heads]');
+  function finds() { var k = key(find.value); $$('tbody tr', table).forEach(function (tr, i) { tr.hidden = !!k && key(D.rows[i].c[nameCol()]).indexOf(k) < 0; }); }
+  find.addEventListener('input', function (e) { e.stopPropagation(); finds(); });
+  find.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  heads.addEventListener('click', function () { heads.setAttribute('aria-expanded', table.classList.toggle('heads')); });
   var sort = $('[data-qs-sort]');
   function sorts() {
     while (sort.options.length > 1) sort.remove(1);
@@ -248,10 +327,11 @@
   });
   $('[data-qs-row]').addEventListener('click', function () {
     var r = { l: '', c: D.cols.map(function () { return ''; }) };
-    D.rows.push(r); var tr = row(r); $('tbody', table).appendChild(tr); $$('input', tr)[nameCol()].focus(); touch();
+    find.value = ''; finds(); open.add(r); D.rows.push(r); var tr = row(r); $('tbody', table).appendChild(tr); $$('input', tr)[nameCol()].focus(); touch();
   });
   $('[data-qs-col]').addEventListener('click', function () {
     if (D.cols.length >= 14) return;
+    table.classList.add('heads'); heads.setAttribute('aria-expanded', 'true');
     D.cols.push(['text', '']); D.rows.forEach(function (r) { r.c.push(''); }); draws(); touch();
     var th = $$('thead th', table)[D.cols.length - 1]; th.scrollIntoView({ inline: 'center', block: 'nearest' }); $('input', th).focus();
   });
@@ -261,6 +341,9 @@
     form.elements.data.value = JSON.stringify(D); saving = true;
   });
   window.addEventListener('beforeunload', function (e) { if (dirty && !saving) e.preventDefault(); });
+  if (IOS) document.addEventListener('click', function (e) { // iPhones don't ask before a page is left
+    if (dirty && !saving && e.target.closest('a[href]:not([target])') && !window.confirm('Leave without saving your changes?')) e.preventDefault();
+  });
   draws();
 
   // ---------- turning a file into a sheet ----------
