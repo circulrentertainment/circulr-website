@@ -551,7 +551,7 @@
   });
 
   // Shared with import.js, which reads whole invoices and bills.
-  window.CirculrRead = { wireCommission: wireCommission, $$: $$, num: num, inr: inr, gstinOk: gstinOk, fixGstin: fixGstin, smartCase: smartCase, addressLines: addressLines,
+  window.CirculrRead = { pdfPageCanvas: pdfPageCanvas, wireCommission: wireCommission, $$: $$, num: num, inr: inr, gstinOk: gstinOk, fixGstin: fixGstin, smartCase: smartCase, addressLines: addressLines,
     stateCodeFor: stateCodeFor, ocrData: ocrData, imageToCanvas: imageToCanvas };
 
   // ---------- Invoice / bill form ----------

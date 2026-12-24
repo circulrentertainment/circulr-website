@@ -11,7 +11,7 @@ declare(strict_types=1);
 const OR_STATUSES = ['Draft', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
 const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
     'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => '', 'reminded' => ''];
-const OR_SCRIPT = 10; // the Gmail script that knows about CC and follow-ups sent by hand
+const OR_SCRIPT = 11; // the Gmail script that knows about CC, follow-ups sent by hand and the artist's profile PDF
 const OR_ROUND = 6;   // live emails per 5-minute round, so they don't all leave at once
 const OR_GENDERS = ['female' => ['Woman', 'she', 'her'], 'male' => ['Man', 'he', 'him'], 'other' => ['Non-binary or a group', 'they', 'them']];
 const OR_FIELDS = ['first', 'artist', 'artistFirst', 'brand', 'category', 'act', 'fit', 'reach', 'audience', 'past', 'she', 'her', 'their', 'me', 'role'];
@@ -755,7 +755,7 @@ function or_job(array $c, array $a, string $kind, string $subject, string $body,
         $body = '(Test. In live mode this goes to ' . $c['email'] . ($cc ? ', with ' . implode(', ', $cc) . ' in CC' : '') . ")\n\n" . $body;
     }
     return ['job' => $job, 'kind' => $kind, 'live' => $live, 'to' => $live ? $c['email'] : or_get('inbox'), 'cc' => $live ? $cc : [], 'contact' => $c['email'], 'from_name' => or_get('name'), 'subject' => $subject, 'text' => $body, 'links' => or_links($a),
-        'thread' => $kind === 'follow' ? $c['thread_id'] : '', 'message' => $kind === 'follow' ? $c['message_id'] : ''];
+        'thread' => $kind === 'follow' ? $c['thread_id'] : '', 'message' => $kind === 'follow' ? $c['message_id'] : ''] + ($kind === 'first' && ($file = pf_attach($a)) ? ['file' => $file] : []);
 }
 
 /** The script reports how one email went. */

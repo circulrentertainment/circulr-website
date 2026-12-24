@@ -7,7 +7,7 @@
  */
 
 const BACKUP_KEEP = 30;
-const BACKUP_FOLDERS = ['invoice-files', 'gst-certs', 'contracts', 'tds', 'bin'];
+const BACKUP_FOLDERS = ['invoice-files', 'gst-certs', 'contracts', 'tds', 'bin', 'artist-photos', 'artist-profiles'];
 
 /** Newest first: [name, path, size, time]. */
 function backup_list(): array

@@ -25,6 +25,8 @@ $cats = q("SELECT category, COUNT(*) n FROM erp_products GROUP BY category ORDER
 $noSac = (int)q("SELECT COUNT(*) FROM erp_products WHERE sac = ''")->fetchColumn();
 $total = (int)q('SELECT COUNT(*) FROM erp_products')->fetchColumn();
 
+$pf = can('outreach') ? q('SELECT name, id FROM outreach_artists')->fetchAll(PDO::FETCH_KEY_PAIR) : [];
+$pf = array_combine(array_map('name_key', array_keys($pf)), $pf);
 page_start('Artists & services', 'products');
 echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Artists & services',
     '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="import"><button class="btn" type="submit">Import from website roster</button></form>'
@@ -49,7 +51,7 @@ echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Artists & services',
 <?php foreach ($rows as $r): ?>
 <tr class="<?= $r['active'] ? '' : 'off' ?>"><td class="mono"><?= h($r['code']) ?></td><th scope="row"><a href="<?= h(url('artist', ['id' => $r['id']])) ?>"><?= h($r['name']) ?></a></th><td><?= h($r['category']) ?></td><td><?= h($r['city']) ?></td>
 <td class="mono"><?= h($r['sac'] ?: '—') ?></td><td><?= h(rtrim(rtrim((string)$r['gst_rate'], '0'), '.')) ?>%</td><td class="r"><?= (float)$r['client_fee'] > 0 ? money((float)$r['client_fee']) : '—' ?></td><td class="r"><?= (float)$r['artist_fee'] > 0 ? money((float)$r['artist_fee']) : '—' ?></td>
-<td class="nowrap"><a class="small" href="<?= h(url('product_edit', ['id' => $r['id']])) ?>">Edit</a> <form method="post" class="inline-form ib"><?= csrf_field() ?><input type="hidden" name="act" value="toggle"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="linkbtn small" type="submit"><?= $r['active'] ? 'Hide' : 'Show' ?></button></form></td></tr>
+<td class="nowrap"><a class="small" href="<?= h(url('product_edit', ['id' => $r['id']])) ?>">Edit</a> <?php if (isset($pf[name_key($r['name'])])): ?><a class="small" href="<?= h(url('outreach_profile', ['id' => $pf[name_key($r['name'])]])) ?>">Profile</a> <?php endif; ?><form method="post" class="inline-form ib"><?= csrf_field() ?><input type="hidden" name="act" value="toggle"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="linkbtn small" type="submit"><?= $r['active'] ? 'Hide' : 'Show' ?></button></form></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
 <?php

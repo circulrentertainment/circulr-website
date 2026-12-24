@@ -1,0 +1,42 @@
+/* One-page artist profile, A4. Shown small on the edit page and full size on the print page. */
+@font-face{font-family:PfA;src:url(pf/archivo-700.ttf);font-weight:700;font-display:block}
+@font-face{font-family:PfA;src:url(pf/archivo-900.ttf);font-weight:900;font-display:block}
+@font-face{font-family:PfM;src:url(pf/montserrat-500.ttf);font-weight:500;font-display:block}
+@font-face{font-family:PfM;src:url(pf/montserrat-600.ttf);font-weight:600;font-display:block}
+@font-face{font-family:PfM;src:url(pf/montserrat-700.ttf);font-weight:700;font-display:block}
+.pf{--s:1;position:relative;width:210mm;height:297mm;overflow:hidden;background:#000;color:#fff;font:500 10.2pt/1.55 PfM,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pf,.pf *{font-variant-ligatures:none}
+.pf *{box-sizing:border-box;margin:0;padding:0}
+.pf a{color:inherit;text-decoration:none}
+.pf .ph{position:absolute;left:0;top:0;width:210mm;height:182mm;overflow:hidden;background:#1a1a1a}
+.pf .ph img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:var(--x) var(--y);transform:scale(var(--z));transform-origin:var(--x) var(--y)}
+.pf .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.62) 0,rgba(0,0,0,0) 40mm,rgba(0,0,0,0) 108mm,rgba(0,0,0,.72) 148mm,#000 181mm)}
+.pf.two .ph::after{background:linear-gradient(to bottom,rgba(0,0,0,.62) 0,rgba(0,0,0,0) 40mm,rgba(0,0,0,0) 92mm,rgba(0,0,0,.72) 140mm,#000 174mm)}
+.pf .logo{position:absolute;left:14mm;top:13mm;width:46mm;height:auto}
+.pf .name{position:absolute;left:14mm;right:14mm;bottom:133mm}
+.pf .act{font-weight:700;font-size:15pt;line-height:1.1;margin-bottom:4mm}
+.pf h1{display:inline-block;font:900 62pt/.88 PfA,Arial,sans-serif;letter-spacing:-.04em;text-transform:uppercase;white-space:nowrap;margin-left:-1mm;color:#ec5100}
+.pf .nums{position:absolute;left:14mm;right:14mm;top:172mm;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm}
+.pf .nums b{display:block;font:900 27pt/1 PfA,Arial,sans-serif;letter-spacing:-.03em}
+.pf .nums span{display:block;margin-top:1.6mm;font-size:9.2pt;line-height:1.45;color:#d2d2d2;max-width:50mm}
+.pf .body{position:absolute;left:14mm;right:14mm;top:199mm;height:64mm;padding-top:7mm;border-top:.25mm solid #4a4a4a;display:grid;grid-template-columns:1fr 70mm;gap:0 14mm;align-content:start;font-size:calc(10.2pt*var(--s));color:#d2d2d2}
+.pf .body.one{grid-template-columns:135mm}
+.pf .say{font:700 calc(15pt*var(--s))/1.32 PfA,Arial,sans-serif;letter-spacing:-.01em;margin-bottom:4mm;color:#fff}
+.pf h2{font:700 calc(12.5pt*var(--s))/1.2 PfA,Arial,sans-serif;margin-bottom:1.6mm;color:#fff}
+.pf .v{display:flex;justify-content:space-between;gap:4mm;padding:calc(1.55mm*var(--s)) 0}
+.pf .v b{font-weight:700;color:#fff;white-space:nowrap}
+.pf .pw:not(:first-child){margin-top:4mm}
+.pf .ft{position:absolute;left:0;right:0;bottom:0;height:31mm;background:#ec5100;color:#000;padding:0 14mm;display:flex;justify-content:space-between;align-items:center}
+.pf .ft strong{font:900 19pt/1.05 PfA,Arial,sans-serif;letter-spacing:-.025em}
+.pf .ft div{display:grid;grid-template-columns:auto auto;gap:.6mm 9mm;font-weight:600;font-size:9.2pt;line-height:1.6}
+
+.pf-edit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start}
+.pf-side{position:sticky;top:16px;display:grid;gap:8px}
+.pf-prev{width:420px;height:594px;overflow:hidden;border-radius:6px}
+.pf-prev .pf{transform:scale(.529);transform-origin:0 0}
+.pf-past{display:grid;gap:10px}.pf-past label{align-items:flex-start}
+.pf-edit input[type=range]{width:100%;padding:0;accent-color:#ec5100}
+@media (max-width:1250px){.pf-edit{grid-template-columns:minmax(0,1fr)}.pf-side{position:static;order:-1}}
+@media (max-width:700px){.pf-prev{width:326px;height:461px}.pf-prev .pf{transform:scale(.4107)}}
+.pf-off{position:absolute;left:-9999px;top:0;width:210mm;height:297mm;overflow:hidden}
+.pf-file{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;max-width:100%}.pf-file input{min-width:0;max-width:100%}

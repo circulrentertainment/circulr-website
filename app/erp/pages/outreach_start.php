@@ -50,13 +50,14 @@ if ($plan && ($plan['emails'] || $plan['repeat'])):
 <div><button class="btn sm" type="submit" name="act" value="review">Update the list</button></div></section><?php endif; ?>
 <?php if ($plan['wont']): ?><div class="flash warn"><?= h('Left out, because ' . $a['first_name'] . ' won’t do them: ' . implode(', ', $plan['wont']) . '.') ?></div><?php endif; ?>
 <?php if ($plan['none']): ?><div class="flash warn"><?= h('Left out, because nobody there can be emailed: ' . implode(', ', $plan['none']) . '.') ?></div><?php endif; ?>
+<link rel="stylesheet" href="/erp/assets/profile.css?v=<?= ERP_ASSET_VER ?>"><?= pf_keep_box($a) ?>
 <section class="card or-send"><div><b><?= $n ?> <?= $n === 1 ? 'email' : 'emails' ?></b> <?= or_live() ? 'to <b>real brands</b>, from ' . h(or_get('mailbox')) : 'in test mode, so they come only to ' . h(or_get('inbox')) ?></div>
-<button class="btn pri" type="submit" name="act" value="send"<?= $n ? '' : ' disabled' ?>>Send <?= $n ?> <?= $n === 1 ? 'email' : 'emails' ?></button></section>
+<button class="btn pri" type="submit" name="act" value="send" data-pf-wait<?= $n ? '' : ' disabled' ?>>Send <?= $n ?> <?= $n === 1 ? 'email' : 'emails' ?></button></section>
 <section class="card stack"><h2>What each brand gets</h2><p class="hint">Click one to read the whole email.</p>
 <div class="or-mails"><?php foreach ($E as $i => $e): $cc = or_brands($e['cc']); ?><details<?= $i === 0 ? ' open' : '' ?>><summary><b><?= h($e['brands']) ?></b><span>To <?= h($e['email']) ?><?= $cc ? ' · CC ' . h(implode(', ', $cc)) : '' ?></span></summary><div class="mailview"><p class="muted small">Subject: <b><?= h($e['subject']) ?></b></p><p><?= or_preview($e['body'], or_links($a)) ?></p><p class="muted small">[Your Gmail signature]</p></div></details><?php endforeach; ?></div></section>
 <section class="card"><details<?= $err !== '' || $subject !== or_get('subject') || $intro !== or_get('intro') ? ' open' : '' ?>><summary>Change the wording for this send only</summary><div class="stack or-pad"><label>Subject<input name="subject" value="<?= h($subject) ?>" maxlength="250"></label><label>Email<textarea name="intro" rows="12" maxlength="5000"><?= h($intro) ?></textarea></label>
 <p class="hint">Words in {brackets} fill themselves in for each brand. To change the wording for good, use <a href="<?= h(url('outreach_settings')) ?>#words">Settings</a>.</p><div><button class="btn sm" type="submit" name="act" value="review">Update the emails above</button></div></div></details></section></form>
-<?php page_end(['outreach.js']); return; endif;
+<?php page_end(['outreach.js', 'profile.js']); return; endif;
 
 // ---------- steps 1 and 2: artist, then brands ----------
 if ($plan && $err === '') $err = 'None of those can be emailed. ' . ($plan['wont'] ? $a['first_name'] . ' won’t do: ' . implode(', ', $plan['wont']) . '. ' : '') . ($plan['none'] ? 'Nobody to email at: ' . implode(', ', $plan['none']) . '.' : '');
