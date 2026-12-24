@@ -6,6 +6,20 @@
   function finds(text, typed) { var t = fold(text); return fold(typed).trim().split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; }); }
   function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); }
 
+  // ---------- Settings: a wording file fills the boxes, and Save keeps it ----------
+  var wf = document.querySelector('[data-orwfile]');
+  if (wf) wf.addEventListener('change', function () {
+    var f = wf.files[0], form = wf.form, say = document.querySelector('[data-orwsay]');
+    if (!f) return;
+    f.text().then(function (t) {
+      var w = JSON.parse(t).circulr_wording, n = 0;
+      Object.keys(w).forEach(function (k) { var b = form.elements[k]; if (b && ['subject', 'intro', 'line_excl', 'line_other', 'line_pdf'].indexOf(k) >= 0 && typeof w[k] === 'string') { b.value = w[k]; n++; } });
+      if (!n) throw 0;
+      say.textContent = 'Loaded. Read it below, then click Save.';
+    }).catch(function () { say.textContent = 'That isn’t a wording file.'; });
+    wf.value = '';
+  });
+
   // ---------- Start Outreach: the list of brands ----------
   var table = document.querySelector('[data-orstart]'), go = document.querySelector('[data-orgo]');
   if (table && go) {

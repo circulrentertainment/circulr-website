@@ -20,6 +20,8 @@ if ($act === 'review' || $act === 'send') {
     elseif (or_get('intro') === '') $err = 'Write the first email in Settings first.';
     elseif ($subject === '' || $intro === '') $err = 'The subject and email can’t be empty.';
     elseif ($bad) $err = '{' . $bad[0] . '} isn’t a field, so it would be sent as typed. Take it out or use one from the list.';
+    elseif (or_overclaims($intro, $a)) $err = 'This says you exclusively manage ' . $a['name'] . ', who isn’t marked as exclusive. Change the wording, or tick “Exclusive” on the artist.';
+    elseif (strpos($intro, '{manage}') !== false && or_get(empty($a['is_exclusive']) ? 'line_other' : 'line_excl') === '') $err = 'Fill in the exclusive and non-exclusive lines in Settings first.';
     if ($pick) $plan = or_plan($a, $pick, $again, $cat, $subject, $intro);
     if ($act === 'send' && $err === '') {
         // Only what was on the screen. Anything contacted in the meantime (a double click, another tab) is asked about again.
@@ -54,7 +56,7 @@ if ($plan && ($plan['emails'] || $plan['repeat'])):
 <section class="card or-send"><div><b><?= $n ?> <?= $n === 1 ? 'email' : 'emails' ?></b> <?= or_live() ? 'to <b>real brands</b>, from ' . h(or_get('mailbox')) : 'in test mode, so they come only to ' . h(or_get('inbox')) ?></div>
 <button class="btn pri" type="submit" name="act" value="send" data-pf-wait<?= $n ? '' : ' disabled' ?>>Send <?= $n ?> <?= $n === 1 ? 'email' : 'emails' ?></button></section>
 <section class="card stack"><h2>What each brand gets</h2><p class="hint">Click one to read the whole email.</p>
-<div class="or-mails"><?php foreach ($E as $i => $e): $cc = or_brands($e['cc']); ?><details<?= $i === 0 ? ' open' : '' ?>><summary><b><?= h($e['brands']) ?></b><span>To <?= h($e['email']) ?><?= $cc ? ' · CC ' . h(implode(', ', $cc)) : '' ?></span></summary><div class="mailview"><p class="muted small">Subject: <b><?= h($e['subject']) ?></b></p><p><?= or_preview($e['body'], or_links($a)) ?></p><p class="muted small">[Your Gmail signature]</p></div></details><?php endforeach; ?></div></section>
+<div class="or-mails"><?php foreach ($E as $i => $e): $cc = or_brands($e['cc']); ?><details<?= $i === 0 ? ' open' : '' ?>><summary><b><?= h($e['brands']) ?></b><span>To <?= h($e['email']) ?><?= $cc ? ' · CC ' . h(implode(', ', $cc)) : '' ?></span></summary><div class="mailview"><p class="muted small">Subject: <b><?= h($e['subject']) ?></b></p><p><?= or_preview($e['body'], or_links($a), or_names($a)) ?></p><p class="muted small">[Your Gmail signature]</p></div></details><?php endforeach; ?></div></section>
 <section class="card"><details<?= $err !== '' || $subject !== or_get('subject') || $intro !== or_get('intro') ? ' open' : '' ?>><summary>Change the wording for this send only</summary><div class="stack or-pad"><label>Subject<input name="subject" value="<?= h($subject) ?>" maxlength="250"></label><label>Email<textarea name="intro" rows="12" maxlength="5000"><?= h($intro) ?></textarea></label>
 <p class="hint">Words in {brackets} fill themselves in for each brand. To change the wording for good, use <a href="<?= h(url('outreach_settings')) ?>#words">Settings</a>.</p><div><button class="btn sm" type="submit" name="act" value="review">Update the emails above</button></div></div></details></section></form>
 <?php page_end(['outreach.js', 'profile.js']); return; endif;

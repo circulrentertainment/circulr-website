@@ -34,13 +34,18 @@ if ($act === 'key') {
     if (!$err) { foreach ($v as $k => $x) or_set($k, (string)$x); flash('Saved.'); redirect('outreach_settings'); }
 } elseif ($act === 'texts') {
     $sub = post('subject', 250); $intro = str_replace("\r\n", "\n", post('intro', 5000));
+    $ln = ['line_excl' => post('line_excl', 500), 'line_other' => post('line_other', 500), 'line_pdf' => post('line_pdf', 300)];
     $f = [];
     for ($i = 1; $i <= max(1, (int)or_get('max')); $i++) $f[$i] = str_replace("\r\n", "\n", post('f' . $i, 3000));
-    $bad = or_unknown($sub . $intro . implode('', $f));
+    $bad = or_unknown($sub . $intro . implode('', $f) . implode('', $ln));
     if ($sub === '' || $intro === '') $err = 'The subject and first email can’t be empty.';
     elseif ($bad) $err = '{' . $bad[0] . '} isn’t a field. Use one from the list.';
+    elseif (preg_match('/\{(manage|attached)\}/', implode('', $ln))) $err = '{manage} and {attached} only work in the first email and the follow-ups.';
+    elseif (strpos($intro . implode('', $f), '{manage}') !== false && ($ln['line_excl'] === '' || $ln['line_other'] === '')) $err = 'Fill in both {manage} lines: one for exclusive artists, one for everyone else.';
+    elseif (preg_match('/\bexclusive(ly)? (manag|represent)/i', $ln['line_other'])) $err = 'The line for all other artists can’t say you manage them exclusively.';
     else {
         or_set('subject', $sub); or_set('intro', $intro);
+        foreach ($ln as $k => $x) or_set($k, $x);
         foreach ($f as $i => $x) q('INSERT INTO outreach_followups (n, body) VALUES (?, ?) ON DUPLICATE KEY UPDATE body = VALUES(body)', [$i, $x]);
         flash('Saved. New emails and follow-ups use this wording from now on.');
         redirect('outreach_settings');
@@ -88,14 +93,16 @@ if ($key !== ''): ?>
 <label>Your first name<input name="first" value="<?= h($g('first')) ?>" required></label><label>Your role<input name="role" value="<?= h($g('role')) ?>" required></label>
 <?php foreach ($NUM as $k => [$l, $lo, $hi]) echo '<label>' . h($l) . '<input name="' . $k . '" type="number" min="' . $lo . '" max="' . $hi . '" value="' . h($g($k)) . '" required></label>'; ?></div>
 <p class="hint">Emails to brands go out Monday to Friday, India time, a few every 5 minutes. Test emails go at any time.</p><div><button class="btn pri" type="submit">Save</button></div></form></section>
-<section class="card stack" id="words"><h2>Email wording</h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="texts">
+<section class="card stack" id="words"><h2>Email wording</h2><form method="post" class="stack" data-orwords><label>Load a wording file from Claude<input type="file" accept=".json,application/json" data-orwfile></label><p class="hint" data-orwsay role="status">It fills the boxes below. Nothing changes until you click Save.</p><?= csrf_field() ?><input type="hidden" name="act" value="texts">
 <label>Subject<input name="subject" value="<?= h($g('subject')) ?>" maxlength="250" required></label><label>First email<textarea name="intro" rows="13" maxlength="5000" required><?= h($g('intro')) ?></textarea></label>
+<label>{manage} for your exclusive artists<textarea name="line_excl" rows="2" maxlength="500"><?= h($g('line_excl')) ?></textarea></label><label>{manage} for all other artists<textarea name="line_other" rows="2" maxlength="500"><?= h($g('line_other')) ?></textarea></label>
+<label>{attached}, left out when the artist has no profile PDF<input name="line_pdf" value="<?= h($g('line_pdf')) ?>" maxlength="300"></label>
 <?php for ($i = 1; $i <= max(1, (int)or_get('max')); $i++) echo '<label>Follow-up ' . $i . '<textarea name="f' . $i . '" rows="5" maxlength="3000">' . h($err !== '' && $act === 'texts' ? post('f' . $i, 3000) : ($ft[$i] ?? '')) . '</textarea></label>'; ?>
-<details><summary>Fields you can use</summary><p class="hint"><b>{first}</b> their first name · <b>{brand}</b> · <b>{category}</b> · <b>{artist}</b> full name · <b>{artistFirst}</b> first name · <b>{act}</b> such as stand-up comedian · <b>{fit}</b> why a good fit · <b>{reach}</b> the followers sentence · <b>{audience}</b> · <b>{past}</b> past work with brands in the same category, if there is any · <b>{she}</b> <b>{her}</b> <b>{their}</b> the right word for each artist · <b>{me}</b> your first name · <b>{role}</b></p></details>
-<p class="hint">“on Instagram” and “on YouTube” become links to the artist’s profiles by themselves.</p><div><button class="btn pri" type="submit">Save</button></div></form></section>
+<details><summary>Fields you can use</summary><p class="hint"><b>{first}</b> their first name · <b>{brand}</b> · <b>{category}</b> · <b>{artist}</b> full name · <b>{artistFirst}</b> first name · <b>{act}</b> such as stand-up comedian · <b>{fit}</b> why a good fit · <b>{reach}</b> the followers sentence · <b>{audience}</b> · <b>{past}</b> past work with brands in the same category, if there is any · <b>{she}</b> <b>{her}</b> <b>{their}</b> the right word for each artist · <b>{me}</b> your first name · <b>{role}</b> · <b>{manage}</b> the exclusive or non-exclusive line · <b>{attached}</b> the profile PDF line</p></details>
+<p class="hint">“on Instagram” and “on YouTube” become links to the artist’s profiles by themselves. In first emails, “Circulr Entertainment” links to your website and the artist’s name to their Instagram, or YouTube if they have no Instagram link.</p><div><button class="btn pri" type="submit">Save</button></div></form></section>
 <section class="card stack"><h2>Do not contact</h2><form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="act" value="block"><label class="inline">Email or domain<input name="value" maxlength="190" required></label><label class="inline">Why<input name="why" maxlength="250"></label><button class="btn sm" type="submit">Add</button></form>
 <?php if ($block): ?><div class="tw"><table class="t"><tbody><?php foreach ($block as $b) echo '<tr><th scope="row">' . h($b['value']) . '</th><td>' . h($b['why']) . '</td><td><form method="post" data-confirm="' . h('Allow emails to ' . $b['value'] . ' again?') . '">' . csrf_field() . '<input type="hidden" name="act" value="unblock"><input type="hidden" name="value" value="' . h($b['value']) . '"><button class="linkbtn small" type="submit">Take off</button></form></td></tr>'; ?></tbody></table></div><?php endif; ?></section>
 <section class="card stack"><h2>Records</h2><details><summary>Activity (latest <?= count($log) ?>)</summary><div class="tw or-box"><table class="t"><tbody><?php foreach ($log as $r) echo '<tr><td class="nowrap">' . h(date('j M Y, H:i', strtotime($r['at']))) . '</td><td>' . h($r['what']) . ($r['test'] ? ' <span class="chip">Test</span>' : '') . '</td><td>' . h($r['who']) . '</td><td>' . h($r['detail']) . '</td></tr>'; ?></tbody></table></div></details>
 <?php if ($old): ?><details><summary>Archived emails (<?= count($old) ?>)</summary><p class="hint">Written before Start Outreach and never sent to a brand. Kept only for reference.</p><div class="tw or-box"><table class="t"><tbody><?php foreach ($old as $r) echo '<tr><th scope="row"><a href="' . h(url('outreach_contact', ['id' => $r['id']])) . '">' . h($r['brands']) . '</a></th><td>' . h($r['artist_name']) . '</td><td>' . h($r['email']) . '</td></tr>'; ?></tbody></table></div></details><?php endif; ?></section>
 <?php
-page_end();
+page_end(['outreach.js']);

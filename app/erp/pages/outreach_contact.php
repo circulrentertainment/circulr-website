@@ -19,11 +19,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($act === 'save' && $mine && $st === 'Draft') {
         $v = ['subject' => preg_replace('/\s+/u', ' ', post('subject', 250)), 'body' => str_replace("\r\n", "\n", post('body', 5000))];
         $c = array_merge($c, $v);
-        $err = or_problem($c);
+        $err = or_problem($c, $a);
         if ($err === '') { $o = $v; $ok = 'Saved. This is what goes out.'; }
     } elseif ($act === 'hold' && ($st === 'Draft' || in_array($st, ['Emailed', 'No reply'], true))) { $o = ['status' => 'Held', 'approved' => 0, 'fu_ready' => 0, 'next_at' => null, 'note' => $c['sent_at'] ? 'You stopped the follow-ups.' : 'You cancelled this before it went.']; $ok = 'Stopped. Nothing more goes to them about ' . $c['artist_name'] . '.'; }
     elseif ($act === 'resume' && $mine && $st === 'Held' && $c['sent_at']) { $o = ['status' => 'Emailed', 'note' => '', 'next_at' => date('Y-m-d', strtotime('+' . (int)or_get('gap') . ' days'))]; $ok = 'The next follow-up is due in ' . or_get('gap') . ' days.'; }
-    elseif ($act === 'retry' && $mine && $a && $st === 'Held' && !$c['sent_at']) { $err = or_problem($c); if ($err === '') { $o = ['status' => 'Draft', 'approved' => 1, 'note' => '']; $ok = 'Back in line to be sent.'; } }
+    elseif ($act === 'retry' && $mine && $a && $st === 'Held' && !$c['sent_at']) { $err = or_problem($c, $a); if ($err === '') { $o = ['status' => 'Draft', 'approved' => 1, 'note' => '']; $ok = 'Back in line to be sent.'; } }
     elseif ($act === 'replied' && in_array($st, ['Emailed', 'No reply'], true)) { $o = ['status' => 'Replied', 'fu_ready' => 0, 'next_at' => null, 'reply_at' => date('Y-m-d H:i:s'), 'note' => 'You marked this as answered.']; $ok = 'Marked as replied.'; }
     elseif ($act === 'dnc' && $st !== 'Do not contact') {
         q('INSERT IGNORE INTO outreach_block (value, why, created_at) VALUES (?, ?, NOW())', [$c['email'], 'From an outreach']);
@@ -63,7 +63,7 @@ if ($mine) {
 if ($st !== 'Sending') echo $one('delete', 'Delete', 'Move this email and its history to the Bin? No more follow-ups go out, and ' . $c['brands'] . ' can be picked for ' . $c['artist_name'] . ' again. You can restore it for ' . BIN_DAYS . ' days. An email already sent can’t be taken back.', ' danger'); ?></div></section>
 <?php if ($c['reply_text']): ?><section class="card"><h2>Their reply</h2><p class="pre"><?= h($c['reply_text']) ?></p><?php if ($c['reply_link'] !== ''): ?><p><a href="<?= h($c['reply_link']) ?>" target="_blank" rel="noopener">Open in the outreach Gmail</a> <span class="muted small">(sign in as <?= h(or_get('mailbox')) ?>)</span></p><?php endif; ?></section><?php endif; ?>
 <div class="grid2">
-<section class="card stack"><h2>The email</h2><p class="hint">Subject: <b><?= h($c['subject']) ?></b></p><div class="mailview"><?= or_preview($c['body'], $links) ?><p class="muted small">[Your Gmail signature]</p></div>
+<section class="card stack"><h2>The email</h2><p class="hint">Subject: <b><?= h($c['subject']) ?></b></p><div class="mailview"><?= or_preview($c['body'], $links, $a ? or_names($a) : []) ?><p class="muted small">[Your Gmail signature]</p></div>
 <?php if ($texts): ?><details><summary>The follow-ups</summary><?php foreach ($texts as $t) echo '<h3>Follow-up ' . (int)$t['n'] . ((int)$c['followups'] >= (int)$t['n'] ? ' (sent)' : '') . '</h3><div class="mailview">' . or_preview(or_fill($t['body'], $c, $a), $links) . '</div>'; ?></details><?php endif; ?></section>
 <?php if ($edit): ?>
 <section class="card stack"><h2>Change it before it goes</h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="save"><label>Subject<input name="subject" value="<?= h($c['subject']) ?>" maxlength="250" required></label><label>Email<textarea name="body" rows="16" maxlength="5000" required><?= h($c['body']) ?></textarea></label><div><button class="btn" type="submit">Save</button></div></form></section>

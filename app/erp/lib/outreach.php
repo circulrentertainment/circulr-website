@@ -10,11 +10,12 @@ declare(strict_types=1);
 
 const OR_STATUSES = ['Draft', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
 const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
-    'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => '', 'reminded' => '', 'counts_at' => '', 'counts_seen' => ''];
-const OR_SCRIPT = 11; // the Gmail script that knows about CC, follow-ups sent by hand and the artist's profile PDF
+    'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => '', 'reminded' => '', 'counts_at' => '', 'counts_seen' => '', 'line_excl' => '', 'line_other' => '', 'line_pdf' => ''];
+const OR_SCRIPT = 13; // the Gmail script that knows about CC, the artist's profile PDF, and linking names
+const OR_SITE = ['Circulr Entertainment', 'https://circulrentertainment.com/'];
 const OR_ROUND = 6;   // live emails per 5-minute round, so they don't all leave at once
 const OR_GENDERS = ['female' => ['Woman', 'she', 'her'], 'male' => ['Man', 'he', 'him'], 'other' => ['Non-binary or a group', 'they', 'them']];
-const OR_FIELDS = ['first', 'artist', 'artistFirst', 'brand', 'category', 'act', 'fit', 'reach', 'audience', 'past', 'she', 'her', 'their', 'me', 'role'];
+const OR_FIELDS = ['first', 'artist', 'artistFirst', 'brand', 'category', 'act', 'fit', 'reach', 'audience', 'past', 'she', 'her', 'their', 'me', 'role', 'manage', 'attached'];
 
 function or_get(string $k, ?string $set = null): string
 {
@@ -155,6 +156,8 @@ function or_past_check(string $s): array
 function or_fill(string $t, array $c, array $a): string
 {
     $v = or_values($c, $a);
+    $t = str_replace(['{manage}', '{attached}'], [or_get(empty($a['is_exclusive']) ? 'line_other' : 'line_excl'), pf_state($a) === 'none' ? '' : or_get('line_pdf')], $t);
+    if ($a['act'] === 'act') $t = str_replace('{act} ', '', $t); // "act" says nothing about a group
     $t = preg_replace_callback('/\{(\w+)\}/', function ($m) use ($v) { return $v[$m[1]] ?? $m[0]; }, str_replace("\r\n", "\n", $t));
     $t = preg_replace('/(?<!\.)\.\.(?!\.)/', '.', $t);   // a brand that ends in a full stop
     $t = preg_replace('/[ \t]{2,}/', ' ', $t);           // an empty sentence leaves a gap
@@ -173,6 +176,16 @@ function or_write(array $c, array $a): array
     return ['subject' => mb_substr(or_fill(or_get('subject'), $c, $a), 0, 250), 'body' => or_fill(or_get('intro'), $c, $a)];
 }
 
+/** Names that become links in first emails: the company's website, and the artist's Instagram, or YouTube when there is none. */
+function or_names(array $a): array
+{
+    $u = or_url($a['ig_url']) ? $a['ig_url'] : $a['yt_url'];
+    return array_merge([OR_SITE], or_url($u) ? [[$a['name'], $u]] : []);
+}
+
+/** True when an email says the artist is managed exclusively and they aren't marked so. */
+function or_overclaims(string $t, ?array $a): bool { return $a && empty($a['is_exclusive']) && preg_match('/\bexclusive(ly)? (manag|represent)/i', $t); }
+
 /** [word, address] for the first "on Instagram" and "on YouTube" in an email. */
 function or_links(array $a): array
 {
@@ -183,11 +196,15 @@ function or_links(array $a): array
 
 function or_url(string $u): bool { return (bool)preg_match('#^https://[^\s"\'<>]+$#', $u); }
 
-function or_preview(string $body, array $links): string
+function or_preview(string $body, array $links, array $names = []): string
 {
-    $t = h($body);
+    $t = h($body); $put = [];
+    foreach ($names as $i => [$w, $u]) if (($at = strpos($t, h($w))) !== false) {
+        $t = substr_replace($t, "\x01$i\x02", $at, strlen(h($w)));
+        $put["\x01$i\x02"] = '<a href="' . h($u) . '" target="_blank" rel="noopener">' . h($w) . '</a>';
+    }
     foreach ($links as [$w, $u]) $t = preg_replace_callback('/\bon ' . $w . '\b/', function () use ($w, $u) { return 'on <a href="' . h($u) . '" target="_blank" rel="noopener">' . $w . '</a>'; }, $t, 1);
-    return nl2br($t, false);
+    return nl2br(strtr($t, $put), false);
 }
 
 /** asha.r@ gives "Asha"; arao3@ gives no clear name, so it greets the brand's team. Returns [first name, note]. */
@@ -729,7 +746,7 @@ function or_next(int $run): array
     // 2. First emails the owner sent from Start Outreach
     foreach (q("SELECT * FROM outreach_contacts WHERE archived = 0 AND status = 'Draft' AND approved = 1 AND test = ? ORDER BY id", [$t])->fetchAll() as $c) {
         $a = or_artist((int)$c['artist_id']);
-        $no = $a ? or_problem($c) : $c['artist_name'] . ' was deleted.';
+        $no = $a ? or_problem($c, $a) : $c['artist_name'] . ' was deleted.';
         if ($no !== '') { or_update((int)$c['id'], ['status' => 'Held', 'approved' => 0, 'note' => $no], 'Draft'); continue; }
         if ($job = or_job($c, $a, 'first', $c['subject'], $c['body'], $run, $live)) return $job;
     }
@@ -737,8 +754,9 @@ function or_next(int $run): array
 }
 
 /** Why this first email can't go, or ''. */
-function or_problem(array $c): string
+function or_problem(array $c, ?array $a = null): string
 {
+    if (or_overclaims($c['body'], $a)) return 'The email says you exclusively manage ' . $a['name'] . ', who isn’t marked as exclusive. Change the wording, or tick “Exclusive” on the artist.';
     if (or_email($c['email']) === '' || trim($c['subject']) === '' || trim($c['body']) === '') return 'The email address, subject or text is missing.';
     if (preg_match('/\{\w+\}/', $c['subject'] . $c['body'])) return 'The text still has a {field} that isn’t filled in.';
     if (or_blocked($c['email']) !== '') return 'On the do-not-contact list.';
@@ -750,12 +768,14 @@ function or_job(array $c, array $a, string $kind, string $subject, string $body,
     $job = bin2hex(random_bytes(16));
     if (!or_update((int)$c['id'], ['status' => 'Sending', 'job' => $job, 'job_kind' => $kind, 'job_at' => date('Y-m-d H:i:s'), 'last_run' => $run, 'fu_ready' => 0], $kind === 'first' ? 'Draft' : 'Emailed')) return null;
     $cc = array_values(array_filter(or_brands((string)$c['cc']), function ($e) use ($c) { return $e !== $c['email'] && or_email($e) !== '' && or_blocked($e) === ''; }));
+    $file = $kind === 'first' ? pf_attach($a) : null;
+    if ($kind === 'first' && !$file && or_get('line_pdf') !== '') $body = str_replace([or_fill(or_get('line_pdf'), $c, $a) . ' ', or_fill(or_get('line_pdf'), $c, $a)], '', $body); // never says "attached" when nothing is
     if (!$live) {
         $subject = preg_replace('/^(Re: )?/', '$1[TEST] ', $subject, 1);
         $body = '(Test. In live mode this goes to ' . $c['email'] . ($cc ? ', with ' . implode(', ', $cc) . ' in CC' : '') . ")\n\n" . $body;
     }
     return ['job' => $job, 'kind' => $kind, 'live' => $live, 'to' => $live ? $c['email'] : or_get('inbox'), 'cc' => $live ? $cc : [], 'contact' => $c['email'], 'from_name' => or_get('name'), 'subject' => $subject, 'text' => $body, 'links' => or_links($a),
-        'thread' => $kind === 'follow' ? $c['thread_id'] : '', 'message' => $kind === 'follow' ? $c['message_id'] : ''] + ($kind === 'first' && ($file = pf_attach($a)) ? ['file' => $file] : []);
+        'thread' => $kind === 'follow' ? $c['thread_id'] : '', 'message' => $kind === 'follow' ? $c['message_id'] : ''] + ($kind === 'first' ? ['names' => or_names($a)] : []) + ($file ? ['file' => $file] : []);
 }
 
 /** The script reports how one email went. */

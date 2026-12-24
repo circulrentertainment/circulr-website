@@ -51,7 +51,6 @@ const OR_ROSTER = [
     ['Himanshu Bharadhwaj', 'Himanshu', 'stand-up comedian', '14k+ followers', 'https://www.instagram.com/himanshu.bhardwaj8/', '25k+ subscribers', 'https://www.youtube.com/@Himanshu.bhardwaj8'],
     ['Hoezaay', 'Hoezaay', 'stand-up comedian', '562k+ followers', 'https://www.instagram.com/hoezaay/', '', ''],
     ['Inder Sahani', 'Inder', 'stand-up comedian', '624k+ followers', 'https://www.instagram.com/inder.sahani1/', '', ''],
-    ['Jackie Thakkar', 'Jackie', 'stand-up comedian', '', '', '2.1k+ subscribers', 'https://www.youtube.com/@JackieThakkar'],
     ['Jagan Krishnan', 'Jagan', 'stand-up comedian', '125k+ followers', 'https://www.instagram.com/iamjaggenius/', '150k+ subscribers', 'https://www.youtube.com/@Jagankrishnanjaggenius'],
     ['Jaspreet Singh', 'Jaspreet', 'stand-up comedian', '1m+ followers', 'https://www.instagram.com/lifeofpaaji/', '', ''],
     ['Jeeya Sethi', 'Jeeya', 'stand-up comedian', '106k+ followers', 'https://www.instagram.com/jeeyadhadkdhadk/', '', ''],
