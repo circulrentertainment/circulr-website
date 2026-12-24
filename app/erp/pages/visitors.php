@@ -42,7 +42,8 @@ $errors = $all("SELECT label l, $V n$W AND kind = 'error' AND label <> '' GROUP 
 $devices = $all("SELECT device l, $V n$W AND kind = 'view' AND device <> '' GROUP BY device ORDER BY n DESC");
 $contacts = $all("SELECT label l, $V n$W AND kind = 'contact' AND label <> '' GROUP BY label ORDER BY n DESC LIMIT 6");
 
-$names = ['/' => 'Home', '/artists/' => 'Artists', '/artists/stand-up-comedians/' => 'Stand-Up Comedians', '/artists/musicians/' => 'Musicians', '/artists/content-creators/' => 'Content Creators', '/artists/others/' => 'Others',
+$names = ['/' => 'Home', '/artists/' => 'Artists', '/artists/stand-up-comedians/' => 'Stand-Up Comedians', '/artist-management/' => 'Artist Management', '/artists/stand-up-comedians/corporate-events/' => 'Comedians: corporate events', '/artists/stand-up-comedians/college-fests/' => 'Comedians: college fests', '/artists/stand-up-comedians/private-events/' => 'Comedians: private events',
+    '/artists/musicians/' => 'Musicians', '/artists/content-creators/' => 'Content Creators', '/artists/others/' => 'Others',
     '/sponsorships/' => 'Sponsorships', '/events/' => 'Events', '/ips/' => 'IPs', '/the-hangout-club/' => 'The Hangout Club', '/formula-1-community/' => 'The Formula 1 Community', '/privacy/' => 'Privacy'];
 $num = function (int $n): string { return number_format($n); };
 $pct = function (int $n, int $of): string { return $of ? round(100 * $n / $of) . '%' : '—'; };

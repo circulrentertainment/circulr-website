@@ -834,3 +834,5 @@ body.menu-open .slbar,body.bk-open .slbar{transform:translate(-50%,180%)}
   body.menu-open .slbar,body.bk-open .slbar{transform:translateY(160%)}
   .slw{flex-wrap:wrap;gap:8px 14px}.slw>span:not(.pks){order:3;flex:0 0 100%}.slw button{margin-left:auto}
 }
+/* Small phones: long words in a list of services */
+@media (max-width:430px){.row-i{grid-template-columns:30px minmax(0,1fr) 44px;gap:12px}.row-i h3{font-size:clamp(20px,6.2vw,26px)}}

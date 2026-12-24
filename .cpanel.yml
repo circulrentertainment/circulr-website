@@ -6,6 +6,6 @@ deployment:
     - /bin/mkdir -p $HOME/site-backups/$STAMP
     - /bin/cp $DEPLOYPATH/index.html $HOME/site-backups/$STAMP/ || true
     - /bin/cp index.html robots.txt sitemap.xml $DEPLOYPATH/
-    - /bin/cp -R img site artists sponsorships events ips formula-1-community privacy $DEPLOYPATH/
+    - /bin/cp -R img site artists artist-management sponsorships events ips formula-1-community privacy $DEPLOYPATH/
     - /bin/bash tools/deploy-hangout.sh
     - /bin/bash tools/deploy-app.sh
