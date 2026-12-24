@@ -94,12 +94,41 @@ function mob_bar(): string
 
 function mob_tabs(string $active): string
 {
+    $at = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'dashboard';
+    // label, icon, the pages it opens (the first one this person may see), and the pages it is lit up for
+    $tabs = [
+        ['Home', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', ['dashboard'], $active === 'dashboard'],
+        ['Artists', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.5 2.8 3.5 5.5', ['outreach_artists', 'products'], $active === 'products' || in_array($at, APP_ARTIST_PAGES, true)],
+        ['Invoices', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', ['invoices', 'bills'], in_array($active, ['invoices', 'bills'], true)],
+        ['Outreach', 'M3 6h18v13H3zM3 7l9 7 9-7', ['outreach'], $active === 'outreach' && !in_array($at, APP_ARTIST_PAGES, true)],
+    ];
     $o = '';
-    foreach (['dashboard' => ['Home', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], 'deals' => ['Deals', 'M4 7h16v12H4zM9 7V4h6v3M4 12h16'], 'invoices' => ['Invoices', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'], 'calendar' => ['Calendar', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4']] as $r => [$l, $d]) {
-        if (!access_ok(access_needs($r, []))) continue;
-        $o .= '<a href="' . h(url($r)) . '"' . ($r === $active ? ' class="on" aria-current="page"' : '') . '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' . $d . '"/></svg>' . $l . '</a>';
+    foreach ($tabs as [$l, $d, $to, $on]) {
+        $to = array_values(array_filter($to, function ($r) { return access_ok(access_needs($r, [])); }));
+        if ($to) $o .= '<a href="' . h(url($to[0])) . '"' . ($on ? ' class="on"' : '') . '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' . $d . '"/></svg>' . $l . '</a>';
     }
     return '<nav class="tabs" aria-label="Main pages">' . $o . '<button type="button" data-menu aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button></nav>';
+}
+
+const APP_ARTIST_PAGES = ['outreach_artists', 'outreach_artist', 'outreach_profile', 'outreach_sheets', 'outreach_sheet', 'outreach_counts'];
+
+/** On a phone, the pages that belong together, as a row at the top: sales and purchases, everything about artists, everything in Outreach. */
+function mob_row(): string
+{
+    $at = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'dashboard';
+    $sets = [
+        ['invoices' => 'Sales', 'bills' => 'Purchases'],
+        ['outreach_artists' => 'Manage Artists', 'products' => 'Fees & services', 'outreach_sheets' => 'Quote Sheets', 'outreach_counts' => 'Follower counts'],
+        ['outreach' => 'Overview', 'outreach_start' => 'Start Outreach', 'outreach_brands' => 'Brands', 'outreach_results' => 'Results', 'outreach_mode' => 'Test Mode', 'outreach_settings' => 'Settings'],
+    ];
+    foreach ($sets as $n => $set) {
+        if (!isset($set[$at])) continue;
+        $keep = $n === 0 ? array_filter(array_intersect_key($_GET, ['per' => 1, 'from' => 1, 'to' => 1]), 'is_string') : []; // the same dates on both
+        $o = '';
+        foreach ($set as $r => $l) if (access_ok(access_needs($r, []))) $o .= '<a href="' . h(url($r, $keep)) . '"' . ($r === $at ? ' class="on" aria-current="page"' : '') . '>' . h($l) . '</a>';
+        return substr_count($o, '<a ') > 1 ? '<nav class="seg' . ($n === 0 ? ' seg-2' : '') . '" aria-label="Related pages">' . $o . '</nav>' : '';
+    }
+    return '';
 }
 
 function app_start(string $title, bool $in = true): void

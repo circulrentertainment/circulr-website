@@ -12,6 +12,10 @@
   if (otp) {
     var pw = otp.form.elements.password, gone = false;
     var go = function () { if (!gone && /^\d{6}$/.test(otp.value.replace(/\s/g, '')) && pw.value) { gone = true; otp.form.requestSubmit ? otp.form.requestSubmit() : otp.form.submit(); } };
+    // A code works once, so a tap on the button while it is already signing in must not send it again
+    var sent = false;
+    otp.form.addEventListener('submit', function (e) { if (sent) e.preventDefault(); sent = gone = true; });
+    window.addEventListener('pageshow', function () { sent = false; });
     otp.addEventListener('input', go);
     window.addEventListener('pageshow', function () { gone = false; });
     if (navigator.clipboard && navigator.clipboard.readText && window.matchMedia('(pointer: coarse)').matches) {
@@ -28,6 +32,9 @@
   document.querySelectorAll('[data-menu-close]').forEach(function (b) { b.addEventListener('click', function () { nav(false); menu[0].focus(); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) nav(false); });
   window.addEventListener('pageshow', function () { document.body.classList.remove('nav-open'); });
+  var seg = document.querySelector('.seg'), here = seg && seg.querySelector('.on');
+  function segSeen() { if (here) seg.scrollLeft = here.offsetLeft - seg.offsetLeft - 40; } // the page you are on is in view
+  segSeen(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(segSeen); // the names change width when the font arrives
   var back = document.querySelector('[data-back]');
   if (back && HOME && history.length > 1) { back.hidden = false; back.addEventListener('click', function () { history.back(); }); }
 

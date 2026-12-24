@@ -87,7 +87,7 @@ function page_start(string $title, string $active): void
         . '<div class="links">' . nav_html($active) . '</div>'
         . '<div class="who">' . (($u = erp_user()) ? '<span>' . h($u['name'] !== '' ? $u['name'] : $u['username']) . '</span>' : '') . '<a href="' . h(url('security')) . '">Password &amp; sign-in</a>'
         . '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit" class="linkbtn">Sign out</button></form></div>' . app_hint() . '</nav>'
-        . '<main class="main">' . take_flash();
+        . '<main class="main">' . mob_row() . take_flash();
 }
 
 /** $script: one more script, or several in order. */
