@@ -29,7 +29,7 @@ $pf = can('outreach') ? q('SELECT name, id FROM outreach_artists')->fetchAll(PDO
 $pf = array_combine(array_map('name_key', array_keys($pf)), $pf);
 page_start('Artists & services', 'products');
 echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Artists & services',
-    (can('outreach') ? btn(url('outreach_sheets'), 'Quote Sheets') : '') . '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="import"><button class="btn" type="submit">Import from website roster</button></form>'
+    (can('outreach') ? btn(url('outreach_fees'), 'Fees from a quote sheet') . btn(url('outreach_sheets'), 'Quote Sheets') : '') . '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="import"><button class="btn" type="submit">Import from website roster</button></form>'
     . btn(url('product_edit'), '+ Add artist or service', true));
 ?>
 <p class="lead">Every artist and service (sponsorship, event planning, consulting, brand activations and more) can go on an invoice. Add usual fees with Edit and they fill in for you. You can always type a different fee. Check each service’s HSN/SAC code with your CA and change it here if needed.</p>

@@ -368,3 +368,6 @@ summary{cursor:pointer}
 /* agreement on the invoice form */
 [data-agree-box][hidden],[data-agree-fill][hidden]{display:none}
 [data-agree-box] textarea{min-height:0}
+/* Usual fees from a quote sheet */
+.fee-to{border:0;margin:0;padding:0;min-width:0;display:grid;gap:12px}.fee-to legend{font-weight:600;font-size:14px;padding:0;margin-bottom:10px}.fee-to .check{align-items:flex-start}.fee-to .check input{flex:none;margin-top:2px}
+.card>.flash.fee-note{margin:0 16px 14px}.fees th input,.fees td input{width:20px;height:20px;min-height:20px;accent-color:var(--o)}

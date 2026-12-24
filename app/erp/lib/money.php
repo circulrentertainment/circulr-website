@@ -56,6 +56,15 @@ function to_num($v): float
     return is_numeric($v) ? (float)$v : 0.0;
 }
 
+/** A price as typed in a quote sheet: "₹2,50,000++", "2.75L", "50K", "1.2 Cr". 0 when it isn't one plain price. */
+function fee_num(string $s): float
+{
+    $s = preg_replace('/^(rs\.?|inr|₹)|(\+\+?|\/-)$/u', '', str_replace([',', ' '], '', mb_strtolower(trim($s))));
+    if (!preg_match('/^₹?(\d+(?:\.\d+)?)(k|l|lakhs?|lacs?|cr|crores?)?$/u', $s, $m)) return 0.0;
+    $u = $m[2] ?? '';
+    return round((float)$m[1] * ($u === '' ? 1 : ($u === 'k' ? 1e3 : ($u[0] === 'l' ? 1e5 : 1e7))), 2);
+}
+
 /** A number for a form field: "1500.00" → "1500", "12.50" → "12.5", 1000 → "1000". */
 function plain_num($v): string
 {
