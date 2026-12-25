@@ -5,10 +5,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($act === 'load') {
         $f = $_FILES['file'] ?? null;
         $good = is_array($f) && is_string($f['tmp_name'] ?? null) && ($f['error'] ?? 1) === UPLOAD_ERR_OK && $f['size'] <= 1000000;
-        $r = $good ? or_planned_load($f['tmp_name']) : ['error' => 'Choose the .csv file first.'];
+        $r = $good ? or_planned_load($f['tmp_name'], in_array(post('how'), ['mine', 'all'], true) ? post('how') : 'keep') : ['error' => 'Choose the .csv file first.'];
         if (isset($r['error'])) flash($r['error'], 'err');
         else flash($r['new'] . ($r['new'] === 1 ? ' email' : ' emails') . ' scheduled.' . ($r['brands'] ? ' ' . $r['brands'] . ' new ' . ($r['brands'] === 1 ? 'brand' : 'brands') . ' added.' : '') . ($r['people'] ? ' ' . $r['people'] . ' new ' . ($r['people'] === 1 ? 'contact' : 'contacts') . ' added.' : '')
-            . ($r['had'] ? ' ' . $r['had'] . ' already here, so ' . ($r['had'] === 1 ? 'its words weren’t' : 'their words weren’t') . ' changed.' : '') . ($r['bad'] ? ' Not loaded: ' . implode(', ', array_slice($r['bad'], 0, 20)) . '.' : ''), $r['bad'] ? 'warn' : 'ok');
+            . ($r['changed'] ? ' ' . $r['changed'] . ($r['changed'] === 1 ? ' email has' : ' emails have') . ' the new words.' : '') . ($r['edited'] ? ' Not changed, because you edited ' . (count($r['edited']) === 1 ? 'it' : 'them') . ' by hand: ' . implode(', ', $r['edited']) . '.' : '')
+            . ($r['had'] ? ' ' . $r['had'] . ' already here, so ' . ($r['had'] === 1 ? 'its words weren’t' : 'their words weren’t') . ' changed.' : '') . ($r['bad'] ? ' Not loaded: ' . implode(', ', array_slice($r['bad'], 0, 20)) . '.' : ''), $r['bad'] || $r['edited'] ? 'warn' : 'ok');
     } elseif ($act === 'move' || $act === 'stop') {
         $ids = array_map('intval', array_slice(array_filter((array)($_POST['ids'] ?? []), 'is_scalar'), 0, 500));
         $day = or_day(post('day', 10)); $n = 0;
@@ -41,6 +42,6 @@ if ($wait) echo '<div class="flash ' . (or_live() ? 'info' : 'warn') . '">' . (o
 <td><?= $c['email'] === '' ? '<b>No contact yet</b>' : ($p && $p['name'] !== '' ? h($p['name']) . ($p['title'] !== '' ? ', ' . h($p['title']) : '') . '<br>' : '') . '<span class="small">' . h($c['email']) . ($n ? ' and ' . $n . ' in CC' : '') . '</span>' ?></td>
 <td class="nowrap"><?= h(date('D j M Y', strtotime($c['send_on']))) ?></td><td><?= or_chip($c) ?><?= $c['note'] !== '' ? '<div class="small muted or-n">' . h($c['note']) . '</div>' : '' ?></td><td><a class="btn sm" href="<?= $to ?>"><?= $c['status'] === 'Planned' ? 'Edit' : 'Open' ?></a></td></tr>
 <?php endforeach; ?></tbody></table></div></form><?php endif; ?></section>
-<section class="card"><details<?= $rows ? '' : ' open' ?>><summary>Load written emails from a file</summary><form method="post" enctype="multipart/form-data" class="inline-form or-pad"><?= csrf_field() ?><input type="hidden" name="act" value="load"><label class="inline">File (.csv)<input type="file" name="file" accept=".csv,text/csv" required></label><button class="btn pri" type="submit">Load and schedule</button></form><p class="hint">New brands and contacts in the file are added too. Emails that are already here keep your changes.</p></details></section>
+<section class="card"><details<?= $rows ? '' : ' open' ?>><summary>Load written emails from a file</summary><form method="post" enctype="multipart/form-data" class="inline-form or-pad"><?= csrf_field() ?><input type="hidden" name="act" value="load"><label class="inline">File (.csv)<input type="file" name="file" accept=".csv,text/csv" required></label><label class="inline">Emails already here<select name="how"><option value="mine">Update, except ones I edited</option><option value="all">Update all, even ones I edited</option><option value="keep">Leave them as they are</option></select></label><button class="btn pri" type="submit">Load and schedule</button></form><p class="hint">New brands and contacts in the file are added too. Emails that have already been sent never change.</p></details></section>
 <?php
 page_end(['outreach.js']);

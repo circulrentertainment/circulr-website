@@ -639,11 +639,12 @@ function or_day(string $s): string
 
 /**
  * Loads written emails from a file, one brand on each row. Adds the brand and its contact when they're new.
- * A brand already scheduled or written to for that artist is left as it is, so the same file can be loaded twice.
+ * A brand already scheduled or written to for that artist isn't added twice. What happens to the words of one still waiting:
+ * 'keep' leaves them, 'mine' updates those not edited by hand, 'all' updates every one.
  */
-function or_planned_load(string $file): array
+function or_planned_load(string $file, string $how = 'keep'): array
 {
-    $h = fopen($file, 'rb'); $o = ['new' => 0, 'had' => 0, 'brands' => 0, 'people' => 0, 'bad' => []];
+    $h = fopen($file, 'rb'); $o = ['new' => 0, 'had' => 0, 'changed' => 0, 'edited' => [], 'brands' => 0, 'people' => 0, 'bad' => []];
     $head = array_map(function ($t) { return strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string)$t))); }, fgetcsv($h, 0, ',', '"', '"') ?: []);
     $want = ['artist', 'brand', 'category', 'other categories', 'name', 'title', 'email', 'found by', 'send on', 'subject', 'body'];
     if ($head !== $want) { fclose($h); return ['error' => 'That isn’t a file of written emails. Choose the .csv file with the columns Artist, Brand, Category and so on.']; }
@@ -675,7 +676,16 @@ function or_planned_load(string $file): array
         if ($e !== '' && or_person_add((int)$b['id'], clean_text($x[4], 120), clean_text($x[5], 120), $e, or_tool($x[7]))) $o['people']++;
         $have = false; $low = mb_strtolower($b['name']);
         foreach (q("SELECT brands FROM outreach_contacts WHERE artist_id = ? AND archived = 0 AND test = 0 AND status <> 'Bounced'", [$a['id']])->fetchAll(PDO::FETCH_COLUMN) as $l) if (in_array($low, array_map('mb_strtolower', or_brands($l)), true)) $have = true;
-        if ($have) { $o['had']++; continue; }
+        if ($have) {
+            $old = $how === 'keep' ? null : q("SELECT * FROM outreach_contacts WHERE artist_id = ? AND archived = 0 AND test = 0 AND status = 'Planned' AND brands = ?", [$a['id'], $b['name']])->fetch();
+            if (!$old) { $o['had']++; continue; }
+            $c = ['first_name' => $old['first_name'] !== '' ? $old['first_name'] : '{first}'] + $old;
+            $new = ['subject' => mb_substr(or_fill($x[9], $c, $a), 0, 250), 'body' => or_fill($x[10], $c, $a)];
+            if ($new['subject'] === $old['subject'] && $new['body'] === $old['body']) { $o['had']++; continue; }
+            if ($how !== 'all' && q("SELECT COUNT(*) FROM outreach_log WHERE contact_id = ? AND what = 'Wording changed'", [$old['id']])->fetchColumn()) { $o['edited'][] = $b['name']; continue; }
+            if (or_update((int)$old['id'], $new, 'Planned')) { $o['changed']++; or_log('Words updated from a file', $old); }
+            continue;
+        }
         $c = ['brands' => $b['name'], 'category' => $b['category'] !== '' ? $b['category'] : ($own[0] ?? ''), 'first_name' => '{first}']; // kept in the words until there is a name
         $c = ['subject' => mb_substr(or_fill($x[9], $c, $a), 0, 250), 'body' => or_fill($x[10], $c, $a), 'first_name' => ''] + $c;
         $id = or_insert($c + ['artist_id' => (int)$a['id'], 'artist_name' => $a['name'], 'email' => '', 'status' => 'Planned', 'approved' => 1, 'test' => 0, 'send_on' => $day]);
