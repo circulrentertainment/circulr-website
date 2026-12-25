@@ -17,7 +17,7 @@ try {
         case 'found': $out = ['alert' => or_found($run, $in)]; break;
         case 'next': $out = or_next($run); break;
         case 'result': or_result($in); $out = []; break;
-        case 'feed': $out = (!empty($in['contacts']) || !empty($in['none']) ? or_feed_add($in) : []) + ['brands' => or_feed_brands()]; break;
+        case 'feed': $out = (!empty($in['contacts']) || !empty($in['none']) ? or_feed_add($in) : []) + (is_array($in['tags'] ?? null) ? ['tagged' => or_feed_tags(array_filter($in['tags'], 'is_array'))] : []) + ['brands' => or_feed_brands()]; break;
         case 'counts': $out = count_api($in); break;
         case 'end': or_set('last', clean_text($in['summary'] ?? '', 300)); $out = []; break;
         default: json_out(['ok' => false, 'error' => 'act'], 400);

@@ -1,0 +1,1 @@
+ALTER TABLE outreach_people ADD COLUMN source VARCHAR(20) NOT NULL DEFAULT ''

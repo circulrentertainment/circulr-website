@@ -11,6 +11,7 @@ declare(strict_types=1);
 const OR_STATUSES = ['Draft', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
 const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
     'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => '', 'reminded' => '', 'counts_at' => '', 'counts_seen' => '', 'line_excl' => '', 'line_other' => '', 'line_pdf' => ''];
+const OR_TOOLS = ['Apollo', 'Lusha', 'Hunter', 'FullEnrich', 'Web research']; // who can find a contact, as written in the sheet
 const OR_SCRIPT = 13; // the Gmail script that knows about CC, the artist's profile PDF, and linking names
 const OR_SITE = ['Circulr Entertainment', 'https://circulrentertainment.com/'];
 const OR_ROUND = 6;   // live emails per 5-minute round, so they don't all leave at once
@@ -298,7 +299,7 @@ function or_brand_sheet(string $text): array
     }
     $ids = [];
     if ($people) foreach (q('SELECT id, name FROM outreach_brands')->fetchAll() as $b) $ids[or_key($b['name'])] = (int)$b['id'];
-    foreach ($people as $k => $l) foreach ($l as $e => [$who, $job]) if (isset($ids[$k])) $n[or_person_add($ids[$k], $who, $job, (string)$e) ? 'people' : 'known']++;
+    foreach ($people as $k => $l) foreach ($l as $e => [$who, $job]) if (isset($ids[$k])) $n[or_person_add($ids[$k], $who, $job, (string)$e, 'File import') ? 'people' : 'known']++;
     $say = or_angles();
     foreach ($angles as $c => $l) { $l = array_count_values($l); arsort($l); $say += [$c => (string)array_key_first($l)]; }
     if ($say) or_set('angles', json_encode($say, JSON_UNESCAPED_UNICODE));
@@ -308,9 +309,9 @@ function or_brand_sheet(string $text): array
 }
 
 /** Saves a person at a brand. Someone already there only gets the boxes that were empty. True when they're new. */
-function or_person_add(int $brand, string $name, string $title, string $email): bool
+function or_person_add(int $brand, string $name, string $title, string $email, string $source): bool
 {
-    if (q('INSERT IGNORE INTO outreach_people (brand_id, name, title, email, created_at) VALUES (?, ?, ?, ?, NOW())', [$brand, $name, $title, $email])->rowCount()) return true;
+    if (q('INSERT IGNORE INTO outreach_people (brand_id, name, title, email, source, created_at) VALUES (?, ?, ?, ?, ?, NOW())', [$brand, $name, $title, $email, $source])->rowCount()) return true;
     q("UPDATE outreach_people SET name = IF(name = '', ?, name), title = IF(title = '', ?, title) WHERE brand_id = ? AND email = ?", [$name, $title, $brand, $email]);
     return false;
 }
@@ -325,7 +326,28 @@ function or_feed_brands(): array
     return $o;
 }
 
-/** What the daily search found: contacts [brand, name, title, email] and none [brands with nobody suitable]. Adds only. */
+/** The tool's name as we write it, or '' when it isn't one we know. */
+function or_tool($t): string
+{
+    foreach (OR_TOOLS as $x) if (is_string($t) && strcasecmp(trim($t), $x) === 0) return $x;
+    return '';
+}
+
+/** Which tool found contacts that are already here: [brand, email, by]. Only fills in what isn't known yet. */
+function or_feed_tags(array $l): int
+{
+    $ids = []; $n = 0;
+    foreach (q('SELECT id, name FROM outreach_brands')->fetchAll() as $b) $ids[or_key($b['name'])] = (int)$b['id'];
+    db()->beginTransaction();
+    foreach (array_slice($l, 0, 3000) as $r) {
+        $by = or_tool($r['by'] ?? ''); $id = $ids[or_key(clean_text($r['brand'] ?? '', 120))] ?? 0;
+        if ($by !== '' && $id) $n += q("UPDATE outreach_people SET source = ? WHERE brand_id = ? AND email = ? AND source IN ('', 'Automatic search')", [$by, $id, or_email(clean_text($r['email'] ?? '', 190))])->rowCount();
+    }
+    db()->commit();
+    return $n;
+}
+
+/** What the daily search found: contacts [brand, name, title, email, by] and none [brands with nobody suitable]. Adds only. */
 function or_feed_add(array $in): array
 {
     $rows = array_filter(is_array($in['contacts'] ?? null) ? $in['contacts'] : [], 'is_array');
@@ -340,7 +362,7 @@ function or_feed_add(array $in): array
         $why = !$b ? 'not a brand in the ERP' : ($e === '' ? 'not an email address' : (or_blocked($e) !== '' ? 'on the do-not-contact list' : ''));
         if ($why !== '') { $skipped[] = $brand . ': ' . $why; $results[] = 'Skipped: ' . $why; continue; }
         $name = clean_text($r['name'] ?? '', 120); $title = clean_text($r['title'] ?? '', 120);
-        if (or_person_add((int)$b['id'], $name, $title, $e)) { $added[] = ['brand' => $b['name'], 'name' => $name, 'title' => $title, 'email' => $e]; $results[] = 'Added'; }
+        if (or_person_add((int)$b['id'], $name, $title, $e, or_tool($r['by'] ?? '') ?: 'Automatic search')) { $added[] = ['brand' => $b['name'], 'name' => $name, 'title' => $title, 'email' => $e]; $results[] = 'Added'; }
         else { $known++; $results[] = 'Already there'; }
     }
     foreach ($none as $n) if (isset($ids[or_key($n)])) q('UPDATE outreach_brands SET tried_on = CURDATE() WHERE id = ?', [$ids[or_key($n)]['id']]);
@@ -397,7 +419,7 @@ function or_brand_save(array $b, array $have, array $f): array
     foreach ($have as $i => $p) if (isset($people[$i]) && $people[$i]['email'] !== $p['email']) q('UPDATE outreach_people SET email = NULL WHERE id = ?', [$i]); // so two people can swap addresses
     foreach ($people as $i => $p) {
         if (isset($have[$i])) q('UPDATE outreach_people SET name = ?, title = ?, email = ?, phone = ?, is_main = ? WHERE id = ?', array_merge(array_values($p), [$i]));
-        else q('INSERT INTO outreach_people (brand_id, name, title, email, phone, is_main, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())', array_merge([$b['id']], array_values($p)));
+        else q('INSERT INTO outreach_people (brand_id, name, title, email, phone, is_main, source, created_at) VALUES (?, ?, ?, ?, ?, ?, \'By hand\', NOW())', array_merge([$b['id']], array_values($p)));
     }
     $n = 0; $check = 0; $held = 0;
     $moved = []; // old address => the person as they are now

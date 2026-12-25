@@ -5,7 +5,7 @@ $TABS = ['' => 'Brands', 'cats' => 'Categories', 'import' => 'Import from a file
 $tab = isset($TABS[$_GET['t'] ?? '']) ? (string)($_GET['t'] ?? '') : '';
 $s = clean_text($_GET['s'] ?? '', 80);
 $cat = clean_text($_GET['c'] ?? '', 60);
-$who = in_array($_GET['w'] ?? '', ['none', 'new'], true) ? $_GET['w'] : '';
+$who = in_array($_GET['w'] ?? '', ['none', 'new', 'recent'], true) ? $_GET['w'] : '';
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = post('act');
@@ -71,12 +71,25 @@ $rows = array_values(array_filter($every, function ($b) use ($s, $cat, $who, $fr
 }));
 $q = array_filter(['s' => $s, 'c' => $cat, 'w' => $who], 'strlen');
 $open = function (int $id) use ($q): string { return h(url('outreach_brand', ['id' => $id] + $q)); };
-$pill = function (string $w, string $l, int $n) use ($who, $q): string { return '<a class="pill' . ($who === $w ? ' on' : '') . '" data-orreset href="' . h(url('outreach_brands', array_filter(['w' => $w] + $q, 'strlen'))) . '">' . $l . ' (' . $n . ')</a>'; };
+$pill = function (string $w, string $l, ?int $n = null) use ($who, $q): string { return '<a class="pill' . ($who === $w ? ' on' : '') . '" data-orreset href="' . h(url('outreach_brands', array_filter(['w' => $w] + $q, 'strlen'))) . '">' . $l . ($n === null ? '' : ' (' . $n . ')') . '</a>'; };
 if (or_get('feed_last') !== '') echo '<p class="hint">Last automatic update, ' . h(date('j M, H:i', strtotime(or_get('feed_seen') ?: 'now'))) . ': ' . h(or_get('feed_last')) . '.</p>'; ?>
 <form class="filters" method="get"><input type="hidden" name="p" value="outreach_brands"><input type="hidden" name="w" value="<?= h($who) ?>">
-<?= $pill('', 'All', count($every)) . $pill('none', 'No contact yet', count(array_filter($every, $empty))) . $pill('new', 'New this week', count(array_filter($every, $fresh))) ?>
+<?= $pill('', 'All', count($every)) . $pill('none', 'No contact yet', count(array_filter($every, $empty))) . $pill('new', 'New this week', count(array_filter($every, $fresh))) . $pill('recent', 'Recent additions') ?>
 <select name="c" aria-label="Category" data-autosubmit><option value="">All categories</option><?php foreach ($cats as $k => $n) echo '<option value="' . h((string)$k) . '"' . ($cat === (string)$k ? ' selected' : '') . '>' . h($k . ' (' . $n . ')') . '</option>'; ?></select>
 <label class="inline"><span class="sr">Search</span><input name="s" type="search" value="<?= h($s) ?>" placeholder="Brand, person or phone"></label><button class="btn sm" type="submit">Search</button><?php if ($q) echo '<a class="small" data-orreset href="' . h(url('outreach_brands')) . '">Clear</a>'; ?></form>
+<?php if ($who === 'recent'): // every contact as it came in, newest first
+    $by = []; foreach ($every as $b) $by[(int)$b['id']] = $b;
+    $adds = array_values(array_filter(q('SELECT * FROM outreach_people ORDER BY created_at DESC, id DESC')->fetchAll(), function ($p) use ($by, $s, $cat) {
+        $b = $by[(int)$p['brand_id']] ?? null;
+        return $b && ($s === '' || mb_stripos($b['name'] . ' ' . $p['name'] . ' ' . $p['email'] . ' ' . $p['phone'], $s) !== false) && ($cat === '' || in_array($cat, or_cats($b), true));
+    }));
+    $total = count($adds); $some = $total > 100 && ($_GET['all'] ?? '') !== '1';
+    if ($some) $adds = array_slice($adds, 0, 100); ?>
+<section class="card flush"><?php if (!$adds): ?><p class="empty">No contacts here.</p><?php else: ?><div class="card-h"><h2>Recent additions</h2><span class="small muted"><?= ($some ? 'Newest 100 of ' . $total : $total) . ($total === 1 ? ' contact' : ' contacts') ?></span></div>
+<div class="tw"><table class="t"><thead><tr><th scope="col">Added on</th><th scope="col">Brand</th><th scope="col">Category</th><th scope="col">Contact</th><th scope="col">Added by</th></tr></thead><tbody>
+<?php foreach ($adds as $p): $b = $by[(int)$p['brand_id']]; $at = strtotime($p['created_at']); ?><tr><td class="nowrap"><?= h(date('j M Y', $at)) ?><br><span class="small muted"><?= h(date('H:i', $at)) ?></span></td><th scope="row"><a href="<?= $open((int)$b['id']) ?>"><?= h($b['name']) ?></a></th><td><?= h(implode(', ', or_cats($b))) ?: '—' ?></td><td><?= h(implode(', ', array_filter([$p['name'], $p['title']], 'strlen'))) ?><?= $p['name'] . $p['title'] !== '' ? '<br>' : '' ?><span class="small"><?= h($p['email'] ?? $p['phone']) ?></span></td><td class="nowrap"><?= $p['source'] !== '' ? h($p['source']) : '<span class="muted">Not recorded</span>' ?></td></tr><?php endforeach; ?></tbody></table></div>
+<?php if ($some) echo '<p class="card-f"><a class="btn sm" href="' . h(url('outreach_brands', $q + ['all' => 1])) . '">Show all ' . $total . '</a></p>'; endif; ?></section>
+<?php page_end(['brandlist.js']); return; endif; ?>
 <section class="card flush"><?php if (!$rows): ?><p class="empty">No brands here.</p><?php else: ?><div class="tw"><table class="t" data-orlist><thead><tr><th scope="col">Brand</th><th scope="col">Category</th><th scope="col">Contacts</th><th scope="col">Your note</th></tr></thead><tbody>
 <?php foreach ($rows as $r): $mine = $saved[(int)$r['id']] ?? []; ?><tr data-b="<?= h($r['name']) ?>" data-c="<?= h(implode('|', or_cats($r))) ?>" data-t="<?= $mine ? (int)(max(array_map('strtotime', array_column($mine, 'created_at'))) / 86400) : 0 ?>" data-m="<?= count(array_filter(array_column($mine, 'email'))) ?>" data-n="<?= $r['note'] !== '' ? 1 : 0 ?>" data-p="<?= count($mine) ?>"><th scope="row"><a href="<?= $open((int)$r['id']) ?>"><?= h($r['name']) ?></a><br><a class="btn sm or-edit" href="<?= $open((int)$r['id']) ?>" aria-label="<?= h('Edit ' . $r['name']) ?>">Edit</a></th><td><?= h(implode(', ', or_cats($r))) ?: '—' ?></td><td><?php
 foreach ($mine as $x) {
