@@ -21,13 +21,13 @@
   function az(a, b) { return a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }); }
   var rows = $$('tr', body).map(function (tr, i) {
     var d = tr.dataset;
-    return { tr: tr, i: i, brand: d.b, cats: d.c ? d.c.split('|') : ['No category'], day: +d.t, note: d.n === '1', people: +d.p, mails: +d.m, on: true };
+    return { tr: tr, i: i, brand: d.b, cats: d.c ? d.c.split('|') : ['No category'], day: +d.t, note: d.n === '1', people: +d.p, mails: +d.m, past: +d.w, on: true };
   });
   var size = {};
   rows.forEach(function (r) { r.cats.forEach(function (c) { size[c] = (size[c] || 0) + 1; }); });
 
   /* ---------- What is filtered and sorted. Kept for this tab, so saving a note doesn't lose it. ---------- */
-  var KINDS = { mail: 'Has an email address', phone: 'Only a phone number', none: 'No contact yet', note: 'Has a note' };
+  var KINDS = { mail: 'Has an email address', phone: 'Only a phone number', none: 'No contact yet', past: 'Has worked with artists', note: 'Has a note' };
   var SORTS = {
     brand: { col: 'brand', dirs: { 1: 'A to Z', '-1': 'Z to A' }, say: 'brand', by: function (a, b) { return az(a.brand, b.brand); } },
     people: { col: 'brand', dirs: { 1: 'Most contacts' }, say: '', by: function (a, b) { return b.people - a.people; } },
@@ -40,7 +40,7 @@
   st.kind = st.kind.filter(function (k) { return KINDS[k]; });
   st.sort = st.sort.filter(function (s) { return s && SORTS[s[0]] && SORTS[s[0]].dirs[s[1]]; });
   function first(r) { return st.cat.length ? r.cats.filter(function (c) { return st.cat.indexOf(c) >= 0; })[0] || r.cats[0] : r.cats[0]; } // a brand sorts under the category being looked at
-  function is(r, k) { return k === 'mail' ? r.mails > 0 : k === 'phone' ? r.people > 0 && !r.mails : k === 'none' ? !r.people : r.note; }
+  function is(r, k) { return k === 'mail' ? r.mails > 0 : k === 'phone' ? r.people > 0 && !r.mails : k === 'none' ? !r.people : k === 'past' ? r.past > 0 : r.note; }
   function passes(r, but) {
     return (but === 'brand' || !st.brand.length || st.brand.indexOf(r.brand) >= 0) &&
       (but === 'cat' || !st.cat.length || r.cats.some(function (c) { return st.cat.indexOf(c) >= 0; })) &&
@@ -84,7 +84,7 @@
 
   /* ---------- Sort and filter from the Brand and Category headings ---------- */
   var btns = {}, panel = null, from = null;
-  [['brand', 0], ['cat', 1]].forEach(function (x) {
+  [['brand', 0], ['cat', 2]].forEach(function (x) {
     var th = table.tHead.rows[0].cells[x[1]], b = el('button', th.textContent, 'th-f');
     b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-haspopup', 'dialog'); b.title = 'Sort and filter';
     b.addEventListener('click', function () { if (from === b) shut(true); else open(x[0], b); });

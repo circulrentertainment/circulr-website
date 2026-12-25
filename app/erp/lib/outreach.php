@@ -254,11 +254,12 @@ function or_brand_sheet(string $text): array
     fclose($f);
     $head = array_map('mb_strtolower', array_shift($rows) ?? []);
     $col = function (string ...$names) use ($head) { foreach ($names as $n) if (($i = array_search($n, $head, true)) !== false) return $i; return -1; };
+    $W = $col('artist', 'creator'); $WC = $col('artist category', 'creator category'); $WD = $col('when', 'worked on'); $WP = $col('platform'); $WT = $col('campaign'); $WL = $col('link', 'source link');
     $B = $col('brand', 'brand name'); $C = $col('category'); $O = $col('other listed categories'); $A = $col('suggested campaign angle'); $E = $col('business email', 'email', 'work email', 'email address'); $P = $col('contact person', 'contact name', 'contact', 'person', 'name'); $D = $col('designation', 'job title', 'title');
     if ($B < 0 || ($C < 0 && $E < 0)) return ['error' => 'The first row needs the headings Brand and Category, or Brand and Email. Copy the whole tab, headings included.'];
     if (count($rows) > 5000) return ['error' => 'Paste up to 5,000 rows at a time.'];
 
-    $have = []; $spell = []; $n = ['added' => 0, 'filled' => 0, 'same' => 0, 'people' => 0, 'known' => 0, 'bad' => []];
+    $have = []; $spell = []; $n = ['added' => 0, 'filled' => 0, 'same' => 0, 'people' => 0, 'known' => 0, 'collabs' => 0, 'bad' => []];
     foreach (q('SELECT * FROM outreach_brands')->fetchAll() as $b) {
         $have[or_key($b['name'])] = $b;
         foreach (or_cats($b) as $c) $spell += [or_key($c) => $c]; // keeps the spelling already here
@@ -267,7 +268,7 @@ function or_brand_sheet(string $text): array
         $c = mb_substr(trim(str_replace(',', ' ', $c)), 0, 60);
         return $c === '' ? '' : ($spell[or_key($c)] = $spell[or_key($c)] ?? $c);
     };
-    $new = []; $angles = []; $people = [];
+    $new = []; $angles = []; $people = []; $collabs = [];
     foreach ($rows as $r) {
         $name = mb_substr(trim(str_replace(',', ' ', $r[$B] ?? '')), 0, 120);
         $k = or_key($name);
@@ -279,6 +280,7 @@ function or_brand_sheet(string $text): array
             $people[$k][$e] = $people[$k][$e] ?? [$first && $P >= 0 ? clean_text($r[$P] ?? '', 120) : '', $first && $D >= 0 ? clean_text($r[$D] ?? '', 120) : ''];
             $first = false;
         }
+        if ($W >= 0 && ($r[$W] ?? '') !== '') $collabs[] = [$k, ['artist' => $r[$W], 'artist_cat' => $WC >= 0 ? $r[$WC] ?? '' : '', 'worked_on' => $WD >= 0 ? $r[$WD] ?? '' : '', 'platform' => $WP >= 0 ? $r[$WP] ?? '' : '', 'campaign' => $WT >= 0 ? $r[$WT] ?? '' : '', 'link' => $WL >= 0 ? $r[$WL] ?? '' : '']];
         $main = $C >= 0 ? $cat($r[$C] ?? '') : '';
         $new[$k] = $new[$k] ?? ['name' => $name, 'cats' => []];
         foreach (array_merge([$main], $O >= 0 ? array_map($cat, or_brands($r[$O] ?? '')) : []) as $c) if ($c !== '' && !in_array($c, $new[$k]['cats'], true)) $new[$k]['cats'][] = $c;
@@ -298,14 +300,64 @@ function or_brand_sheet(string $text): array
         $n['filled']++;
     }
     $ids = [];
-    if ($people) foreach (q('SELECT id, name FROM outreach_brands')->fetchAll() as $b) $ids[or_key($b['name'])] = (int)$b['id'];
+    if ($people || $collabs) foreach (q('SELECT id, name FROM outreach_brands')->fetchAll() as $b) $ids[or_key($b['name'])] = (int)$b['id'];
     foreach ($people as $k => $l) foreach ($l as $e => [$who, $job]) if (isset($ids[$k])) $n[or_person_add($ids[$k], $who, $job, (string)$e, 'File import') ? 'people' : 'known']++;
+    foreach ($collabs as [$k, $x]) if (isset($ids[$k]) && or_collab_add($ids[$k], $x)) $n['collabs']++;
     $say = or_angles();
     foreach ($angles as $c => $l) { $l = array_count_values($l); arsort($l); $say += [$c => (string)array_key_first($l)]; }
     if ($say) or_set('angles', json_encode($say, JSON_UNESCAPED_UNICODE));
-    or_log('Brands added from a sheet', null, $n['added'] . ' new, ' . $n['filled'] . ' put under more categories, ' . $n['people'] . ' people');
+    or_log('Brands added from a sheet', null, $n['added'] . ' new, ' . $n['filled'] . ' put under more categories, ' . $n['people'] . ' people' . ($n['collabs'] ? ', ' . $n['collabs'] . ' past collaborations' : ''));
     db()->commit();
     return $n;
+}
+
+// ---------- artists who have worked with a brand ----------
+
+/** A date we may only partly know: 2026-10-14, 2026-10 or 2026. Anything else is ''. */
+function or_when(string $s): string
+{
+    if (!preg_match('/^((?:19|20)\d\d)(?:-(\d\d))?(?:-(\d\d))?$/', trim($s), $m)) return '';
+    return checkdate((int)($m[2] ?? 1), (int)($m[3] ?? 1), (int)$m[1]) ? $m[0] : '';
+}
+
+function or_when_text(string $s): string
+{
+    return $s === '' ? 'Date not known' : (strlen($s) === 4 ? $s : date(strlen($s) === 7 ? 'M Y' : 'j M Y', strtotime(substr($s . '-01', 0, 10))));
+}
+
+/** Saves an artist who worked with a brand. One already there with that date only gets the boxes that were empty. True when it's new. */
+function or_collab_add(int $brand, array $x): bool
+{
+    $a = clean_text($x['artist'] ?? '', 120); $l = clean_text($x['link'] ?? '', 500);
+    if ($a === '') return false;
+    $v = [clean_text($x['artist_cat'] ?? '', 60), clean_text($x['platform'] ?? '', 40), clean_text($x['campaign'] ?? '', 200), or_url($l) ? $l : ''];
+    $key = [$brand, $a, or_when((string)($x['worked_on'] ?? ''))];
+    if (q('INSERT IGNORE INTO outreach_collabs (artist_cat, platform, campaign, link, brand_id, artist, worked_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())', array_merge($v, $key))->rowCount()) return true;
+    q("UPDATE outreach_collabs SET artist_cat = IF(artist_cat = '', ?, artist_cat), platform = IF(platform = '', ?, platform), campaign = IF(campaign = '', ?, campaign), link = IF(link = '', ?, link) WHERE brand_id = ? AND artist = ? AND worked_on = ?", array_merge($v, $key));
+    return false;
+}
+
+/** The campaign, platform and link of a collaboration, ready for the page. */
+function or_collab_what(array $c): string
+{
+    $t = h($c['campaign'] !== '' ? $c['campaign'] : ($c['link'] !== '' ? 'See it' : ''));
+    if ($c['link'] !== '') $t = '<a href="' . h($c['link']) . '" target="_blank" rel="noopener noreferrer">' . $t . '</a>';
+    return implode('<br>', array_filter([$t, $c['platform'] !== '' ? '<span class="muted">' . h($c['platform']) . '</span>' : '', (int)$c['id'] ? '' : '<span class="muted">From this artist’s past brand work</span>'], 'strlen')) ?: '—';
+}
+
+/** Everyone who has worked with each brand, newest first, as [brand id => rows]. Your own artists' past brand work is included, with id 0. */
+function or_collabs(array $brands): array
+{
+    $o = []; $seen = []; $ids = [];
+    foreach (q("SELECT * FROM outreach_collabs ORDER BY worked_on DESC, artist")->fetchAll() as $c) { $o[(int)$c['brand_id']][] = $c; $seen[$c['brand_id'] . '|' . or_key($c['artist'])] = 1; }
+    foreach ($brands as $b) $ids[or_key($b['name'])] = (int)$b['id'];
+    foreach (q("SELECT name, act, past FROM outreach_artists WHERE past <> '' ORDER BY name")->fetchAll() as $a) foreach (or_past_list($a['past']) as [$w]) {
+        $id = $ids[or_key($w)] ?? 0;
+        if (!$id || isset($seen[$id . '|' . or_key($a['name'])])) continue;
+        $seen[$id . '|' . or_key($a['name'])] = 1;
+        $o[$id][] = ['id' => 0, 'brand_id' => $id, 'artist' => $a['name'], 'artist_cat' => ucfirst($a['act']), 'worked_on' => '', 'platform' => '', 'campaign' => '', 'link' => ''];
+    }
+    return $o;
 }
 
 /** Saves a person at a brand. Someone already there only gets the boxes that were empty. True when they're new. */
@@ -566,7 +618,8 @@ function or_bin(string $kind, array $x): void
     db()->beginTransaction();
     if ($kind === 'or_brand') {
         $ppl = q('SELECT * FROM outreach_people WHERE brand_id = ?', [$x['id']])->fetchAll();
-        bin_put($kind, $x['name'], count($ppl) . (count($ppl) === 1 ? ' contact' : ' contacts') . ($x['category'] !== '' ? ' · ' . $x['category'] : ''), ['brand' => $x, 'people' => $ppl]);
+        bin_put($kind, $x['name'], count($ppl) . (count($ppl) === 1 ? ' contact' : ' contacts') . ($x['category'] !== '' ? ' · ' . $x['category'] : ''), ['brand' => $x, 'people' => $ppl, 'collabs' => q('SELECT * FROM outreach_collabs WHERE brand_id = ?', [$x['id']])->fetchAll()]);
+        q('DELETE FROM outreach_collabs WHERE brand_id = ?', [$x['id']]);
         q('DELETE FROM outreach_people WHERE brand_id = ?', [$x['id']]);
         q('DELETE FROM outreach_brands WHERE id = ?', [$x['id']]);
     } else {
@@ -626,6 +679,7 @@ function or_unbin(string $kind, array $d): string
     if (q("SELECT COUNT(*) FROM $t WHERE name = ?", [$x['name']])->fetchColumn()) return $x['name'] . ' has been added again since. Rename or delete that one first.';
     $id = bin_insert($t, $x);
     foreach ($d['people'] ?? [] as $p) { $p['brand_id'] = $id; bin_insert('outreach_people', $p); }
+    foreach ($d['collabs'] ?? [] as $p) { $p['brand_id'] = $id; bin_insert('outreach_collabs', $p); }
     if ($kind === 'or_artist' && $id !== (int)$x['id']) q('UPDATE outreach_contacts SET artist_id = ? WHERE artist_id = ? AND artist_name = ?', [$id, $x['id'], $x['name']]);
     return '';
 }

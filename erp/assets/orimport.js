@@ -55,14 +55,15 @@
   }
   function el(tag, t, cls) { var e = document.createElement(tag); if (t) e.textContent = t; if (cls) e.className = cls; return e; }
   function show(file, t, photo) {
-    var H = t[0], B = H.findIndex(isBrand), C = H.findIndex(isCat), E = H.findIndex(isMail), mails = 0, names = {}, cats = {}, n = 0, gaps = 0;
+    var H = t[0], B = H.findIndex(isBrand), C = H.findIndex(isCat), E = H.findIndex(isMail), W = H.findIndex(function (t) { return /^(artist|creator)$/i.test(t); }), mails = 0, past = 0, names = {}, cats = {}, n = 0, gaps = 0;
     var rows = t.slice(1).filter(function (r) { return r[B]; });
-    rows.forEach(function (r) { var k = r[B].toLowerCase(); if (!names[k]) { names[k] = 1; n++; } if (E >= 0 && /@/.test(r[E])) mails++; if (C < 0) return; if (r[C]) cats[r[C]] = (cats[r[C]] || 0) + 1; else gaps++; });
+    rows.forEach(function (r) { var k = r[B].toLowerCase(); if (!names[k]) { names[k] = 1; n++; } if (E >= 0 && /@/.test(r[E])) mails++; if (W >= 0 && r[W]) past++; if (C < 0) return; if (r[C]) cats[r[C]] = (cats[r[C]] || 0) + 1; else gaps++; });
     if (!rows.length) { say('The headings are there, but no brands under them.', 'bad'); return; }
     text.value = t.map(function (r) { return r.map(function (c) { return /["\t\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join('\t'); }).join('\n');
     pre.textContent = '';
     pre.appendChild(el('p', n + (n === 1 ? ' brand' : ' brands') + (C < 0 ? '.' : ' in ' + Object.keys(cats).length + ' categories: ' + Object.keys(cats).join(', ') + '.')));
     if (mails) pre.appendChild(el('p', mails + (mails === 1 ? ' row has' : ' rows have') + ' an email address. The people are saved with their brand.'));
+    if (past) pre.appendChild(el('p', past + (past === 1 ? ' past collaboration' : ' past collaborations') + ' with artists.'));
     if (gaps) pre.appendChild(el('p', gaps + ' without a category.', 'hint bad'));
     if (photo) {
       pre.appendChild(el('p', 'Read from a PDF or photo, so check every row below. The Excel version is safer.', 'hint'));

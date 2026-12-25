@@ -24,6 +24,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else flash('That contact isn’t here any more.', 'warn');
         redirect('outreach_brand', ['id' => $id] + $back);
     }
+    if (post('act') === 'collab_add' && $id) {
+        $x = []; foreach (['artist' => 120, 'artist_cat' => 60, 'worked_on' => 10, 'platform' => 40, 'campaign' => 200, 'link' => 500] as $k => $n) $x[$k] = post($k, $n);
+        if ($x['artist'] === '') flash('Type the artist’s name.', 'warn');
+        elseif ($x['link'] !== '' && !or_url($x['link'])) flash('The link needs to start with https://', 'warn');
+        elseif (or_collab_add($id, $x)) { or_log('Collaboration added', null, $b['name'] . ': ' . $x['artist']); flash($x['artist'] . ' is added.'); }
+        else flash($x['artist'] . ' is already there for that date.', 'warn');
+        redirect('outreach_brand', ['id' => $id] + $back);
+    }
+    if (post('act') === 'collab_off' && $id) {
+        $x = q('SELECT * FROM outreach_collabs WHERE id = ? AND brand_id = ?', [(int)post('id'), $id])->fetch();
+        if ($x) { q('DELETE FROM outreach_collabs WHERE id = ?', [$x['id']]); or_log('Collaboration removed', null, $b['name'] . ': ' . $x['artist']); flash($x['artist'] . ' is removed from ' . $b['name'] . '.'); }
+        else flash('That entry isn’t here any more.', 'warn');
+        redirect('outreach_brand', ['id' => $id] + $back);
+    }
     $f = ['name' => trim(preg_replace('/\s+/u', ' ', str_replace(',', ' ', post('brand_name', 120)))), 'category' => post('category', 60), 'category_new' => post('category_new', 60),
         'also' => array_map(function ($c) { return clean_text($c, 60); }, array_values(is_array($_POST['also'] ?? null) ? $_POST['also'] : [])), 'also_new' => post('also_new', 60), 'note' => post('note', 500), 'people' => [], 'main' => post('main', 20)];
     foreach (array_slice(is_array($_POST['p'] ?? null) ? $_POST['p'] : [], 0, 100, true) as $k => $x) {
@@ -63,6 +77,16 @@ if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>
 <noscript><?= $f['people'] ? $row('n1', []) : '' ?></noscript></section>
 <div class="row-actions"><button class="btn pri" type="submit"><?= $id ? "Save changes" : "Add this brand" ?></button><?= btn(url('outreach_brands', $back), 'Cancel') ?></div></form>
 <?php foreach ($have as $k => $p) echo '<form method="post" id="off' . $k . '">' . csrf_field() . '<input type="hidden" name="act" value="person_off"><input type="hidden" name="id" value="' . $k . '"></form>'; ?>
-<?php if ($id): ?><form method="post" data-confirm="<?= h('Move ' . $b['name'] . ' and its contacts to the Bin? You can restore them for 30 days.') ?>"><?= csrf_field() ?><input type="hidden" name="act" value="delete"><button class="btn sm danger" type="submit">Delete this brand</button></form><?php endif; ?>
+<?php if ($id): $past = or_collabs([$b])[$id] ?? []; ?>
+<section class="card stack" id="worked"><h2>Artists who have worked with <?= h($b['name']) ?></h2><?php if (!$past): ?><p class="hint">Nobody recorded yet.</p><?php else: ?>
+<div class="tw"><table class="t"><thead><tr><th scope="col">Artist</th><th scope="col">Category</th><th scope="col">When</th><th scope="col">Campaign</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>
+<?php foreach ($past as $c): ?><tr><th scope="row"><?= h($c['artist']) ?></th><td><?= h($c['artist_cat']) ?: '—' ?></td><td class="nowrap"><?= h(or_when_text($c['worked_on'])) ?></td><td class="small"><?= or_collab_what($c) ?></td><td><?php if ((int)$c['id']): ?><form method="post" data-confirm="<?= h('Remove ' . $c['artist'] . ' from ' . $b['name'] . '? This can’t be undone.') ?>"><?= csrf_field() ?><input type="hidden" name="act" value="collab_off"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>"><button class="btn sm danger" type="submit" aria-label="<?= h('Remove ' . $c['artist']) ?>">Remove</button></form><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+<details><summary>+ Add an artist</summary><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="collab_add"><div class="fields">
+<label>Artist<input name="artist" maxlength="120" required></label><label>Category<input name="artist_cat" maxlength="60" list="orkinds" placeholder="Stand-up comedy"></label>
+<label>When (month)<input name="worked_on" type="month" placeholder="2026-10" pattern="(19|20)[0-9]{2}(-[0-9]{2})?"></label><label>Platform<input name="platform" maxlength="40" placeholder="Instagram"></label>
+<label>Campaign<input name="campaign" maxlength="200"></label><label>Link<input name="link" type="url" maxlength="500" placeholder="https://"></label></div>
+<datalist id="orkinds"><?php foreach (q("SELECT DISTINCT artist_cat FROM outreach_collabs WHERE artist_cat <> '' ORDER BY artist_cat")->fetchAll(PDO::FETCH_COLUMN) as $k) echo '<option value="' . h($k) . '">'; ?></datalist>
+<div><button class="btn sm pri" type="submit">Add</button></div></form></details></section>
+<form method="post" data-confirm="<?= h('Move ' . $b['name'] . ' and its contacts to the Bin? You can restore them for 30 days.') ?>"><?= csrf_field() ?><input type="hidden" name="act" value="delete"><button class="btn sm danger" type="submit">Delete this brand</button></form><?php endif; ?>
 <?php
 page_end(['brandlist.js', 'outreach.js']);
