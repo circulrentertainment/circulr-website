@@ -378,6 +378,26 @@ function or_feed_brands(): array
     return $o;
 }
 
+/** Gmail labels: artist, then brand category, then brand. The script reports what it has filed and gets what's waiting. full: also what it needs to sort older labels. */
+function or_labels(array $in): array
+{
+    $done = array_slice(array_filter((array)($in['done'] ?? []), 'is_int'), 0, 500);
+    if ($done) q('UPDATE outreach_contacts SET labelled = 1 WHERE id IN (' . implode(',', array_fill(0, count($done), '?')) . ')', array_values($done));
+    $of = [];
+    foreach (q('SELECT id, name, category FROM outreach_brands')->fetchAll() as $b) $of[or_key($b['name'])] = $b;
+    $o = ['mail' => []];
+    foreach (q("SELECT c.id, c.brands, c.category, c.thread_id, a.name FROM outreach_contacts c JOIN outreach_artists a ON a.id = c.artist_id WHERE a.gmail_labels = 1 AND c.test = 0 AND c.labelled = 0 AND c.thread_id <> '' ORDER BY c.id LIMIT 100")->fetchAll() as $c) {
+        $to = [];
+        foreach (or_brands($c['brands']) as $n) $to[] = [($of[or_key($n)]['category'] ?? '') ?: ($c['category'] ?: 'Other'), $n];
+        $o['mail'][] = ['id' => (int)$c['id'], 'artist' => $c['name'], 'thread' => $c['thread_id'], 'to' => $to];
+    }
+    if (empty($in['full'])) return $o;
+    $mail = [];
+    foreach (q('SELECT brand_id, email FROM outreach_people WHERE email IS NOT NULL')->fetchAll() as $p) $mail[$p['brand_id']][] = strtolower($p['email']);
+    return $o + ['artists' => q('SELECT name, first_name AS first FROM outreach_artists WHERE gmail_labels = 1 ORDER BY name')->fetchAll(), 'cats' => or_all_cats(),
+        'brands' => array_map(function ($b) use ($mail) { return [$b['name'], $b['category'] ?: 'Other', $mail[$b['id']] ?? []]; }, array_values($of))];
+}
+
 /** The tool's name as we write it, or '' when it isn't one we know. */
 function or_tool($t): string
 {

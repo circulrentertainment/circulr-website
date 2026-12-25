@@ -7,7 +7,7 @@ $F = ['name' => ['Full name', 120], 'first_name' => ['First name', 60], 'act' =>
     'instagram' => ['Instagram, such as 50k+ followers', 80], 'ig_url' => ['Instagram link', 250], 'youtube' => ['YouTube, such as 100k+ subscribers', 80], 'yt_url' => ['YouTube link', 250],
     'fit' => ['Why brands should work with them (a full sentence). {category} becomes the brand’s category', 500], 'audience' => ['Their audience (a full sentence, optional)', 500], 'past' => ['Past brand work, one brand on each line, then a colon and the brand categories it suits', 1000],
     'wont_do' => ['Won’t do (use commas), such as Alcohol, Tobacco, Betting', 250], 'note' => ['Private note. Never put in an email', 1000]];
-$v = $a ?: array_fill_keys(array_keys($F), '') + ['gender' => '', 'cats' => '', 'is_exclusive' => 0];
+$v = $a ?: array_fill_keys(array_keys($F), '') + ['gender' => '', 'cats' => '', 'is_exclusive' => 0, 'gmail_labels' => 0];
 $cats = or_brands((string)$v['cats']);
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -18,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     foreach ($F as $k => $x) $v[$k] = $k === 'past' ? or_past_text(or_past_list(post($k, $x[1]))) : ($k === 'note' ? post($k, $x[1]) : preg_replace('/\s+/u', ' ', post($k, $x[1])));
     $v['is_exclusive'] = isset($_POST['is_exclusive']) ? 1 : 0;
+    $v['gmail_labels'] = isset($_POST['gmail_labels']) ? 1 : 0;
     $v['gender'] = isset(OR_GENDERS[post('gender')]) ? post('gender') : '';
     $cats = array_values(array_intersect(or_all_cats(), array_filter((array)($_POST['cats'] ?? []), 'is_string')));
     if ($v['name'] === '' || $v['first_name'] === '' || $v['act'] === '') $err = 'Fill in the name, first name and what they do.';
@@ -26,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (q('SELECT COUNT(*) FROM outreach_artists WHERE name = ? AND id <> ?', [$v['name'], $id])->fetchColumn()) $err = $v['name'] . ' is already here.';
     if (!$err) {
         [, $she, $her] = OR_GENDERS[$v['gender']] ?? OR_GENDERS['other'];
-        $o = ['gender' => $v['gender'], 'she' => $she, 'her' => $her, 'cats' => implode(', ', $cats), 'is_exclusive' => $v['is_exclusive']];
+        $o = ['gender' => $v['gender'], 'she' => $she, 'her' => $her, 'cats' => implode(', ', $cats), 'is_exclusive' => $v['is_exclusive'], 'gmail_labels' => $v['gmail_labels']];
         foreach ($F as $k => $x) $o[$k] = $v[$k];
         if ($a) {
             q('UPDATE outreach_artists SET ' . implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($o))) . ' WHERE id = ?', array_merge(array_values($o), [$id]));
@@ -46,7 +47,7 @@ echo head_row('OUTREACH · ARTIST', $a ? $a['name'] : 'Add an artist', btn(url('
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>'; ?>
 <form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="save">
 <section class="card stack"><h2>About</h2><div class="fields"><?= $in('name') . $in('first_name') . $in('act') ?>
-<label>Gender (sets she, he or they in the emails)<select name="gender"><option value="">Not set</option><?php foreach (OR_GENDERS as $k => $x) echo '<option value="' . $k . '"' . ($v['gender'] === $k ? ' selected' : '') . '>' . h($x[0] . ' (' . $x[1] . ')') . '</option>'; ?></select></label></div><label class="check"><input type="checkbox" name="is_exclusive" value="1"<?= $v['is_exclusive'] ? ' checked' : '' ?>> Exclusive: emails say you exclusively manage them</label></section>
+<label>Gender (sets she, he or they in the emails)<select name="gender"><option value="">Not set</option><?php foreach (OR_GENDERS as $k => $x) echo '<option value="' . $k . '"' . ($v['gender'] === $k ? ' selected' : '') . '>' . h($x[0] . ' (' . $x[1] . ')') . '</option>'; ?></select></label></div><label class="check"><input type="checkbox" name="is_exclusive" value="1"<?= $v['is_exclusive'] ? ' checked' : '' ?>> Exclusive: emails say you exclusively manage them</label><label class="check"><input type="checkbox" name="gmail_labels" value="1"<?= $v['gmail_labels'] ? ' checked' : '' ?>> Gmail labels: file their emails under artist, brand category and brand</label></section>
 <section class="card stack" data-chips><h2>Suitable brand categories</h2><p class="hint">Tick the ones that suit this artist. They come up first in Start Outreach.</p>
 <div class="or-row"><input type="search" data-chipfind placeholder="Search categories" aria-label="Search categories"><button class="linkish" type="button" data-chipall>Select all shown</button><button class="linkish" type="button" data-chipnone>Deselect all</button><span class="hint" data-chipn></span></div>
 <div class="or-chips" role="group" aria-label="Brand categories"><?php foreach (or_all_cats() as $c) echo '<label class="or-chip"><input type="checkbox" name="cats[]" value="' . h($c) . '"' . (in_array($c, $cats, true) ? ' checked' : '') . '><span>' . h($c) . '</span></label>'; ?></div>

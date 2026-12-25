@@ -18,6 +18,7 @@ try {
         case 'next': $out = or_next($run); break;
         case 'result': or_result($in); $out = []; break;
         case 'feed': $out = (!empty($in['contacts']) || !empty($in['none']) ? or_feed_add($in) : []) + (is_array($in['tags'] ?? null) ? ['tagged' => or_feed_tags(array_filter($in['tags'], 'is_array'))] : []) + ['brands' => or_feed_brands()]; break;
+        case 'labels': $out = or_labels($in); break;
         case 'counts': $out = count_api($in); break;
         case 'end': or_set('last', clean_text($in['summary'] ?? '', 300)); $out = []; break;
         default: json_out(['ok' => false, 'error' => 'act'], 400);
