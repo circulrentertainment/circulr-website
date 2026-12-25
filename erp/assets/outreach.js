@@ -70,6 +70,15 @@
     window.addEventListener('pageshow', sum); sum();
   });
 
+  // ---------- Scheduled emails ----------
+  $$('[data-orpl]').forEach(function (f) {
+    var boxes = $$('input[name="ids[]"]', f), say = f.querySelector('[data-n]'), go = $$('button[type="submit"]', f);
+    function sum() { var n = boxes.filter(function (b) { return b.checked; }).length; say.textContent = n ? many(n, 'email', 'emails') + ' selected' : ''; go.forEach(function (b) { b.disabled = !n; }); }
+    boxes.forEach(function (b) { b.addEventListener('change', sum); });
+    $$('[data-tick]', f).forEach(function (b) { b.addEventListener('click', function () { boxes.forEach(function (x) { x.checked = b.dataset.tick === 'all'; }); sum(); }); });
+    window.addEventListener('pageshow', sum); sum();
+  });
+
   // ---------- Follow-ups ----------
   $$('[data-orfu]').forEach(function (f) {
     var boxes = $$('input[name="ids[]"]', f), say = f.querySelector('[data-n]'), send = f.querySelector('[data-sendfu]'), del = f.querySelector('[data-del]'), bin = false;

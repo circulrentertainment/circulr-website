@@ -8,7 +8,7 @@ declare(strict_types=1);
  * account, which asks api/outreach.php what to do. In TEST mode a brand's address is never handed to it.
  */
 
-const OR_STATUSES = ['Draft', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
+const OR_STATUSES = ['Planned', 'Draft', 'Sending', 'Emailed', 'Replied', 'You took over', 'No reply', 'Bounced', 'Held', 'Do not contact'];
 const OR_DEFAULTS = ['angles' => '', 'mode' => 'TEST', 'paused' => '0', 'inbox' => '', 'name' => '', 'first' => '', 'role' => 'founder', 'gap' => '7', 'max' => '4', 'cap' => '30', 'from' => '10', 'until' => '17',
     'subject' => '{artist} x {brand}', 'intro' => '', 'key' => '', 'seen' => '', 'mailbox' => '', 'signature' => '', 'version' => '', 'wanted' => '0', 'run' => '0', 'run_at' => '', 'checked' => '', 'last' => '', 'feed_key' => '', 'feed_seen' => '', 'feed_last' => '', 'reminded' => '', 'counts_at' => '', 'counts_seen' => '', 'line_excl' => '', 'line_other' => '', 'line_pdf' => ''];
 const OR_TOOLS = ['Apollo', 'Lusha', 'Hunter', 'FullEnrich', 'Web research']; // who can find a contact, as written in the sheet
@@ -498,7 +498,7 @@ function or_brand_save(array $b, array $have, array $f): array
     foreach ($have as $i => $p) if (isset($people[$i]) && $p['email'] !== null) $moved[$p['email']] = ['was' => $p] + $people[$i];
     foreach ($mine as $c) {
         $set = $c['new_brands'] === $c['brands'] ? [] : ['brands' => $c['new_brands']];
-        $a = $c['status'] === 'Draft' && $c['approved'] && !$c['archived'] ? or_artist((int)$c['artist_id']) : null;
+        $a = in_array($c['status'], ['Planned', 'Draft'], true) && $c['approved'] && !$c['archived'] ? or_artist((int)$c['artist_id']) : null;
         if (!$a) { if ($set) or_update((int)$c['id'], $set); continue; } // sent or stopped: only the brand's name on the record changes
         $new = $moved[$c['email']] ?? null;
         if ($new && $new['email'] !== null && $new['email'] !== $c['email']) $set['email'] = $new['email'];
@@ -512,7 +512,7 @@ function or_brand_save(array $b, array $have, array $f): array
         elseif (isset($set['brands']) || isset($set['first_name'])) $check++; // worded by hand, so left alone
         $no = or_wont($a, ($set['brands'] ?? $c['brands']) . ' ' . implode(' ', $cats));
         if ($no !== '') { $set += ['status' => 'Held', 'approved' => 0, 'note' => $a['name'] . ' won’t do ' . $no . '.']; $held++; }
-        if (or_update((int)$c['id'], $set, 'Draft')) { $n++; or_log('Details changed', $set + $c); }
+        if (or_update((int)$c['id'], $set, $c['status'])) { $n++; or_log('Details changed', $set + $c); }
     }
     or_log($b['name'] === '' ? 'Brand added' : 'Brand edited', null, $f['name'] . ($b['name'] !== '' && $f['name'] !== $b['name'] ? ' (was ' . $b['name'] . ')' : ''));
     db()->commit();
@@ -544,7 +544,7 @@ function or_reachable(): array
 function or_contacted(int $artist): array
 {
     $o = [];
-    foreach (q("SELECT brands, sent_at, created_at FROM outreach_contacts WHERE artist_id = ? AND archived = 0 AND test = ? AND status <> 'Bounced' AND (sent_at IS NOT NULL OR status IN ('Draft','Sending')) ORDER BY id", [$artist, or_live() ? 0 : 1])->fetchAll() as $c)
+    foreach (q("SELECT brands, sent_at, created_at FROM outreach_contacts WHERE artist_id = ? AND archived = 0 AND test = ? AND status <> 'Bounced' AND (sent_at IS NOT NULL OR status IN ('Planned','Draft','Sending')) ORDER BY id", [$artist, or_live() ? 0 : 1])->fetchAll() as $c)
         foreach (or_brands($c['brands']) as $b) $o[mb_strtolower($b)] = $c['sent_at'] ?: $c['created_at'];
     return $o;
 }
@@ -600,6 +600,92 @@ function or_send(array $a, array $emails, string $subject = '', string $intro = 
     }
     db()->commit();
     return count($emails);
+}
+
+// ---------- emails scheduled for a day ----------
+// Each has its own words. They are always real ones (test = 0): in test mode they simply wait, and nothing leaves.
+
+/** Gives a scheduled email that has nobody to go to the brand's contact, once there is one. */
+function or_planned_fill(): void
+{
+    $l = q("SELECT * FROM outreach_contacts WHERE status = 'Planned' AND archived = 0 AND email = ''")->fetchAll();
+    if (!$l) return;
+    $people = or_reachable(); $ids = [];
+    foreach (q('SELECT id, name FROM outreach_brands')->fetchAll() as $b) $ids[mb_strtolower($b['name'])] = (int)$b['id'];
+    foreach ($l as $c) if ($all = $people[$ids[mb_strtolower($c['brands'])] ?? 0] ?? []) or_update((int)$c['id'], or_planned_to($c, $all), 'Planned');
+}
+
+/** Who a scheduled email goes to: the brand's main contact, the others in CC, and the first name in its words. */
+function or_planned_to(array $c, array $all): array
+{
+    $first = $all[0]['name'] !== '' ? or_first($all[0]['name']) : or_guess($all[0]['email'], $c['brands'])[0];
+    return ['email' => $all[0]['email'], 'cc' => implode(', ', array_column(array_slice($all, 1), 'email')), 'first_name' => $first, 'subject' => str_replace('{first}', $first, $c['subject']), 'body' => str_replace('{first}', $first, $c['body'])];
+}
+
+/** On their day, and only while live, scheduled emails join the ones waiting to go. One whose day has passed waits for a new day. */
+function or_planned_due(): void
+{
+    or_planned_fill();
+    if (!or_live() || or_paused() || !or_hours()) return;
+    foreach (q("SELECT * FROM outreach_contacts WHERE status = 'Planned' AND approved = 1 AND archived = 0 AND test = 0 AND email <> '' AND send_on = ? ORDER BY id", [date('Y-m-d')])->fetchAll() as $c) or_update((int)$c['id'], ['status' => 'Draft'], 'Planned');
+}
+
+/** A day an email can be scheduled for: today or later, Monday to Friday, within a year. Returns Y-m-d or ''. */
+function or_day(string $s): string
+{
+    $d = DateTime::createFromFormat('!Y-m-d', $s);
+    return $d && $d->format('Y-m-d') === $s && $s >= date('Y-m-d') && $s <= date('Y-m-d', strtotime('+1 year')) && (int)$d->format('N') <= 5 ? $s : '';
+}
+
+/**
+ * Loads written emails from a file, one brand on each row. Adds the brand and its contact when they're new.
+ * A brand already scheduled or written to for that artist is left as it is, so the same file can be loaded twice.
+ */
+function or_planned_load(string $file): array
+{
+    $h = fopen($file, 'rb'); $o = ['new' => 0, 'had' => 0, 'brands' => 0, 'people' => 0, 'bad' => []];
+    $head = array_map(function ($t) { return strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string)$t))); }, fgetcsv($h, 0, ',', '"', '"') ?: []);
+    $want = ['artist', 'brand', 'category', 'other categories', 'name', 'title', 'email', 'found by', 'send on', 'subject', 'body'];
+    if ($head !== $want) { fclose($h); return ['error' => 'That isn’t a file of written emails. Choose the .csv file with the columns Artist, Brand, Category and so on.']; }
+    $artists = []; $brands = []; $cats = [];
+    foreach (q('SELECT * FROM outreach_artists')->fetchAll() as $a) $artists[or_key($a['name'])] = $a;
+    foreach (q('SELECT * FROM outreach_brands')->fetchAll() as $b) $brands[or_key($b['name'])] = $b;
+    foreach (or_all_cats() as $c) $cats[or_key($c)] = $c;
+    db()->beginTransaction();
+    for ($i = 0; $i < 200 && ($x = fgetcsv($h, 0, ',', '"', '"')) !== false; $i++) {
+        if ($x === [null]) continue;
+        $x = array_map(function ($t) { return trim((string)$t); }, array_pad($x, 11, ''));
+        $brand = clean_text($x[1], 120); $no = function (string $w) use (&$o, $brand) { $o['bad'][] = ($brand ?: 'A row') . ' (' . $w . ')'; };
+        if (count($x) !== 11 || !mb_check_encoding(implode('', $x), 'UTF-8') || or_key($brand) === '' || strpos($brand, ',') !== false) { $no('the row isn’t complete'); continue; }
+        $a = $artists[or_key($x[0])] ?? null; $day = or_day($x[8]); $e = or_email($x[6]);
+        if (!$a) { $no('artist not in the ERP'); continue; }
+        if ($day === '') { $no('needs a weekday from today on'); continue; }
+        if ($x[6] !== '' && $e === '') { $no('not an email address'); continue; }
+        if ($x[9] === '' || $x[10] === '' || mb_strlen($x[10]) > 5000) { $no('no subject or text, or too long'); continue; }
+        $own = [];
+        foreach (array_merge([$x[2]], or_brands($x[3])) as $c) if (($c = mb_substr(clean_text($c, 60), 0, 60)) !== '') $own[] = $cats[or_key($c)] ?? ($cats[or_key($c)] = $c);
+        $b = $brands[or_key($brand)] ?? null;
+        if (($w = or_wont($a, $brand . ' ' . implode(' ', $b ? or_cats($b) : $own))) !== '') { $no($a['name'] . ' won’t do ' . $w); continue; }
+        if (!$b) {
+            foreach ($own as $c) q('INSERT IGNORE INTO outreach_cats (name) VALUES (?)', [$c]);
+            q('INSERT INTO outreach_brands (name, category, also, created_at) VALUES (?, ?, ?, NOW())', [$brand, $own[0] ?? '', implode(', ', array_slice($own, 1))]);
+            $b = $brands[or_key($brand)] = q('SELECT * FROM outreach_brands WHERE id = ?', [(int)db()->lastInsertId()])->fetch();
+            $o['brands']++;
+        }
+        if ($e !== '' && or_person_add((int)$b['id'], clean_text($x[4], 120), clean_text($x[5], 120), $e, or_tool($x[7]))) $o['people']++;
+        $have = false; $low = mb_strtolower($b['name']);
+        foreach (q("SELECT brands FROM outreach_contacts WHERE artist_id = ? AND archived = 0 AND test = 0 AND status <> 'Bounced'", [$a['id']])->fetchAll(PDO::FETCH_COLUMN) as $l) if (in_array($low, array_map('mb_strtolower', or_brands($l)), true)) $have = true;
+        if ($have) { $o['had']++; continue; }
+        $c = ['brands' => $b['name'], 'category' => $b['category'] !== '' ? $b['category'] : ($own[0] ?? ''), 'first_name' => '{first}']; // kept in the words until there is a name
+        $c = ['subject' => mb_substr(or_fill($x[9], $c, $a), 0, 250), 'body' => or_fill($x[10], $c, $a), 'first_name' => ''] + $c;
+        $id = or_insert($c + ['artist_id' => (int)$a['id'], 'artist_name' => $a['name'], 'email' => '', 'status' => 'Planned', 'approved' => 1, 'test' => 0, 'send_on' => $day]);
+        or_log('Scheduled', ['id' => $id] + $c, $b['name'] . ', for ' . date('j M Y', strtotime($day)));
+        $o['new']++;
+    }
+    fclose($h);
+    or_planned_fill();
+    db()->commit();
+    return $o;
 }
 
 /** Renames a category everywhere. A name that's already in use joins the two. $new = '' takes the category off instead. */
@@ -684,7 +770,7 @@ function or_contact_unbin(array $d): void
     // Its artist may have been renamed, or deleted and put back under a new number, since
     if ($a = or_artist((int)$c['artist_id'])) $c['artist_name'] = $a['name'];
     elseif ($aid = q('SELECT id FROM outreach_artists WHERE name = ?', [$c['artist_name']])->fetchColumn()) $c['artist_id'] = $aid;
-    if ($c['status'] === 'Draft') { $c['status'] = 'Held'; $c['note'] = 'Restored from the Bin. Not sent.'; }
+    if (in_array($c['status'], ['Planned', 'Draft'], true)) { $c['status'] = 'Held'; $c['note'] = 'Restored from the Bin. Not sent.'; }
     $c['approved'] = 0; $c['fu_ready'] = 0;
     $id = bin_insert('outreach_contacts', $c);
     foreach ($d['log'] ?? [] as $l) q('UPDATE outreach_log SET contact_id = ? WHERE id = ? AND contact_id = 0', [$id, $l]);
@@ -722,6 +808,7 @@ function or_hello(array $in): array
     foreach (q("SELECT * FROM outreach_contacts WHERE status = 'Sending' AND job_at < NOW() - INTERVAL 15 MINUTE")->fetchAll() as $c) {
         if (or_update((int)$c['id'], ['status' => 'Held', 'approved' => 0, 'note' => 'Stopped while sending. Look in the outreach Sent folder before trying again.'], 'Sending')) or_log('Held', $c, 'Stopped while sending', (bool)$c['test']);
     }
+    or_planned_due();
     $live = or_live();
     $t = $live ? 0 : 1;
     $new = (int)or_get('version') >= OR_SCRIPT; // an older script would leave out the people in CC
@@ -865,7 +952,7 @@ function or_job(array $c, array $a, string $kind, string $subject, string $body,
     if (!or_update((int)$c['id'], ['status' => 'Sending', 'job' => $job, 'job_kind' => $kind, 'job_at' => date('Y-m-d H:i:s'), 'last_run' => $run, 'fu_ready' => 0], $kind === 'first' ? 'Draft' : 'Emailed')) return null;
     $cc = array_values(array_filter(or_brands((string)$c['cc']), function ($e) use ($c) { return $e !== $c['email'] && or_email($e) !== '' && or_blocked($e) === ''; }));
     $file = $kind === 'first' ? pf_attach($a) : null;
-    if ($kind === 'first' && !$file && or_get('line_pdf') !== '') $body = str_replace([or_fill(or_get('line_pdf'), $c, $a) . ' ', or_fill(or_get('line_pdf'), $c, $a)], '', $body); // never says "attached" when nothing is
+    if ($kind === 'first' && !$file && or_get('line_pdf') !== '') foreach (['her', 'his', 'their'] as $w) { $l = or_fill(str_replace('{their}', $w, or_get('line_pdf')), $c, $a); $body = str_replace([$l . ' ', $l], '', $body); } // never says "attached" when nothing is
     if (!$live) {
         $subject = preg_replace('/^(Re: )?/', '$1[TEST] ', $subject, 1);
         $body = '(Test. In live mode this goes to ' . $c['email'] . ($cc ? ', with ' . implode(', ', $cc) . ' in CC' : '') . ")\n\n" . $body;
@@ -933,6 +1020,7 @@ function or_connected(): bool
 function or_state(array $c): array
 {
     if ($c['archived']) return ['Archived', 'draft'];
+    if ($c['status'] === 'Planned') return [$c['send_on'] < date('Y-m-d') ? 'Day has passed' : ($c['email'] === '' ? 'Needs a contact' : 'Scheduled for ' . date('j M', strtotime($c['send_on']))), $c['send_on'] < date('Y-m-d') || $c['email'] === '' ? 'overdue' : 'part'];
     if ($c['status'] === 'Draft') return ['Waiting to go', 'part'];
     if ($c['status'] === 'Held') return [$c['sent_at'] ? 'Stopped' : 'Not sent', 'draft'];
     if ($c['status'] === 'Emailed' && $c['fu_ready']) return ['Follow-up ' . ($c['followups'] + 1) . ' going out', 'part'];

@@ -16,12 +16,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash($n ? $c['brands'] . ' for ' . $c['artist_name'] . ' is in the Bin. No more follow-ups go out for it.' : 'That changed in the meantime. Nothing was done.', $n ? 'ok' : 'warn');
         redirect('outreach');
     }
-    if ($act === 'save' && $mine && $st === 'Draft') {
+    if ($act === 'save' && $st === 'Planned' && !$c['archived']) {
+        $day = or_day(post('send_on', 10)); $typed = trim(post('email', 190)); $e = or_email($typed); $first = clean_text(post('first', 120), 120);
+        $v = ['subject' => preg_replace('/\s+/u', ' ', post('subject', 250)), 'body' => str_replace("\r\n", "\n", post('body', 5000)), 'send_on' => $day ?: $c['send_on'], 'email' => $e, 'first_name' => $first];
+        if ($first !== '') foreach (['subject', 'body'] as $k) $v[$k] = str_replace('{first}', $first, $v[$k]);
+        $cc = array_values(array_filter(or_brands((string)$c['cc']), function ($x) use ($e) { return $x !== $e; })); $v['cc'] = implode(', ', $cc);
+        if ($day === '') $err = 'Choose a weekday, from today on. Nothing goes at weekends.';
+        elseif ($typed !== '' && $e === '') $err = 'That email address doesn’t look right.';
+        elseif (preg_match('/\{(?!first\})\w+\}/', $v['subject'] . $v['body'])) $err = 'The text still has a {field} that isn’t filled in.';
+        else $err = or_problem(['email' => $e ?: 'x@example.com', 'subject' => str_replace('{first}', 'x', $v['subject']), 'body' => str_replace('{first}', 'x', $v['body'])] + $c, $a);
+        if ($err === '' && $e !== '' && strpos($v['subject'] . $v['body'], '{first}') !== false) $err = 'Type their first name, or take {first} out of the email.';
+        if ($err !== '') { $c = array_merge($c, $v, ['email' => $typed]); }
+        else { $o = $v; $ok = 'Saved. This is what goes to ' . $c['brands'] . ' on ' . date('l j F', strtotime($day)) . '.'; }
+    } elseif ($act === 'replan' && $st === 'Held' && $c['send_on'] && !$c['sent_at'] && !$c['archived'] && $a) { $o = ['status' => 'Planned', 'approved' => 1, 'note' => '']; $ok = $c['send_on'] >= date('Y-m-d') ? 'Scheduled again for ' . date('l j F', strtotime($c['send_on'])) . '.' : 'Its day has passed, so choose a new one below.';
+    } elseif ($act === 'save' && $mine && $st === 'Draft') {
         $v = ['subject' => preg_replace('/\s+/u', ' ', post('subject', 250)), 'body' => str_replace("\r\n", "\n", post('body', 5000))];
         $c = array_merge($c, $v);
         $err = or_problem($c, $a);
         if ($err === '') { $o = $v; $ok = 'Saved. This is what goes out.'; }
-    } elseif ($act === 'hold' && ($st === 'Draft' || in_array($st, ['Emailed', 'No reply'], true))) { $o = ['status' => 'Held', 'approved' => 0, 'fu_ready' => 0, 'next_at' => null, 'note' => $c['sent_at'] ? 'You stopped the follow-ups.' : 'You cancelled this before it went.']; $ok = 'Stopped. Nothing more goes to them about ' . $c['artist_name'] . '.'; }
+    } elseif ($act === 'hold' && ($st === 'Draft' || $st === 'Planned' || in_array($st, ['Emailed', 'No reply'], true))) { $o = ['status' => 'Held', 'approved' => 0, 'fu_ready' => 0, 'next_at' => null, 'note' => $c['sent_at'] ? 'You stopped the follow-ups.' : 'You cancelled this before it went.']; $ok = 'Stopped. Nothing more goes to them about ' . $c['artist_name'] . '.'; }
     elseif ($act === 'resume' && $mine && $st === 'Held' && $c['sent_at']) { $o = ['status' => 'Emailed', 'note' => '', 'next_at' => date('Y-m-d', strtotime('+' . (int)or_get('gap') . ' days'))]; $ok = 'The next follow-up is due in ' . or_get('gap') . ' days.'; }
     elseif ($act === 'retry' && $mine && $a && $st === 'Held' && !$c['sent_at']) { $err = or_problem($c, $a); if ($err === '') { $o = ['status' => 'Draft', 'approved' => 1, 'note' => '']; $ok = 'Back in line to be sent.'; } }
     elseif ($act === 'replied' && in_array($st, ['Emailed', 'No reply'], true)) { $o = ['status' => 'Replied', 'fu_ready' => 0, 'next_at' => null, 'reply_at' => date('Y-m-d H:i:s'), 'note' => 'You marked this as answered.']; $ok = 'Marked as replied.'; }
@@ -31,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ok = $c['email'] . ' won’t be emailed again, for any artist.';
     }
     if ($err === '') {
-        if ($o && or_update($id, $o, $st)) { or_log(['save' => 'Wording changed', 'hold' => 'Stopped', 'resume' => 'Carried on', 'retry' => 'Back in line', 'dnc' => 'Do not contact', 'replied' => 'Marked replied'][$act], $c, '', (bool)$c['test']); flash($ok); }
+        if ($o && or_update($id, $o, $st)) { or_log(['save' => 'Wording changed', 'hold' => 'Stopped', 'resume' => 'Carried on', 'retry' => 'Back in line', 'replan' => 'Scheduled again', 'dnc' => 'Do not contact', 'replied' => 'Marked replied'][$act], $c, '', (bool)$c['test']); flash($ok); }
         else flash($o === null ? 'That changed in the meantime. Nothing was done.' : 'Nothing changed.', 'warn');
         redirect('outreach_contact', ['id' => $id]);
     }
@@ -43,17 +56,22 @@ $one = function (string $act, string $label, string $sure = '', string $cls = ''
     return '<form method="post"' . ($sure !== '' ? ' data-confirm="' . h($sure) . '"' : '') . '>' . csrf_field() . '<input type="hidden" name="act" value="' . $act . '"><button class="btn sm' . $cls . '" type="submit">' . h($label) . '</button></form>';
 };
 $cc = or_brands((string)$c['cc']);
-$edit = $mine && $st === 'Draft';
+if ($st === 'Planned' && $err === '') { or_planned_fill(); $c = or_contact($id); $cc = or_brands((string)$c['cc']); }
+$plan = $st === 'Planned' && !$c['archived'];
+$edit = $plan || ($mine && $st === 'Draft');
 $links = $a ? or_links($a) : [];
 page_start($c['brands'], 'outreach');
-echo head_row('OUTREACH · ' . $c['artist_name'], $c['brands'], btn(url('outreach'), 'Back to Outreach'));
+echo head_row('OUTREACH · ' . $c['artist_name'], $c['brands'], ($c['send_on'] ? btn(url('outreach_planned'), 'Scheduled emails') : '') . btn(url('outreach'), 'Back to Outreach'));
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 ?>
-<section class="card stack"><div class="row-actions"><?= or_chip($c) ?><?= $c['test'] ? '<span class="chip">Test</span>' : '' ?><span><?= h('To ' . $c['email'] . ($cc ? ' · CC ' . implode(', ', $cc) : '')) ?></span></div>
+<section class="card stack"><div class="row-actions"><?= or_chip($c) ?><?= $c['test'] ? '<span class="chip">Test</span>' : '' ?><span><?= h('To ' . ($c['email'] ?: 'nobody yet') . ($cc ? ' · CC ' . implode(', ', $cc) : '')) ?></span></div>
 <?php if ($c['note'] !== ''): ?><p class="hint"><?= h($c['note']) ?></p><?php endif; ?>
 <?php if ($c['sent_at']): ?><p class="hint"><?= h('First email ' . date('j M Y, H:i', strtotime($c['sent_at'])) . '. ' . $c['followups'] . ' of ' . $max . ' follow-ups sent.' . ($c['next_at'] && $st === 'Emailed' && $c['followups'] < $max ? ' Follow-up ' . ($c['followups'] + 1) . ' is due ' . date('j M Y', strtotime($c['next_at'])) . '. You send it from the Outreach page.' : '')) ?></p><?php endif; ?>
+<?php if ($plan): ?><p class="hint"><?= $c['send_on'] < date('Y-m-d') ? 'Its day, ' . h(date('l j F', strtotime($c['send_on']))) . ', has passed, so it won’t go until you choose a new one.' : 'Goes on <b>' . h(date('l j F', strtotime($c['send_on']))) . '</b> from ' . h(or_get('from')) . ':00' . (or_live() ? '' : ', but only if test mode is off by then') . '.' ?><?= $c['email'] === '' ? ' It has no contact yet, so it can’t go. Type one below, or add one to the brand.' : '' ?></p><?php endif; ?>
 <div class="row-actions"><?php
-if ($mine) {
+if ($plan) echo $one('hold', 'Don’t send this');
+if ($st === 'Held' && $c['send_on'] && !$c['sent_at'] && !$c['archived'] && $a) echo $one('replan', 'Schedule it again');
+elseif ($mine && !$plan) {
     if ($st === 'Held' && $c['sent_at']) echo $one('resume', 'Carry on with follow-ups');
     if ($st === 'Held' && !$c['sent_at'] && $a) echo $one('retry', 'Send it after all');
     if (in_array($st, ['Emailed', 'No reply'], true)) echo $one('replied', 'They answered elsewhere');
@@ -66,7 +84,7 @@ if ($st !== 'Sending') echo $one('delete', 'Delete', 'Move this email and its hi
 <section class="card stack"><h2>The email</h2><p class="hint">Subject: <b><?= h($c['subject']) ?></b></p><div class="mailview"><?= or_preview($c['body'], $links, $a ? or_names($a) : []) ?><p class="muted small">[Your Gmail signature]</p></div>
 <?php if ($texts): ?><details><summary>The follow-ups</summary><?php foreach ($texts as $t) echo '<h3>Follow-up ' . (int)$t['n'] . ((int)$c['followups'] >= (int)$t['n'] ? ' (sent)' : '') . '</h3><div class="mailview">' . or_preview(or_fill($t['body'], $c, $a), $links) . '</div>'; ?></details><?php endif; ?></section>
 <?php if ($edit): ?>
-<section class="card stack"><h2>Change it before it goes</h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="save"><label>Subject<input name="subject" value="<?= h($c['subject']) ?>" maxlength="250" required></label><label>Email<textarea name="body" rows="16" maxlength="5000" required><?= h($c['body']) ?></textarea></label><div><button class="btn" type="submit">Save</button></div></form></section>
+<section class="card stack"><h2>Change it before it goes</h2><form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="save"><?php if ($plan): ?><div class="or-row"><label>Goes on<input type="date" name="send_on" value="<?= h($c['send_on']) ?>" min="<?= date('Y-m-d') ?>" required></label><label>First name<input name="first" value="<?= h($c['first_name']) ?>" maxlength="120"></label><label>Goes to<input name="email" type="email" value="<?= h($c['email']) ?>" maxlength="190"></label></div><?php endif; ?><label>Subject<input name="subject" value="<?= h($c['subject']) ?>" maxlength="250" required></label><label>Email<textarea name="body" rows="16" maxlength="5000" required><?= h($c['body']) ?></textarea></label><div><button class="btn" type="submit">Save</button></div></form></section>
 <?php endif; ?>
 <section class="card flush"><div class="card-h"><h2>What happened</h2></div><?php if (!$log): ?><p class="empty">Nothing yet.</p><?php else: ?><div class="tw"><table class="t"><tbody><?php foreach ($log as $r) echo '<tr><td class="nowrap">' . h(date('j M Y, H:i', strtotime($r['at']))) . '</td><td>' . h($r['what']) . '</td><td>' . h($r['detail']) . '</td></tr>'; ?></tbody></table></div><?php endif; ?></section></div>
 <?php

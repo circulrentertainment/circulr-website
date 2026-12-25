@@ -29,7 +29,7 @@ require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
 foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets', 'app'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '41';
+const ERP_ASSET_VER = '42';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -52,7 +52,7 @@ const ERP_PAGES = [
     'quotes' => ['quotes', true], 'quote' => ['quote', true], 'quote_edit' => ['quote_edit', true], 'quote_print' => ['quote_print', true],
     'agreement_text' => ['agreement_text', true], 'contract' => ['contract', true], 'contract_print' => ['contract_print', true], 'docfile' => ['docfile', true],
     'reminders' => ['reminders', true], 'reminder' => ['reminder', true], 'party' => ['party', true], 'statement' => ['statement', true], 'artist' => ['artist', true],
-    'profit' => ['profit', true], 'tds' => ['tds', true], 'outreach_results' => ['outreach_results', true], 'backups' => ['backups', true],
+    'profit' => ['profit', true], 'tds' => ['tds', true], 'outreach_results' => ['outreach_results', true], 'outreach_planned' => ['outreach_planned', true], 'backups' => ['backups', true],
     'users' => ['users', true], 'user_edit' => ['user_edit', true],
     'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true], 'gstcert' => ['gstcert', true],
 ];

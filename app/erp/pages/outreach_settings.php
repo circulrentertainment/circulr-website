@@ -55,7 +55,7 @@ if ($act === 'key') {
     if (or_email($v) === '' && !preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $v)) $err = 'Type an email address, or a company’s domain such as brand.com.';
     else {
         q('INSERT IGNORE INTO outreach_block (value, why, created_at) VALUES (?, ?, NOW())', [$v, post('why', 250)]);
-        $n = q("UPDATE outreach_contacts SET status = 'Do not contact', approved = 0, fu_ready = 0, next_at = NULL, note = 'On the do-not-contact list.' WHERE archived = 0 AND status IN ('Draft','Emailed','Held','No reply') AND (email = ? OR SUBSTRING_INDEX(email, '@', -1) = ?)", [$v, $v])->rowCount();
+        $n = q("UPDATE outreach_contacts SET status = 'Do not contact', approved = 0, fu_ready = 0, next_at = NULL, note = 'On the do-not-contact list.' WHERE archived = 0 AND status IN ('Planned','Draft','Emailed','Held','No reply') AND (email = ? OR SUBSTRING_INDEX(email, '@', -1) = ?)", [$v, $v])->rowCount();
         flash($v . ' won’t be emailed.' . ($n ? ' ' . $n . ($n === 1 ? ' outreach' : ' outreaches') . ' stopped.' : '')); redirect('outreach_settings');
     }
 } elseif ($act === 'unblock') {

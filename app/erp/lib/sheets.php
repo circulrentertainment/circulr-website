@@ -128,8 +128,8 @@ function count_spread(array $use): array
         if ($swap) { // the same number inside their sentences and in emails that haven't gone yet
             foreach (['fit', 'audience'] as $c) if (($t = strtr((string)$a[$c], $swap)) !== $a[$c] && mb_strlen($t) <= 500) $set[$c] = $t;
             foreach (['say', 'aud'] as $c) if (($t = strtr($p[$c], $swap)) !== $p[$c]) { $p[$c] = $t; $pf = true; }
-            foreach (q("SELECT id, subject, body FROM outreach_contacts WHERE artist_id = ? AND status IN ('Draft', 'Held') AND sent_at IS NULL", [$a['id']])->fetchAll() as $m) {
-                if (($b = strtr((string)$m['body'], $swap)) !== $m['body']) q("UPDATE outreach_contacts SET body = ? WHERE id = ? AND status IN ('Draft', 'Held')", [$b, $m['id']]);
+            foreach (q("SELECT id, subject, body FROM outreach_contacts WHERE artist_id = ? AND status IN ('Planned', 'Draft', 'Held') AND sent_at IS NULL", [$a['id']])->fetchAll() as $m) {
+                if (($b = strtr((string)$m['body'], $swap)) !== $m['body']) q("UPDATE outreach_contacts SET body = ? WHERE id = ? AND status IN ('Planned', 'Draft', 'Held')", [$b, $m['id']]);
             }
         }
         if ($pf) $set['pf'] = json_encode($p, JSON_UNESCAPED_UNICODE);

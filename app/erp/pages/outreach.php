@@ -63,6 +63,9 @@ $card = function (string $r, string $title, string $sub, string $cls = ''): stri
 page_start('Outreach', 'outreach');
 echo head_row('BRANDS · ONLY YOU CAN SEE THIS', 'Outreach', btn(url('outreach_results'), 'Results') . btn(url('outreach_settings'), 'Settings'));
 echo or_state_card();
+or_planned_fill();
+$plan = q("SELECT COUNT(*) n, MIN(send_on) d, SUM(email = '') e FROM outreach_contacts WHERE status = 'Planned' AND archived = 0 AND send_on >= CURDATE()")->fetch();
+if ($plan['n']) echo '<div class="flash info or-state"><span><b>' . $plan['n'] . ($plan['n'] == 1 ? ' email is' : ' emails are') . ' scheduled.</b> The first ' . h('is for ' . date('l j F', strtotime($plan['d']))) . '.' . ($plan['e'] ? ' ' . $plan['e'] . ' still ' . ($plan['e'] == 1 ? 'needs' : 'need') . ' a contact.' : '') . ($live ? '' : ' Nothing goes while test mode is on.') . '</span>' . btn(url('outreach_planned'), 'See and edit') . '</div>';
 ?>
 <nav class="or-gos" aria-label="Outreach"><?= $card('outreach_start', 'Start Outreach', 'Pick an artist and brands, then send', ' pri')
     . $card('outreach_brands', 'Brand & Category Manager', $nB . ' brands in ' . count(or_all_cats()) . ' categories')
@@ -91,7 +94,7 @@ $is = function (array $c, string $s) use ($due): bool {
         case 'due': return $due($c);
         case 'going': return $c['status'] === 'Emailed';
         case 'replied': return in_array($c['status'], ['Replied', 'You took over'], true);
-        case 'wait': return in_array($c['status'], ['Draft', 'Sending'], true) || $c['fu_ready'];
+        case 'wait': return in_array($c['status'], ['Planned', 'Draft', 'Sending'], true) || $c['fu_ready'];
         case 'ended': return $c['status'] === 'No reply';
         case 'bounced': return $c['status'] === 'Bounced';
         default: return in_array($c['status'], ['Held', 'Do not contact'], true);
