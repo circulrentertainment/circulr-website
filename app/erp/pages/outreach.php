@@ -68,6 +68,7 @@ $plan = q("SELECT COUNT(*) n, MIN(send_on) d, SUM(email = '') e FROM outreach_co
 if ($plan['n']) echo '<div class="flash info or-state"><span><b>' . $plan['n'] . ($plan['n'] == 1 ? ' email is' : ' emails are') . ' scheduled.</b> The first ' . h('is for ' . date('l j F', strtotime($plan['d']))) . '.' . ($plan['e'] ? ' ' . $plan['e'] . ' still ' . ($plan['e'] == 1 ? 'needs' : 'need') . ' a contact.' : '') . ($live ? '' : ' Nothing goes while test mode is on.') . '</span>' . btn(url('outreach_planned'), 'See and edit') . '</div>';
 ?>
 <nav class="or-gos" aria-label="Outreach"><?= $card('outreach_start', 'Start Outreach', 'Pick an artist and brands, then send', ' pri')
+    . $card('outreach_planned', 'Scheduled Emails', $plan['n'] ? $plan['n'] . ' waiting for their day' : 'Load, edit and schedule emails')
     . $card('outreach_brands', 'Brand & Category Manager', $nB . ' brands in ' . count(or_all_cats()) . ' categories')
     . $card('outreach_artists', 'Manage Artists', $nA . ' artists' . ($need ? ', ' . $need . ' need details' : ''))
     . $card('outreach_mode', $live ? 'Test Mode is OFF' : 'Test Mode is ON', $live ? 'Emails go to real brands. Change' : 'Emails only come to you. Change', $live ? ' live' : ' test') ?></nav>
