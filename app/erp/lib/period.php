@@ -68,14 +68,17 @@ function period_get(string $default): array
         'file' => trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($label)), '-')];
 }
 
-/** The picker. $keep holds the page's other choices (status, category), so they stay when the period changes. */
-function period_bar(string $route, array $p, array $keep = []): string
+/** The quick choices: each period's key and name. */
+function period_quick(): array
 {
-    $keep = array_filter($keep, function ($v) { return (string)$v !== ''; });
     $y = fy_start_year();
-    $pills = ['month' => 'Current month', 'last' => 'Previous month', 'fy0' => 'FY ' . fy_range($y)[0], 'fy1' => 'FY ' . fy_range($y - 1)[0], 'fy2' => 'FY ' . fy_range($y - 2)[0], 'all' => 'All dates'];
-    $o = '<section class="period" aria-label="Period"><div class="filters">';
-    foreach ($pills as $k => $l) $o .= '<a class="pill' . ($k === $p['key'] ? ' on" aria-current="true' : '') . '" href="' . h(url($route, $keep + ['per' => $k])) . '">' . h($l) . '</a>';
+    return ['month' => 'Current month', 'last' => 'Previous month', 'fy0' => 'FY ' . fy_range($y)[0], 'fy1' => 'FY ' . fy_range($y - 1)[0], 'fy2' => 'FY ' . fy_range($y - 2)[0], 'all' => 'All dates'];
+}
+
+/** The two small forms: any other month or quarter, and dates of your own. */
+function period_forms(string $route, array $p, array $keep = []): string
+{
+    $y = fy_start_year();
     $hidden = '<input type="hidden" name="p" value="' . h($route) . '">';
     foreach ($keep as $k => $v) $hidden .= '<input type="hidden" name="' . h($k) . '" value="' . h($v) . '">';
     $opts = '<option value="q0"' . ($p['key'] === 'q0' ? ' selected' : '') . '>This quarter (' . h(period_quarter(0)[2]) . ')</option>'
@@ -88,11 +91,27 @@ function period_bar(string $route, array $p, array $keep = []): string
         $opts .= '<option value="' . date('Y-m', $t) . '"' . ($sel ? ' selected' : '') . '>' . date('F Y', $t) . '</option>';
     }
     if (!$found && preg_match('/^\d{4}-\d{2}$/', $p['key'])) { $found = true; $opts .= '<option value="' . h($p['key']) . '" selected>' . h($p['label']) . '</option>'; }
-    $o .= '</div><div class="filters"><form class="filters" method="get">' . $hidden . '<label class="inline">More <select name="per" data-autosubmit' . ($found ? ' class="on"' : '') . '>'
+    return '<form class="filters" method="get">' . $hidden . '<label class="inline">More <select name="per" data-autosubmit' . ($found ? ' class="on"' : '') . '>'
         . ($found ? '' : '<option value="' . h($p['key'] === 'custom' ? 'all' : $p['key']) . '" selected>Other month or quarter…</option>') . $opts . '</select></label><noscript><button class="btn sm" type="submit">Show</button></noscript></form>'
         . '<form class="filters" method="get">' . $hidden . '<input type="hidden" name="per" value="custom">'
         . '<label class="inline">From <input type="date" name="from" value="' . h($p['from']) . '"></label><label class="inline">To <input type="date" name="to" value="' . h($p['to']) . '"></label>'
-        . '<button class="btn sm" type="submit">Show dates</button></form></div>'
+        . '<button class="btn sm" type="submit">Show dates</button></form>';
+}
+
+/** The same choices in one button, for pages that should stay uncluttered. */
+function period_menu(string $route, array $p): string
+{
+    $o = '';
+    foreach (period_quick() as $k => $l) $o .= '<a' . ($k === $p['key'] ? ' class="on" aria-current="true"' : '') . ' href="' . h(url($route, ['per' => $k])) . '">' . h($l) . '</a>';
+    return '<details class="dh-menu" data-pop><summary class="btn" aria-label="' . h('Period: ' . $p['label']) . '">' . h($p['label']) . '</summary><div class="dh-pop">' . $o . '<div class="dh-more">' . period_forms($route, $p) . '</div></div></details>';
+}
+
+/** The picker. $keep holds the page's other choices (status, category), so they stay when the period changes. */
+function period_bar(string $route, array $p, array $keep = []): string
+{
+    $keep = array_filter($keep, function ($v) { return (string)$v !== ''; });
+    $o = '<section class="period" aria-label="Period"><div class="filters">';
+    foreach (period_quick() as $k => $l) $o .= '<a class="pill' . ($k === $p['key'] ? ' on" aria-current="true' : '') . '" href="' . h(url($route, $keep + ['per' => $k])) . '">' . h($l) . '</a>';
+    return $o . '</div><div class="filters">' . period_forms($route, $p, $keep) . '</div>'
         . '<p class="period-now">Showing <b>' . h($p['label']) . '</b>' . ($p['from'] !== '' && $p['to'] !== '' && $p['key'] !== 'custom' ? ' <span class="muted">(' . h(nice_date($p['from'])) . ' to ' . h(nice_date($p['to'])) . ')</span>' : '') . '</p></section>';
-    return $o;
 }

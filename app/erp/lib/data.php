@@ -245,3 +245,24 @@ function party_use_count(int $id): int
 {
     return (int)q('SELECT COUNT(*) FROM erp_invoices WHERE party_id = ?', [$id])->fetchColumn();
 }
+
+/** What the business sold, bought and spent between two dates, before GST. Used by the dashboard and the Profit page. */
+function business_totals(string $from, string $to): array
+{
+    $sum = function (string $kind) use ($from, $to): array {
+        return q("SELECT COUNT(*) n, COALESCE(SUM(taxable),0) taxable FROM erp_invoices
+                  WHERE kind = ? AND status IN ('issued','paid') AND inv_date BETWEEN ? AND ?", [$kind, $from, $to])->fetch();
+    };
+    $s = $sum('sale');
+    $p = $sum('purchase');
+    // Event vouchers are sales too. Credit and debit notes dated in the period change its sales and purchases.
+    $v = voucher_sum(voucher_groups(voucher_where($from, $to), false));
+    $exp = expense_rows($from, $to);
+    $o = ['sales' => (float)$s['taxable'] + notes_sum(notes_between('sale', $from, $to))['amount'] + $v['taxable'], 'invoices' => (int)$s['n'], 'vouchers' => (int)$v['n'],
+        'purchases' => (float)$p['taxable'] + notes_sum(notes_between('purchase', $from, $to))['amount'], 'bills' => (int)$p['n'],
+        'expenses' => (float)array_sum(array_map('expense_cost', $exp)), 'spent' => count($exp),
+        'commission' => (float)array_sum(array_column(commission_rows($from, $to), 'commission')), 'other' => (float)bank_income($from, $to)];
+    $o['margin'] = $o['sales'] - $o['purchases'];
+    $o['left'] = $o['margin'] + $o['commission'] + $o['other'] - $o['expenses'];
+    return $o;
+}

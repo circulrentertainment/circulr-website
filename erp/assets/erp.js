@@ -112,6 +112,10 @@
   $$('button[data-confirm]').forEach(function (b) {
     b.addEventListener('click', function (e) { if (!window.confirm(b.getAttribute('data-confirm'))) e.preventDefault(); });
   });
+  // Menus that open from a button: one at a time, and a click elsewhere or Esc closes them.
+  var shut = function (keep) { $$('details[data-pop][open]').forEach(function (d) { if (d !== keep) d.open = false; }); };
+  document.addEventListener('click', function (e) { shut(e.target.closest ? e.target.closest('details[data-pop]') : null); });
+  document.addEventListener('keydown', function (e) { var d = e.key === 'Escape' && document.querySelector('details[data-pop][open]'); if (d) { shut(); d.querySelector('summary').focus(); } });
   $$('select[data-autosubmit]').forEach(function (s) { s.addEventListener('change', function () { s.form.submit(); }); });
 
   // Outreach: the category and brand dropdowns follow each other
