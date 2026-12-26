@@ -43,7 +43,7 @@ $in = function (string $k) use ($F, $v): string {
     return '<label' . ($n >= 500 ? ' class="span2"' : '') . '>' . h($l) . ($n >= 500 ? '<textarea name="' . $k . '" rows="3" maxlength="' . $n . '">' . h($k === 'past' ? or_past_text(or_past_list($v[$k]), "\n") : $v[$k]) . '</textarea>' : '<input name="' . $k . '" value="' . h($v[$k]) . '" maxlength="' . $n . '"' . (in_array($k, ['name', 'first_name', 'act'], true) ? ' required' : '') . '>') . '</label>';
 };
 page_start($a ? $a['name'] : 'Add an artist', 'outreach');
-echo head_row('OUTREACH · ARTIST', $a ? $a['name'] : 'Add an artist', btn(url('outreach_artists'), 'Back to artists')) . ($a ? pf_tabs($a, 'edit') : '');
+echo head_row('ARTISTS', $a ? $a['name'] : 'Add an artist', btn(url('outreach_artists'), 'Back to artists')) . ($a ? pf_tabs($a, 'edit') : '');
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>'; ?>
 <form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="save">
 <section class="card stack"><h2>About</h2><div class="fields"><?= $in('name') . $in('first_name') . $in('act') ?>

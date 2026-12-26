@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect($r ? 'party' : 'parties', $r ? ['id' => $id] : []);
     }
 }
-page_start($r ? 'Edit' : 'New', 'parties');
+page_start($r ? 'Edit' : 'New', $v['kind'] === 'vendor' ? 'vendors' : 'clients');
 echo head_row('CLIENTS & VENDORS', $r ? $r['name'] : ($v['kind'] === 'vendor' ? 'New vendor' : 'New client'));
 if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 ?>

@@ -126,7 +126,7 @@ $make = array_values(array_map(function ($a) { return ['id' => (int)$a['id'], 'n
 $rows = array_filter($all, function ($a) use ($s, $c, $need) { return ($s === '' || mb_stripos($a['name'] . ' ' . $a['act'] . ' ' . $a['cats'] . ' ' . $a['note'], $s) !== false) && ($c === '' || in_array($c, or_brands((string)$a['cats']), true)) && (!$need || or_missing($a)); });
 $bare = array_filter($all, function ($a) use ($st) { return $st[(int)$a['id']] === 'none'; });
 page_start('Manage Artists', 'outreach');
-echo '<link rel="stylesheet" href="/erp/assets/profile.css?v=' . ERP_ASSET_VER . '">' . head_row('OUTREACH', 'Manage Artists', btn(url('outreach'), 'Back to Outreach') . btn(url('outreach_sheets'), 'Quote Sheets') . btn(url('outreach_counts'), 'Follower counts') . btn(url('outreach_artist'), '+ Add an artist', true)) . pf_auto();
+echo '<link rel="stylesheet" href="/erp/assets/profile.css?v=' . ERP_ASSET_VER . '">' . head_row('ARTISTS', 'Manage Artists', btn(url('outreach'), 'Back to Outreach') . btn(url('outreach_sheets'), 'Quote Sheets') . btn(url('outreach_counts'), 'Follower counts') . btn(url('outreach_artist'), '+ Add an artist', true)) . pf_auto();
 ?>
 <?php if ($bare) echo '<p class="flash warn">No profile PDF until you add a photo: ' . implode(', ', array_map(function ($a) { return '<a href="' . h(url('outreach_profile', ['id' => $a['id']])) . '">' . h($a['name']) . '</a>'; }, $bare)) . '</p>'; ?>
 <form class="filters" method="get"><input type="hidden" name="p" value="outreach_artists"><?php if ($need) echo '<input type="hidden" name="need" value="1">'; ?>

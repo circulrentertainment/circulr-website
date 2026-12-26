@@ -59,8 +59,9 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
   <section class="card flush" data-perms>
     <div class="card-h acc-head"><h2>What they can do</h2><div class="row-actions"><button type="button" class="btn sm" data-preset="view">View everything</button><button type="button" class="btn sm" data-preset="all">Allow everything</button><button type="button" class="btn sm" data-preset="">Clear</button></div></div>
     <div class="tw"><table class="t acc"><thead><tr><th scope="col">Section</th><?php foreach (ACCESS_OPS as $l) echo '<th scope="col" class="c">' . $l . '</th>'; ?><th scope="col" class="c">All</th></tr></thead><tbody>
-    <?php $inGroup = array_merge(...array_values(ERP_NAV_GROUPS)); // the same pages, names and order as the menu
-    foreach (['' => array_diff(array_keys(ERP_NAV), $inGroup)] + ERP_NAV_GROUPS as $group => $pages):
+    <?php // the same pages, names and order as the menu. Clients and vendors are one list, so they share a row
+    foreach (['' => ['dashboard']] + ERP_NAV_GROUPS as $group => $pages):
+      $pages = array_filter(array_map(function ($a) { return $a === 'clients' ? 'parties' : $a; }, $pages), function ($a) { return $a !== 'vendors'; });
       if ($group !== '') echo '<tr class="acc-g"><th scope="colgroup" colspan="6">' . h($group) . '</th></tr>';
       foreach ($pages as $a):
         if (!isset(ACCESS_AREAS[$a])) { echo '<tr><th scope="row">' . h(ERP_NAV[$a]) . '</th><td class="c muted small" colspan="5">Only you</td></tr>'; continue; }

@@ -12,7 +12,7 @@ $quotes = can('quotes') ? quote_rows('q.party_id = ?', [$id]) : [];
 $rows = $seeInv || $seeBill ? statement_rows($id) : [];
 $live = function (array $l, string $k): float { return array_sum(array_map(function ($r) use ($k) { return in_array($r['status'], ['issued', 'paid'], true) ? (float)$r[$k] : 0.0; }, $l)); };
 $bal = array_sum(array_column($rows, 'amt'));
-page_start($p['name'], 'parties');
+page_start($p['name'], $p['kind'] === 'vendor' ? 'vendors' : 'clients');
 echo head_row(strtoupper($p['kind'] === 'both' ? 'Client and vendor' : $p['kind']), $p['name'], btn(url('party_edit', ['id' => $id]), 'Edit') . ($p['kind'] !== 'vendor' && can('deals', 'add') ? btn(url('deal_edit', ['party' => $id]), '+ Deal') : '') . ($seeInv || $seeBill ? btn(url('statement', ['id' => $id]), 'Statement to send', true) : '')); ?>
 <div class="kpis"><?php if ($seeInv || $seeBill): ?><div class="kpi dark"><div class="lab">Balance today</div><div class="val"><?= money(abs($bal)) ?></div><div class="sub"><?= h(abs($bal) <= 0.005 ? 'All settled' : ($bal > 0 ? 'They owe you' : 'You owe them')) ?></div></div><?php endif; ?>
 <?php if ($sales): ?><div class="kpi"><div class="lab">Billed to them</div><div class="val"><?= money($live($sales, 'total')) ?></div><div class="sub">Received <?= money($live($sales, 'paid')) ?><?= $live($sales, 'tds') > 0 ? ' · TDS ' . money($live($sales, 'tds')) : '' ?></div></div><?php endif; ?>

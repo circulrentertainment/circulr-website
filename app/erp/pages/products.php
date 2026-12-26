@@ -27,8 +27,8 @@ $total = (int)q('SELECT COUNT(*) FROM erp_products')->fetchColumn();
 
 $pf = can('outreach') ? q('SELECT name, id FROM outreach_artists')->fetchAll(PDO::FETCH_KEY_PAIR) : [];
 $pf = array_combine(array_map('name_key', array_keys($pf)), $pf);
-page_start('Artists & services', 'products');
-echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Artists & services',
+page_start('Fees & services', 'products');
+echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Fees & services',
     (can('outreach') ? btn(url('outreach_fees'), 'Fees from a quote sheet') . btn(url('outreach_sheets'), 'Quote Sheets') : '') . '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="import"><button class="btn" type="submit">Import from website roster</button></form>'
     . btn(url('product_edit'), '+ Add artist or service', true));
 ?>

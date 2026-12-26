@@ -36,7 +36,7 @@ foreach ($past as $x) foreach ($x[1] as $c) $cats[$c] = $c;
 natcasesort($cats);
 page_start($a['name'] . ' profile', 'outreach');
 echo '<link rel="stylesheet" href="/erp/assets/profile.css?v=' . ERP_ASSET_VER . '">';
-echo head_row('OUTREACH · ARTIST PROFILE', $a['name'], btn(url('outreach_artists'), 'Back to artists')) . pf_tabs($a, 'pdf');
+echo head_row('ARTISTS · PROFILE PDF', $a['name'], btn(url('outreach_artists'), 'Back to artists')) . pf_tabs($a, 'pdf');
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>'; else echo pf_keep_box($a); ?>
 <div class="pf-edit"><form method="post" enctype="multipart/form-data" class="stack" data-pf-form><?= csrf_field() ?>
 <section class="card stack"><h2>Photo</h2>

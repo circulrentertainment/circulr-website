@@ -42,31 +42,42 @@ function get_int(string $k): int
 
 const ERP_NAV = [
     'dashboard' => 'Dashboard', 'deals' => 'Deals', 'calendar' => 'Artist calendar', 'quotes' => 'Quotes', 'invoices' => 'Sales invoices', 'reminders' => 'Payment reminders', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book', 'bank' => 'Bank statement',
-    'products' => 'Artists & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings', 'visitors' => 'Website visitors', 'outreach' => 'Outreach',
+    'products' => 'Fees & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings', 'visitors' => 'Website visitors', 'outreach' => 'Overview',
     'profit' => 'Profit', 'tds' => 'TDS', 'reports' => 'GST reports', 'settings' => 'Settings', 'users' => 'Users', 'backups' => 'Backups', 'bin' => 'Bin',
+    'outreach_start' => 'Start Outreach', 'outreach_planned' => 'Scheduled Emails', 'outreach_brands' => 'Brands & categories', 'outreach_artists' => 'Manage Artists', 'outreach_sheets' => 'Quote Sheets', 'outreach_counts' => 'Follower counts',
 ];
-// The menu's sections. A page that is in none of them stands on its own above them, as the Dashboard does.
+// The menu's sections. The Dashboard stands on its own above them.
 const ERP_NAV_GROUPS = [
-    'Sales' => ['deals', 'calendar', 'quotes', 'bookings', 'parties', 'products'],
-    'Money' => ['invoices', 'reminders', 'bills', 'vouchers', 'commissions', 'expenses', 'cash', 'bank'],
-    'Reports' => ['profit', 'tds', 'reports'],
-    'Outreach & website' => ['outreach', 'visitors'],
+    'Sales' => ['deals', 'quotes', 'bookings', 'invoices', 'reminders', 'vouchers', 'clients'],
+    'Purchases' => ['bills', 'expenses', 'vendors'],
+    'Artists' => ['outreach_artists', 'calendar', 'products', 'outreach_sheets', 'outreach_counts'],
+    'Bank & cash' => ['bank', 'cash', 'commissions'],
+    'Reports' => ['profit', 'reports', 'tds', 'visitors'],
+    'Outreach' => ['outreach', 'outreach_start', 'outreach_planned', 'outreach_brands'],
     'Admin' => ['settings', 'users', 'backups', 'bin'],
 ];
+// One page that is two items of the menu, each opening on its own part.
+const ERP_NAV_PARTS = ['clients' => ['parties', ['k' => 'client'], 'Clients'], 'vendors' => ['parties', ['k' => 'vendor'], 'Vendors']];
+// Pages that belong to another item of the menu than Outreach's own.
+const ERP_NAV_UNDER = ['outreach_artists' => 'outreach_artists', 'outreach_artist' => 'outreach_artists', 'outreach_profile' => 'outreach_artists', 'outreach_sheets' => 'outreach_sheets', 'outreach_sheet' => 'outreach_sheets',
+    'outreach_counts' => 'outreach_counts', 'outreach_start' => 'outreach_start', 'outreach_planned' => 'outreach_planned', 'outreach_brands' => 'outreach_brands', 'outreach_brand' => 'outreach_brands'];
 
 /** The menu, with only the pages this person may open. The section you are in is open; erp.js remembers the others. */
 function nav_html(string $active): string
 {
-    $may = array_filter(ERP_NAV, function ($r) { return access_ok(access_needs($r, [])); }, ARRAY_FILTER_USE_KEY);
-    $link = function (string $r) use ($may, $active): string {
-        return '<a href="' . h(url($r)) . '"' . ($r === $active ? ' class="on" aria-current="page"' : '') . '>' . h($may[$r]) . '</a>';
+    if ($active === 'outreach') $active = ERP_NAV_UNDER[is_string($_GET['p'] ?? null) ? $_GET['p'] : ''] ?? $active;
+    $item = function (string $k): array { return ERP_NAV_PARTS[$k] ?? [$k, [], ERP_NAV[$k]]; };
+    $may = function (string $k) use ($item): bool { return access_ok(access_needs($item($k)[0], [])); };
+    $link = function (string $k) use ($item, $active): string {
+        [$r, $q, $l] = $item($k);
+        return '<a href="' . h(url($r, $q)) . '"' . ($k === $active ? ' class="on" aria-current="page"' : '') . '>' . h($l) . '</a>';
     };
-    $o = implode('', array_map($link, array_diff(array_keys($may), array_merge(...array_values(ERP_NAV_GROUPS)))));
-    foreach (ERP_NAV_GROUPS as $name => $in) {
-        $in = array_values(array_filter($in, function ($r) use ($may) { return isset($may[$r]); }));
-        if (!$in) continue;
+    $groups = array_filter(array_map(function ($in) use ($may) { return array_values(array_filter($in, $may)); }, ERP_NAV_GROUPS));
+    $few = array_sum(array_map('count', $groups)) <= 8;
+    $o = $may('dashboard') ? $link('dashboard') : '';
+    foreach ($groups as $name => $in) {
         $here = in_array($active, $in, true);
-        $o .= '<details data-nav="' . h($name) . '"' . ($here ? ' data-here' : '') . ($here || count($may) <= 8 ? ' open' : '') . '><summary>' . h($name) . '</summary>' . implode('', array_map($link, $in)) . '</details>';
+        $o .= '<details data-nav="' . h($name) . '"' . ($here ? ' data-here' : '') . ($here || $few ? ' open' : '') . '><summary>' . h($name) . '</summary>' . implode('', array_map($link, $in)) . '</details>';
     }
     return $o;
 }
