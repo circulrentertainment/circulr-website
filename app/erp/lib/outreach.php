@@ -589,13 +589,16 @@ function or_send(array $a, array $emails, string $subject = '', string $intro = 
 {
     db()->beginTransaction();
     // Which wording was used, before the names were filled in, so the results page can compare them
-    $w = null;
-    if ($intro !== '') {
+    $word = function (string $subject, string $intro): ?int {
+        if ($intro === '') return null;
         q('INSERT IGNORE INTO outreach_wordings (hash, subject, intro, first_at) VALUES (?, ?, ?, NOW())', [sha1($subject . "\n" . $intro), $subject, $intro]);
-        $w = (int)q('SELECT id FROM outreach_wordings WHERE hash = ?', [sha1($subject . "\n" . $intro)])->fetchColumn() ?: null;
-    }
+        return (int)q('SELECT id FROM outreach_wordings WHERE hash = ?', [sha1($subject . "\n" . $intro)])->fetchColumn() ?: null;
+    };
+    $w = $word($subject, $intro); $b = null;
     foreach ($emails as $e) {
-        $e['id'] = or_insert($e + ['artist_id' => (int)$a['id'], 'artist_name' => $a['name'], 'status' => 'Draft', 'approved' => 1, 'test' => or_live() ? 0 : 1, 'wording_id' => $w]);
+        unset($e['edited']);
+        if (($e['ab_side'] ?? '') === 'B' && $b === null) { $t = ab_test((int)$e['ab_test']); $b = $word($t['subject_b'], $t['intro_b']); }
+        $e['id'] = or_insert($e + ['artist_id' => (int)$a['id'], 'artist_name' => $a['name'], 'status' => 'Draft', 'approved' => 1, 'test' => or_live() ? 0 : 1, 'wording_id' => ($e['ab_side'] ?? '') === 'B' ? $b : $w]);
         or_log('Outreach started', $e, $e['brands'], !or_live());
     }
     db()->commit();

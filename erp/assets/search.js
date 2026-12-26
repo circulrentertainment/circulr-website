@@ -1,7 +1,7 @@
 /* The search box at the top of every page: results appear while typing. Arrows and Enter choose one, / or Ctrl+K opens it. */
 (function () {
   'use strict';
-  var box = document.querySelector('[data-find]');
+  var box = document.querySelector('[data-gfind]');
   if (!box) return;
   var inp = box.querySelector('input[type=search]'), list = box.querySelector('[data-find-r]'), shut = box.querySelector('[data-find-x]'), opener = document.querySelector('[data-find-open]');
   var timer = 0, asked = 0, at = -1, last = null, stop = null;

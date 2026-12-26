@@ -22,17 +22,17 @@
     x.out.hidden = !list.length && !none;
     if (x.out.hidden) return;
     if (list.length) {
-      var h = document.createElement('span'); h.className = 'fees-h'; h.textContent = 'From your quote sheets'; x.out.appendChild(h);
+      var h = document.createElement('span'); h.className = 'qfees-h'; h.textContent = 'From your quote sheets'; x.out.appendChild(h);
       list.forEach(function (e) {
         var b = document.createElement('button'), on = hit === e && num(x.rate.value) === e[1], a = document.createElement('span'), c = document.createElement('b');
-        b.type = 'button'; b.className = 'fee' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on);
+        b.type = 'button'; b.className = 'qfee' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on);
         a.textContent = e[0]; c.textContent = inr(e[1]); b.appendChild(a); b.appendChild(c);
         b.addEventListener('click', function () {
           var y = parts(row);
           if (y.typed) { y.typed.value = e[0]; y.typed.hidden = true; }
           y.sel.value = e[0];
           set(y, String(e[1])); paint(row);
-          var again = row.querySelector('.fee.on'); if (again) again.focus();
+          var again = row.querySelector('.qfee.on'); if (again) again.focus();
         });
         x.out.appendChild(b);
       });

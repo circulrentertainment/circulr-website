@@ -79,6 +79,39 @@
     window.addEventListener('pageshow', sum); sum();
   });
 
+  // ---------- Check and send: changing one email ----------
+  var keep = document.querySelector('[data-oredits]');
+  if (keep) {
+    var ed = keep.value ? JSON.parse(keep.value) : {};
+    $$('[data-oredit]').forEach(function (b) { b.addEventListener('click', function () {
+      var d = b.closest('details'), box = d.querySelector('.or-ed'), k = d.dataset.m, first = ed[k], was = JSON.parse(b.dataset.oredit);
+      var f = [['Subject', 'input'], ['Email', 'textarea']].map(function (x, i) {
+        var l = document.createElement('label'), e = document.createElement(x[1]);
+        l.textContent = x[0]; if (i) { e.rows = 14; e.maxLength = 5000; } else e.maxLength = 250;
+        e.value = was[i]; l.appendChild(e); box.appendChild(l); return e;
+      });
+      function save() { if (f[0].value === was[0] && f[1].value === was[1]) { if (first) ed[k] = first; else delete ed[k]; } else ed[k] = [f[0].value, f[1].value]; keep.value = Object.keys(ed).length ? JSON.stringify(ed) : ''; }
+      f.forEach(function (e) { e.addEventListener('input', save); });
+      box.hidden = false; d.querySelector('.mailview').hidden = true; b.hidden = true; f[0].focus();
+    }); });
+    $$('[data-abflip]').forEach(function (b) { b.addEventListener('click', function () { var h = b.form.elements.ab; h.value = h.value === '0' ? '1' : '0'; }); });
+  }
+
+  // ---------- A new A/B test ----------
+  var nt = document.querySelector('[data-abnew]');
+  if (nt) {
+    var kind = function () { var k = nt.elements.kind.value; $$('[data-ab]', nt).forEach(function (x) { x.hidden = x.dataset.ab !== k; }); };
+    $$('[name=kind]', nt).forEach(function (r) { r.addEventListener('change', kind); });
+    var sb = nt.elements.subject_b, reads = nt.querySelector('[data-abreads]'), per = nt.querySelector('[data-abper]');
+    var read = function () { var v = sb.value.trim(); reads.hidden = !v; reads.querySelector('b').textContent = v.replace(/\{artist\}/g, 'Sample Artist').replace(/\{artistFirst\}/g, 'Sample').replace(/\{brand\}/g, 'Sample Brand').replace(/\{first\}/g, 'Asha'); };
+    var shows = function () { // the same sum as ab_shows() in PHP
+      var n = +per.value || 1, p = 11, q; for (; p < 100; p++) { q = p / 100; if (n >= 7.85 * (0.09 + q * (1 - q)) / Math.pow(q - 0.1, 2)) break; }
+      nt.querySelector('[data-abshows]').textContent = n + ' each is enough to tell a 10% reply rate from a ' + p + '% one.';
+    };
+    sb.addEventListener('input', read); per.addEventListener('input', shows);
+    kind(); read();
+  }
+
   // ---------- Follow-ups ----------
   $$('[data-orfu]').forEach(function (f) {
     var boxes = $$('input[name="ids[]"]', f), say = f.querySelector('[data-n]'), send = f.querySelector('[data-sendfu]'), del = f.querySelector('[data-del]'), bin = false;

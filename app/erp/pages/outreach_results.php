@@ -1,7 +1,7 @@
 <?php
 // Which artists, categories and wording get the most replies. Real emails only, never tests.
 $per = period_get('all');
-$rows = q("SELECT c.artist_name, c.category, c.followups, c.reply_at, c.wording_id, w.subject, w.intro FROM outreach_contacts c LEFT JOIN outreach_wordings w ON w.id = c.wording_id
+$rows = q("SELECT c.artist_name, c.category, c.followups, IF(c.status IN ('Bounced', 'You took over'), NULL, c.reply_at) reply_at, c.wording_id, w.subject, w.intro FROM outreach_contacts c LEFT JOIN outreach_wordings w ON w.id = c.wording_id
     WHERE c.test = 0 AND c.sent_at IS NOT NULL AND c.sent_at BETWEEN ? AND ?", [$per['a'] . ' 00:00:00', $per['b'] . ' 23:59:59'])->fetchAll();
 $group = function (callable $key) use ($rows): array {
     $g = [];
@@ -25,7 +25,7 @@ $table = function (string $title, string $head, array $g, callable $name, string
     echo '</tbody></table></div>' . ($hint !== '' ? '<p class="card-f hint">' . $hint . '</p>' : '') . '</section>';
 };
 page_start('Outreach results', 'outreach');
-echo head_row('WHAT GETS REPLIES', 'Outreach results', btn(url('outreach'), 'Back to Outreach'));
+echo head_row('WHAT GETS REPLIES', 'Outreach results', btn(url('outreach_tests'), 'A/B tests') . btn(url('outreach'), 'Back to Outreach'));
 echo period_card('outreach_results', $per);
 if (!$rows): ?><section class="card"><p class="empty">No real emails sent <?= $per['key'] === 'all' ? 'yet. Test emails are not counted' : 'in this period' ?>. Results show up here once brands start getting your emails.</p></section><?php else: ?>
 <div class="kpis"><div class="kpi dark"><div class="lab">Reply rate</div><div class="val"><?= $pct($rep, $n) ?></div><div class="sub"><?= $rep ?> of <?= $n ?> brands</div></div><div class="kpi"><div class="lab">Replied to the first email</div><div class="val"><?= $first ?></div><div class="sub"><?= $rep - $first ?> after a follow-up</div></div><div class="kpi"><div class="lab">Became deals</div><div class="val"><?= (int)$won['won'] ?></div><div class="sub">Confirmed, of <?= (int)$won['n'] ?> in your deals</div></div></div>

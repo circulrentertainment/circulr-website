@@ -149,7 +149,7 @@ function find_is_artist(string $name): bool
 /** The box at the top of every page. */
 function find_box(string $now = ''): string
 {
-    return '<div class="find" data-find role="search"><form action="/erp/" method="get"><input type="hidden" name="p" value="search">'
+    return '<div class="find" data-gfind role="search"><form action="/erp/" method="get"><input type="hidden" name="p" value="search">'
         . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20"/></svg>'
         . '<input name="q" type="search" value="' . h($now) . '" maxlength="80" placeholder="Search everything" aria-label="Search everything" autocomplete="off" autocapitalize="off" spellcheck="false">'
         . '<kbd aria-hidden="true">/</kbd><button type="button" data-find-x hidden>Close</button></form><div class="find-r" data-find-r hidden></div></div>';

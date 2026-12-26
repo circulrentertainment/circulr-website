@@ -119,7 +119,7 @@ function mob_row(): string
     $sets = [
         ['invoices' => 'Sales', 'bills' => 'Purchases'],
         ['outreach_artists' => 'Manage Artists', 'products' => 'Fees & services', 'outreach_sheets' => 'Quote Sheets', 'outreach_counts' => 'Follower counts'],
-        ['outreach' => 'Overview', 'outreach_start' => 'Start Outreach', 'outreach_planned' => 'Scheduled Emails', 'outreach_brands' => 'Brands', 'outreach_results' => 'Results', 'outreach_mode' => 'Test Mode', 'outreach_settings' => 'Settings'],
+        ['outreach' => 'Overview', 'outreach_start' => 'Start Outreach', 'outreach_planned' => 'Scheduled Emails', 'outreach_brands' => 'Brands', 'outreach_tests' => 'A/B tests', 'outreach_results' => 'Results', 'outreach_mode' => 'Test Mode', 'outreach_settings' => 'Settings'],
     ];
     foreach ($sets as $n => $set) {
         if (!isset($set[$at])) continue;

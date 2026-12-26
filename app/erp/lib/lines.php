@@ -75,7 +75,7 @@ function lines_fields(array $lines, string $fee): string
         <label class="l-rate">Rate (₹)<input name="l[rate][]" value="<?= (float)$l['rate'] ? h(plain_num($l['rate'])) : '' ?>" inputmode="decimal" class="rate" data-rate></label>
         <label class="l-gst">GST<select name="l[gst_rate][]" data-gstsel><?php foreach (LINE_GST_RATES as $g) echo '<option value="' . $g . '"' . ((float)$g === (float)$l['gst_rate'] ? ' selected' : '') . '>' . $g . '%</option>'; ?></select></label>
         <button type="button" class="x l-x" data-remove aria-label="Remove this line">×</button>
-        <div class="fees" data-fees hidden></div>
+        <div class="qfees" data-fees hidden></div>
         <p class="l-prints">Prints as: <b data-prints>—</b></p>
       </div>
     <?php endforeach; ?>

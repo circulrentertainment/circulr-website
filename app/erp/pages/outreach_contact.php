@@ -31,9 +31,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($act === 'replan' && $st === 'Held' && $c['send_on'] && !$c['sent_at'] && !$c['archived'] && $a) { $o = ['status' => 'Planned', 'approved' => 1, 'note' => '']; $ok = $c['send_on'] >= date('Y-m-d') ? 'Scheduled again for ' . date('l j F', strtotime($c['send_on'])) . '.' : 'Its day has passed, so choose a new one below.';
     } elseif ($act === 'save' && $mine && $st === 'Draft') {
         $v = ['subject' => preg_replace('/\s+/u', ' ', post('subject', 250)), 'body' => str_replace("\r\n", "\n", post('body', 5000))];
+        $ab = ab_after_edit($c, $v['subject'], $v['body']);
         $c = array_merge($c, $v);
         $err = or_problem($c, $a);
-        if ($err === '') { $o = $v; $ok = 'Saved. This is what goes out.'; }
+        if ($err === '') { $o = $v + $ab; $ok = 'Saved. This is what goes out.' . ($ab ? ' It isn’t counted in the A/B test, because you changed the part being tested.' : ''); }
     } elseif ($act === 'hold' && ($st === 'Draft' || $st === 'Planned' || in_array($st, ['Emailed', 'No reply'], true))) { $o = ['status' => 'Held', 'approved' => 0, 'fu_ready' => 0, 'next_at' => null, 'note' => $c['sent_at'] ? 'You stopped the follow-ups.' : 'You cancelled this before it went.']; $ok = 'Stopped. Nothing more goes to them about ' . $c['artist_name'] . '.'; }
     elseif ($act === 'resume' && $mine && $st === 'Held' && $c['sent_at']) { $o = ['status' => 'Emailed', 'note' => '', 'next_at' => date('Y-m-d', strtotime('+' . (int)or_get('gap') . ' days'))]; $ok = 'The next follow-up is due in ' . or_get('gap') . ' days.'; }
     elseif ($act === 'retry' && $mine && $a && $st === 'Held' && !$c['sent_at']) { $err = or_problem($c, $a); if ($err === '') { $o = ['status' => 'Draft', 'approved' => 1, 'note' => '']; $ok = 'Back in line to be sent.'; } }
@@ -64,7 +65,7 @@ page_start($c['brands'], 'outreach');
 echo head_row('OUTREACH · ' . $c['artist_name'], $c['brands'], ($c['send_on'] ? btn(url('outreach_planned'), 'Scheduled emails') : '') . btn(url('outreach'), 'Back to Outreach'));
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 ?>
-<section class="card stack"><div class="row-actions"><?= or_chip($c) ?><?= $c['test'] ? '<span class="chip">Test</span>' : '' ?><span><?= h('To ' . ($c['email'] ?: 'nobody yet') . ($cc ? ' · CC ' . implode(', ', $cc) : '')) ?></span></div>
+<section class="card stack"><div class="row-actions"><?= or_chip($c) ?><?= $c['test'] ? '<span class="chip">Test</span>' : '' ?><?= $c['ab_side'] !== '' ? '<a class="chip s-draft" href="' . h(url('outreach_test', ['id' => $c['ab_test']])) . '">A/B test: version ' . h($c['ab_side']) . ($c['ab_counts'] ? '' : ', not counted') . '</a>' : '' ?><span><?= h('To ' . ($c['email'] ?: 'nobody yet') . ($cc ? ' · CC ' . implode(', ', $cc) : '')) ?></span></div>
 <?php if ($c['note'] !== ''): ?><p class="hint"><?= h($c['note']) ?></p><?php endif; ?>
 <?php if ($c['sent_at']): ?><p class="hint"><?= h('First email ' . date('j M Y, H:i', strtotime($c['sent_at'])) . '. ' . $c['followups'] . ' of ' . $max . ' follow-ups sent.' . ($c['next_at'] && $st === 'Emailed' && $c['followups'] < $max ? ' Follow-up ' . ($c['followups'] + 1) . ' is due ' . date('j M Y', strtotime($c['next_at'])) . '. You send it from the Outreach page.' : '')) ?></p><?php endif; ?>
 <?php if ($plan): ?><p class="hint"><?= $c['send_on'] < date('Y-m-d') ? 'Its day, ' . h(date('l j F', strtotime($c['send_on']))) . ', has passed, so it won’t go until you choose a new one.' : 'Goes on <b>' . h(date('l j F', strtotime($c['send_on']))) . '</b> from ' . h(or_get('from')) . ':00' . (or_live() ? '' : ', but only if test mode is off by then') . '.' ?><?= $c['email'] === '' ? ' It has no contact yet, so it can’t go. Type one below, or add one to the brand.' : '' ?></p><?php endif; ?>
