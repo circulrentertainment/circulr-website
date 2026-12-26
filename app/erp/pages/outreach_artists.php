@@ -133,9 +133,14 @@ echo '<link rel="stylesheet" href="/erp/assets/profile.css?v=' . ERP_ASSET_VER .
 <a class="pill<?= $need ? '' : ' on' ?>" href="<?= h(url('outreach_artists')) ?>">All (<?= count($all) ?>)</a><a class="pill<?= $need ? ' on' : '' ?>" href="<?= h(url('outreach_artists', ['need' => 1])) ?>">Need details (<?= $n ?>)</a>
 <?php if ($cats): ?><select name="c" aria-label="Brand category" data-autosubmit><option value="">All brand categories</option><?php foreach ($cats as $x) echo '<option' . ($x === $c ? ' selected' : '') . '>' . h($x) . '</option>'; ?></select><?php endif; ?>
 <label class="inline"><span class="sr">Search</span><input name="s" type="search" value="<?= h($s) ?>" placeholder="Search artists"></label><button class="btn sm" type="submit">Search</button></form>
-<?php if (!$rows): ?><section class="card"><p class="empty"><?= $all ? 'No matches.' : 'No artists yet.' ?></p></section><?php else: ?><ul class="or-grid">
-<?php foreach ($rows as $a): ?><li><a class="or-name" href="<?= h(url('outreach_artist', ['id' => $a['id']])) ?>"><b><?= h($a['name']) ?></b><span><?= h($a['act']) ?></span></a></li>
-<?php endforeach; ?></ul><?php endif; ?>
+<?php if (!$rows): ?><section class="card"><p class="empty"><?= $all ? 'No matches.' : 'No artists yet.' ?></p></section><?php else: // A to Z, as on the website
+$az = [];
+foreach ($rows as $a) { $x = strtoupper(substr(trim($a['name']), 0, 1)); $az[preg_match('/^[A-Z]$/', $x) ? $x : '#'][] = $a; }
+uksort($az, function ($a, $b) { return ($a === '#') <=> ($b === '#') ?: strcmp($a, $b); }); ?>
+<nav class="or-az" aria-label="Jump to a letter"><?php foreach (array_merge(range('A', 'Z'), isset($az['#']) ? ['#'] : []) as $x) echo isset($az[$x]) ? '<a href="#az-' . ($x === '#' ? 'other' : $x) . '">' . $x . '</a>' : '<span aria-hidden="true">' . $x . '</span>'; ?></nav>
+<div class="or-letters"><?php foreach ($az as $x => $in): ?><section class="or-letter" id="az-<?= $x === '#' ? 'other' : $x ?>"><h2><?= $x ?></h2><ul class="or-grid">
+<?php foreach ($in as $a): ?><li><a class="or-name" href="<?= h(url('outreach_artist', ['id' => $a['id']])) ?>"><b><?= h($a['name']) ?></b><span><?= h($a['act']) ?></span></a></li>
+<?php endforeach; ?></ul></section><?php endforeach; ?></div><?php endif; ?>
 <section class="card or-more"><h2>More tools</h2>
 <div><details><summary>Fill in suitable categories from a file</summary><form method="post" enctype="multipart/form-data" class="inline-form or-pad"><?= csrf_field() ?><input type="hidden" name="act" value="cats"><label class="inline">File (.csv)<input type="file" name="file" accept=".csv,text/csv" required></label><label class="inline"><input type="checkbox" name="over" value="1"> Replace what’s already ticked</label><button class="btn sm" type="submit">Fill in</button></form><p class="hint">Two columns: Artist and Suitable brand categories (with commas between them). Only artists with nothing ticked are changed, unless you tick “Replace”.</p></details></div>
 <div><details><summary>Fill in genders from a file</summary><form method="post" enctype="multipart/form-data" class="inline-form or-pad"><?= csrf_field() ?><input type="hidden" name="act" value="genders"><label class="inline">File (.csv)<input type="file" name="file" accept=".csv,text/csv" required></label><button class="btn sm" type="submit">Fill in</button></form><p class="hint">Two columns: Artist and Gender (Woman, Man or Group). Only artists with no gender set are changed.</p></details></div>
