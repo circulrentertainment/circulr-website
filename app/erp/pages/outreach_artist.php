@@ -44,7 +44,11 @@ $in = function (string $k) use ($F, $v): string {
 };
 page_start($a ? $a['name'] : 'Add an artist', 'outreach');
 echo head_row('ARTISTS', $a ? $a['name'] : 'Add an artist', btn(url('outreach_artists'), 'Back to artists')) . ($a ? pf_tabs($a, 'edit') : '');
-if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>'; ?>
+if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
+if ($a && ($quotes = sheet_quotes($a['name']))): ?>
+<section class="aq"><h2>Artist quotes</h2><div class="aq-g"><?php foreach ($quotes as [$qid, $qt, $wait, $qp]): ?><div class="aq-s<?= count($qp) > 1 ? ' many' : '' ?>"><div class="aq-t"><h3><?= h($qt) ?></h3><a href="<?= h(url('outreach_sheet', $wait ? ['new' => 'file', 'into' => $qid] : ['id' => $qid])) ?>" aria-label="<?= h(($wait ? 'Upload: ' : 'Open sheet: ') . $qt) ?>"><?= $wait ? 'Upload' : 'Open sheet' ?></a></div>
+<dl><?php foreach ($qp as [$l, $x]): ?><div<?= $x === '' ? ' class="na"' : '' ?>><dt><?= h($l) ?></dt><dd><?= $x === '' ? 'N/A' : h($x) ?></dd></div><?php endforeach; ?></dl></div><?php endforeach; ?></div></section>
+<?php endif; ?>
 <form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="act" value="save">
 <section class="card stack"><h2>About</h2><div class="fields"><?= $in('name') . $in('first_name') . $in('act') ?>
 <label>Gender (sets she, he or they in the emails)<select name="gender"><option value="">Not set</option><?php foreach (OR_GENDERS as $k => $x) echo '<option value="' . $k . '"' . ($v['gender'] === $k ? ' selected' : '') . '>' . h($x[0] . ' (' . $x[1] . ')') . '</option>'; ?></select></label></div><label class="check"><input type="checkbox" name="is_exclusive" value="1"<?= $v['is_exclusive'] ? ' checked' : '' ?>> Exclusive: emails say you exclusively manage them</label><label class="check"><input type="checkbox" name="gmail_labels" value="1"<?= $v['gmail_labels'] ? ' checked' : '' ?>> Gmail labels: file their emails under artist, brand category and brand</label></section>

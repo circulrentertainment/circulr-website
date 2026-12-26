@@ -8,18 +8,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($act === 'save') {
         $raw = json_decode((string)($_POST['data'] ?? ''), true);
         if (!is_array($raw)) { flash('The sheet didn’t arrive in full, so nothing was changed. Try again.', 'err'); redirect($id ? 'outreach_sheet' : 'outreach_sheets', $id ? ['id' => $id] : []); }
-        [$to, $n] = sheet_save($id, post('title', 150), post('sub', 250), sheet_clean($raw), (int)post('rev'));
+        $into = $id ? 0 : (int)post('into'); $was = isset(sheet_empties()[$into]) ? sheet($into) : null; // a file for a sheet that was waiting for one
+        [$to, $n] = $was ? sheet_save($into, $was['title'], post('sub', 250) ?: $was['sub'], sheet_clean($raw), -1) : sheet_save($id, post('title', 150), post('sub', 250), sheet_clean($raw), (int)post('rev'));
         erp_log($id ? 'sheet_edited' : 'sheet_added', post('title', 150));
         flash('Saved.' . ($n ? ' ' . $n . ($n === 1 ? ' follower count was' : ' follower counts were') . ' updated from the last check.' : ''));
         redirect('outreach_sheet', ['id' => $to]);
     }
     if ($act === 'pack') { // the Circulr file with ready quote sheets
         $in = json_decode((string)($_POST['data'] ?? ''), true); $n = 0; $skip = [];
+        $wait = array_flip(array_map('mb_strtolower', sheet_empties()));
         $have = array_map(function ($x) { return mb_strtolower($x['title']); }, sheet_rows_all());
         db()->beginTransaction();
         foreach (array_slice(is_array($in) && ($in['type'] ?? '') === 'circulr-quote-sheets' && is_array($in['sheets'] ?? null) ? $in['sheets'] : [], 0, 20) as $x) {
             $t = is_array($x) ? clean_text($x['title'] ?? '', 150) : '';
             if ($t === '') continue;
+            if (isset($wait[mb_strtolower($t)])) { sheet_save($wait[mb_strtolower($t)], $t, clean_text($x['sub'] ?? '', 250), sheet_clean($x), -1); $n++; continue; }
             if (in_array(mb_strtolower($t), $have, true)) { $skip[] = $t; continue; }
             sheet_save(0, $t, clean_text($x['sub'] ?? '', 250), sheet_clean($x)); $n++;
         }
@@ -65,7 +68,8 @@ if ($s && empty($_GET['edit'])) { // ---------- see and share ----------
     $share = sheet_share($s); $who = sheet_people(); $i = sheet_name_col($s['data']); $lost = [];
     foreach ($s['data']['cols'] as [$t]) if ($t === 'ig' || $t === 'yt') foreach ($s['data']['rows'] as $r) if (strpos(count_key($r['l']), $t . ':') !== 0 && ($who[or_key($r['c'][$i])][$t] ?? '') === '') $lost[$r['c'][$i]] = $r['c'][$i];
     page_start($s['title'], 'outreach');
-    echo $css . head_row(($s['parent'] ? 'CLIENT SHEET · ' : 'QUOTE SHEET · ') . count($s['data']['rows']) . (count($s['data']['rows']) === 1 ? ' ARTIST' : ' ARTISTS'), $s['title'], btn(url('outreach_sheets'), 'All quote sheets') . btn(url('outreach_sheet', ['id' => $id, 'edit' => 1]), 'Edit') . '<button class="btn pri" type="button" data-qs-pdf>Download PDF</button><button class="btn" type="button" data-qs-send hidden>Send PDF</button>');
+    echo $css . head_row(($s['parent'] ? 'CLIENT SHEET · ' : 'QUOTE SHEET · ') . count($s['data']['rows']) . (count($s['data']['rows']) === 1 ? ' ARTIST' : ' ARTISTS'), $s['title'], btn(url('outreach_sheets'), 'All quote sheets') . btn(url('outreach_sheet', ['id' => $id, 'edit' => 1]), 'Edit') . ($s['data']['rows'] ? '<button class="btn pri" type="button" data-qs-pdf>Download PDF</button><button class="btn" type="button" data-qs-send hidden>Send PDF</button>' : ''));
+    if (!$s['data']['rows']) { echo '<section class="card stack"><h2>No quotes yet</h2><p>Upload your file or type the prices in. Until then, artists’ pages show N/A for this sheet.</p><div class="row-actions">' . btn(url('outreach_sheet', ['new' => 'file', 'into' => $id]), 'Upload a file', true) . btn(url('outreach_sheet', ['id' => $id, 'edit' => 1]), 'Type them in') . '</div></section>'; page_end(['sheets.js']); return; }
     if ($lost) echo '<p class="flash info">No follower updates for ' . h(implode(', ', array_slice($lost, 0, 8)) . (count($lost) > 8 ? ' and ' . (count($lost) - 8) . ' more' : '')) . '. Click Edit and add their Instagram or YouTube link under the name.</p>'; ?>
 <section class="card stack"><h2>Share</h2>
 <?php if ($share !== ''): ?><p>Anyone with this link can see the sheet and download it, but not change it. It always shows your latest version.</p>
@@ -96,6 +100,7 @@ if ($file): ?>
 <form method="post" action="<?= h(url('outreach_sheet', ['new' => 1])) ?>" hidden data-qs-pack><?= csrf_field() ?><input type="hidden" name="act" value="pack"><input type="hidden" name="data"></form>
 <?php endif; ?>
 <form method="post" class="stack" data-qs-form<?= $file ? ' hidden' : '' ?>><?= csrf_field() ?><input type="hidden" name="act" value="save"><input type="hidden" name="data" value="<?= h(json_encode($d, JSON_UNESCAPED_UNICODE)) ?>"><input type="hidden" name="rev" value="<?= (int)($s['rev'] ?? 0) ?>">
+<?php if ($file && ($empty = sheet_empties())): $into = get_int('into'); ?><section class="card fields"><label>Save it as<select name="into"><option value="0">A new quote sheet</option><?php foreach ($empty as $k => $t) echo '<option value="' . $k . '"' . ($k === $into ? ' selected' : '') . '>' . h($t) . '</option>'; ?></select></label><p class="hint">If you pick one of your empty sheets, it’s filled in and keeps its own title.</p></section><?php endif; ?>
 <section class="card fields"><label>Title<input name="title" maxlength="150" required value="<?= h($s['title'] ?? '') ?>" placeholder="Corporate Show Quote Sheet"></label><label>Line under the title<input name="sub" maxlength="250" value="<?= h($s['sub'] ?? '') ?>" placeholder="For an indoor, non-ticketed show up to 700 people."></label></section>
 <section class="card stack"><div class="qs-bar"><h2>Artists</h2><label class="inline">Sort by<select data-qs-sort><option value="">Choose…</option></select></label><button class="btn sm qs-heads" type="button" data-qs-heads aria-expanded="false">Edit headings</button><button class="btn sm" type="button" data-qs-col>+ Add a column</button></div>
 <label class="sr" for="qs-find">Find an artist</label><input type="search" id="qs-find" placeholder="Find an artist" autocomplete="off" data-qs-find>

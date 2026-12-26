@@ -3,7 +3,7 @@
 const FEE_TO = ['client_fee' => ['What clients pay you', 'Fills in on quotes, sales invoices and the client side of deals.'],
                 'artist_fee' => ['What you pay the artist', 'Fills in on purchase bills and the artist side of deals.']];
 $sheets = [];
-foreach (sheet_rows_all() as $s) if (!$s['parent'] && in_array('money', array_column($s['data']['cols'], 0), true)) $sheets[(int)$s['id']] = $s;
+foreach (sheet_rows_all() as $s) if (!$s['parent'] && $s['data']['rows'] && in_array('money', array_column($s['data']['cols'], 0), true)) $sheets[(int)$s['id']] = $s;
 $in = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
 $pick = function (string $k) use ($in): string { return is_scalar($in[$k] ?? '') ? (string)($in[$k] ?? '') : ''; };
 $sid = (int)$pick('sheet');

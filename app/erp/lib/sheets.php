@@ -211,6 +211,34 @@ function sheet(int $id): ?array { $r = q('SELECT * FROM outreach_sheets WHERE id
 function sheet_rows_all(): array { return array_map('sheet_load', q('SELECT * FROM outreach_sheets ORDER BY title, id')->fetchAll()); }
 function sheet_name_col(array $d): int { foreach ($d['cols'] as $i => $c) if ($c[0] === 'name') return $i; return 0; }
 
+/** The sheets that hold no artists yet: id => title. An uploaded file can go into one of them. */
+function sheet_empties(): array { $o = []; foreach (sheet_rows_all() as $s) if (!$s['parent'] && !$s['data']['rows']) $o[(int)$s['id']] = $s['title']; return $o; }
+
+/** One artist's prices from every quote sheet of yours: [id, title, waiting for its artists?, [[label, price or '']]]. Read from the sheets each time, so they are never out of step. */
+function sheet_quotes(string $name): array
+{
+    $o = [];
+    foreach (sheet_rows_all() as $s) {
+        $d = $s['data']; $at = sheet_name_col($d); $row = null; $p = [];
+        if ($s['parent']) continue;
+        foreach ($d['rows'] as $r) if (or_key($r['c'][$at]) === or_key($name)) { $row = $r['c']; break; }
+        foreach ($d['cols'] as $i => [$t, $l]) {
+            if ($t !== 'money') continue;
+            $l = trim(preg_replace(['/\((?:₹|rs\.?|inr)\)/iu', '/^(?:ig|instagram)\s+/iu'], '', $l));
+            $k = mb_strtolower($l); $post = in_array($k, ['post', 'static', 'static post'], true);
+            $l = $post ? 'Static post' : (in_array($k, ['', 'quote', 'price', 'fee'], true) ? 'Per show' : mb_strtoupper(mb_substr($l, 0, 1)) . mb_substr($l, 1));
+            $v = $row[$i] ?? '';
+            $p[] = [$post, $l, preg_match('/^\d/', $v) ? '₹' . $v : $v];
+        }
+        if (!$p) continue;
+        usort($p, function ($a, $b) { return $a[0] <=> $b[0]; }); // story, reel, then static post
+        $t = trim(preg_replace('/\s*quote\s*sheet\s*$/iu', '', $s['title'])) ?: $s['title'];
+        $o[] = [(int)$s['id'], preg_replace('/\s+work$/i', ' work quotes', $t), !$d['rows'], array_map(function ($x) { return [$x[1], $x[2]]; }, $p), in_array('ig', array_column($d['cols'], 0), true)];
+    }
+    usort($o, function ($a, $b) { return [count($b[3]), $b[4], $a[1]] <=> [count($a[3]), $a[4], $b[1]]; });
+    return $o;
+}
+
 /** The artists by name, for matching a row to its profiles: name key => [ig key, yt key]. */
 function sheet_people(): array
 {
