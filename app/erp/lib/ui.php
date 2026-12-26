@@ -43,7 +43,7 @@ function get_int(string $k): int
 const ERP_NAV = [
     'dashboard' => 'Dashboard', 'deals' => 'Deals', 'calendar' => 'Artist calendar', 'quotes' => 'Quotes', 'invoices' => 'Sales invoices', 'reminders' => 'Payment reminders', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book', 'bank' => 'Bank statement',
     'products' => 'Fees & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings', 'visitors' => 'Website visitors', 'outreach' => 'Overview',
-    'profit' => 'Profit', 'tds' => 'TDS', 'reports' => 'GST reports', 'settings' => 'Settings', 'users' => 'Users', 'backups' => 'Backups', 'bin' => 'Bin',
+    'profit' => 'Profit', 'tds' => 'TDS', 'reports' => 'GST reports', 'settings' => 'Settings', 'theme' => 'Theme', 'users' => 'Users', 'backups' => 'Backups', 'bin' => 'Bin',
     'outreach_start' => 'Start Outreach', 'outreach_planned' => 'Scheduled Emails', 'outreach_replies' => 'Replies', 'outreach_brands' => 'Brands & categories', 'outreach_tests' => 'A/B tests', 'outreach_artists' => 'Manage Artists', 'outreach_sheets' => 'Quote Sheets', 'outreach_counts' => 'Follower counts',
 ];
 // The menu's sections. The Dashboard stands on its own above them.
@@ -54,7 +54,7 @@ const ERP_NAV_GROUPS = [
     'Bank & cash' => ['bank', 'cash', 'commissions'],
     'Reports' => ['profit', 'reports', 'tds', 'visitors'],
     'Outreach' => ['outreach', 'outreach_start', 'outreach_planned', 'outreach_replies', 'outreach_brands', 'outreach_tests'],
-    'Admin' => ['settings', 'users', 'backups', 'bin'],
+    'Admin' => ['settings', 'theme', 'users', 'backups', 'bin'],
 ];
 // One page that is two items of the menu, each opening on its own part.
 const ERP_NAV_PARTS = ['clients' => ['parties', ['k' => 'client'], 'Clients'], 'vendors' => ['parties', ['k' => 'vendor'], 'Vendors']];
@@ -97,7 +97,7 @@ function page_start(string $title, string $active): void
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
         . app_meta() . '<link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '">'
-        . '<link rel="stylesheet" href="/erp/assets/invoice.css?v=' . ERP_ASSET_VER . '"><link rel="stylesheet" href="/erp/assets/phone.css?v=' . ERP_ASSET_VER . '"></head><body>' . mob_bar()
+        . '<link rel="stylesheet" href="/erp/assets/invoice.css?v=' . ERP_ASSET_VER . '"><link rel="stylesheet" href="/erp/assets/phone.css?v=' . ERP_ASSET_VER . '">' . theme_erp_head() . '</head><body>' . mob_bar()
         . '<div class="shell"><nav class="side" id="menu" aria-label="ERP"><button type="button" class="side-x" data-menu-close>Close</button><a class="brand" href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP · PRIVATE</span></a>'
         . '<div class="links">' . nav_html($active) . '</div>'
         . '<div class="who">' . (($u = erp_user()) ? '<span>' . h($u['name'] !== '' ? $u['name'] : $u['username']) . '</span>' : '') . '<a href="' . h(url('security')) . '">Password &amp; sign-in</a>'
@@ -118,7 +118,7 @@ function bare_start(string $title): void
 {
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
-        . app_meta() . '<link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '"><link rel="stylesheet" href="/erp/assets/phone.css?v=' . ERP_ASSET_VER . '"></head><body class="bare">'
+        . app_meta() . '<link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '"><link rel="stylesheet" href="/erp/assets/phone.css?v=' . ERP_ASSET_VER . '">' . theme_erp_head() . '</head><body class="bare">'
         . '<div class="bare-wrap"><div class="bare-brand"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP</span></div>'
         . (session_status() === PHP_SESSION_ACTIVE ? take_flash() : '');
 }

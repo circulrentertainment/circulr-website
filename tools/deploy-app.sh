@@ -70,6 +70,11 @@ done
 # the phone app came later: tell the server what kind of file its description is
 grep -q "CIRCULR-APP" "$WEB/erp/.htaccess" || printf '\n# CIRCULR-APP\nAddType application/manifest+json .webmanifest\n' >> "$WEB/erp/.htaccess"
 
+# The website's colour and font. The ERP writes theme.css (Admin, Theme), so it is only made here when missing, never replaced.
+mkdir -p "$WEB/site"
+[ -e "$WEB/site/theme.css" ] || echo '/* The original look. Change it in the ERP: Admin, Theme. */' > "$WEB/site/theme.css"
+grep -qs "CIRCULR-THEME" "$WEB/site/.htaccess" || printf '\n# CIRCULR-THEME: browsers check for a new look on every visit\n<Files "theme.css">\n  <IfModule mod_expires.c>\n    ExpiresActive Off\n  </IfModule>\n  <IfModule mod_headers.c>\n    Header set Cache-Control "no-cache"\n  </IfModule>\n</Files>\n' >> "$WEB/site/.htaccess"
+
 mkdir -p "$WEB/api"
 cp api/booking.php api/hit.php api/outreach.php api/contacts.php api/backup.php "$WEB/api/"
 if [ -f "$WEB/api/.htaccess" ]; then

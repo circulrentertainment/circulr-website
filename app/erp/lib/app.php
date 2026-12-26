@@ -137,7 +137,7 @@ function app_start(string $title, bool $in = true): void
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr Quotes</title>'
         . app_meta('Circulr Quotes', '/quotes/app.webmanifest', '/quotes/icon-180.png')
-        . '<link rel="stylesheet" href="/erp/assets/erp.css' . $v . '"><link rel="stylesheet" href="/quotes/app.css' . $v . '"></head><body class="app' . ($in ? '' : ' app-out') . '">'
+        . '<link rel="stylesheet" href="/erp/assets/erp.css' . $v . '"><link rel="stylesheet" href="/quotes/app.css' . $v . '">' . theme_erp_head() . '</head><body class="app' . ($in ? '' : ' app-out') . '">'
         . '<header class="app-top"><a href="/quotes/"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>QUOTES</span></a>'
         . ($in ? '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit">Lock</button></form>' : '') . '</header><main class="main">'
         . (session_status() === PHP_SESSION_ACTIVE ? take_flash() : '');

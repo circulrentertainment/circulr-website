@@ -11,7 +11,7 @@
     '[role=listbox]{position:fixed;inset:auto;margin:0;padding:6px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:#fff;color:#141414;border:1px solid #d3ccc3;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:1000;text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;line-height:1.35;text-align:left}' +
     '[role=listbox][hidden]{display:none}' +
     '[role=option]{padding:9px 12px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere;min-height:1.35em}' +
-    '[role=option].at{background:#fdeadf}[role=option][aria-selected=true]{font-weight:700}[role=option][aria-disabled=true]{opacity:.45;cursor:default}' +
+    '[role=option].at{background:var(--t2,#fdeadf)}[role=option][aria-selected=true]{font-weight:700}[role=option][aria-disabled=true]{opacity:.45;cursor:default}' +
     '.g{padding:10px 12px 4px;font-size:12px;font-weight:700;color:#5f5951}.none{padding:9px 12px;color:#5f5951}';
   var sheet = null, done = new WeakSet(), count = 0;
   try { sheet = new CSSStyleSheet(); sheet.replaceSync(CSS); } catch (e) { sheet = null; }

@@ -27,9 +27,10 @@
   --navy-08: rgba(255, 247, 232, 0.08);
 
   --orange: #ec5100;
+  --o-rgb: 236, 81, 0;
   --orange-lift: #ff6a1f;
   --orange-ink: #ff8a4d;      /* orange as small text on dark navy (bright enough for AA) */
-  --orange-wash: rgba(236, 81, 0, 0.16);
+  --orange-wash: rgba(var(--o-rgb), 0.16);
 
   --font: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
 
@@ -55,7 +56,7 @@
   /* Header/footer glass — an orange-tinted frosted fill (explicitly orange
      per brand direction, but still blurred/translucent to stay part of the
      same glass language as everything else). */
-  --glass-bar-bg: linear-gradient(180deg, rgba(255, 106, 31, 0.92), rgba(236, 81, 0, 0.92));
+  --glass-bar-bg: linear-gradient(180deg, rgba(255, 106, 31, 0.92), rgba(var(--o-rgb), 0.92));
 }
 
 /* ---------- base ---------- */
@@ -86,10 +87,10 @@ body::before {
   z-index: -2;
   pointer-events: none;
   background:
-    radial-gradient(60vw 52vw at 12% -6%, rgba(236, 81, 0, 0.22), transparent 62%),
-    radial-gradient(48vw 44vw at 96% 12%, rgba(236, 81, 0, 0.14), transparent 60%),
+    radial-gradient(60vw 52vw at 12% -6%, rgba(var(--o-rgb), 0.22), transparent 62%),
+    radial-gradient(48vw 44vw at 96% 12%, rgba(var(--o-rgb), 0.14), transparent 60%),
     radial-gradient(56vw 50vw at 78% 92%, rgba(255, 247, 232, 0.05), transparent 64%),
-    radial-gradient(40vw 40vw at 22% 74%, rgba(236, 81, 0, 0.10), transparent 60%),
+    radial-gradient(40vw 40vw at 22% 74%, rgba(var(--o-rgb), 0.10), transparent 60%),
     var(--navy);
 }
 
@@ -347,7 +348,7 @@ body.cursor-on #cursorGlow { opacity: 1; }
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   border-radius: var(--r-md);
   background: var(--orange-wash);
-  border: 1px dashed rgba(236, 81, 0, 0.4);
+  border: 1px dashed rgba(var(--o-rgb), 0.4);
   font-size: .94rem; color: var(--navy-80);
 }
 
@@ -387,7 +388,7 @@ body.cursor-on #cursorGlow { opacity: 1; }
   -webkit-backdrop-filter: var(--glass-blur-soft);
   transition: background .2s ease, color .2s ease;
 }
-.step-pill.done { background: var(--orange-wash); color: var(--orange-ink); border-color: rgba(236, 81, 0, 0.4); }
+.step-pill.done { background: var(--orange-wash); color: var(--orange-ink); border-color: rgba(var(--o-rgb), 0.4); }
 .step-pill.active { background: var(--orange); color: var(--ivory); border-color: var(--orange); }
 
 .form-step { display: none; }

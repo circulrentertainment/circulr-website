@@ -4,7 +4,7 @@ body.app{min-height:100vh;min-height:100dvh}
 .app-top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:#0c0c0c}
 .app-top a{display:flex;align-items:center;gap:10px;min-height:44px;color:#fff;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;text-decoration:none}
 .app-top img{width:112px}
-.app-top button{min-height:44px;padding:0 16px;border:1px solid #4a4540;border-radius:999px;background:none;color:#fff;font:600 13px/1 Montserrat,system-ui,sans-serif}
+.app-top button{min-height:44px;padding:0 16px;border:1px solid #4a4540;border-radius:999px;background:none;color:#fff;font:600 13px/1 var(--font)}
 .app .main{max-width:980px;margin:0 auto;padding:18px max(14px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 .app input,.app select,.app textarea{font-size:16px}
 .app h1{overflow-wrap:anywhere}

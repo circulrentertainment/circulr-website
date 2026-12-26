@@ -29,9 +29,9 @@ require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
 require_once __DIR__ . '/lib/outreach_ab.php';
 require_once __DIR__ . '/lib/outreach_talk.php';
-foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets', 'showday', 'search', 'app'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
+foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets', 'showday', 'search', 'app', 'theme'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '56';
+const ERP_ASSET_VER = '57';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -56,7 +56,7 @@ const ERP_PAGES = [
     'reminders' => ['reminders', true], 'reminder' => ['reminder', true], 'party' => ['party', true], 'statement' => ['statement', true], 'artist' => ['artist', true],
     'profit' => ['profit', true], 'tds' => ['tds', true], 'outreach_results' => ['outreach_results', true], 'outreach_tests' => ['outreach_tests', true], 'outreach_test' => ['outreach_test', true], 'outreach_planned' => ['outreach_planned', true], 'outreach_replies' => ['outreach_replies', true], 'backups' => ['backups', true],
     'users' => ['users', true], 'user_edit' => ['user_edit', true],
-    'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true], 'gstcert' => ['gstcert', true],
+    'theme' => ['theme', true], 'settings' => ['settings', true], 'security' => ['security', true], 'signature' => ['signature', true], 'gstcert' => ['gstcert', true],
 ];
 
 function erp_main(): void
@@ -67,6 +67,7 @@ function erp_main(): void
         erp_plain('The database is not connected', 'Check the database details in circulr-private/config.php.');
         return;
     }
+    theme_fonts_allow();
     erp_session_start();
     $route = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'dashboard';
     if (erp_app() && !in_array($route, APP_PAGES, true)) $route = 'outreach_sheets'; // the phone app opens quote sheets and nothing else
