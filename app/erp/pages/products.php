@@ -28,7 +28,7 @@ $total = (int)q('SELECT COUNT(*) FROM erp_products')->fetchColumn();
 
 page_start('Fees & services', 'products');
 echo head_row('CATALOGUE · ' . $total . ' PRODUCTS', 'Fees & services',
-    btn(url('product_edit'), '+ Add artist or service', true));
+    (can('outreach') ? btn(url('outreach_artists'), 'Back to artists') : '') . btn(url('product_edit'), '+ Add artist or service', true));
 ?>
 <p class="lead">Every artist and service (sponsorship, event planning, consulting, brand activations and more) can go on an invoice. Click a name, then Edit, to add usual fees. They fill in for you. You can always type a different fee. Check each service’s HSN/SAC code with your CA and change it here if needed.</p>
 <?php if ($noSac && $total): ?>

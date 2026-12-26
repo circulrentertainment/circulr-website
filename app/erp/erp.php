@@ -29,7 +29,7 @@ require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
 foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets', 'app'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '47';
+const ERP_ASSET_VER = '48';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]

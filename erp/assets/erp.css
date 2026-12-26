@@ -276,8 +276,9 @@ button.pill{cursor:pointer;font:inherit;font-size:13px}button.pill.sm{min-height
 .or-brands[hidden]{display:none}
 .or-more>div{border-top:1px solid var(--line);padding:14px 0}.or-more>div:last-child{padding-bottom:0}.or-more>h2{margin-bottom:14px}.or-more summary{cursor:pointer;font-weight:600}
 /* Manage Artists: the name is the button; everything about one artist is on their own page */
-.t.or-list th,.t.or-list td{vertical-align:middle}.t.or-list tbody th{width:300px}
-.or-name{display:flex;flex-direction:column;gap:2px;min-width:190px;padding:11px 16px;border:1.5px solid #cfc7bd;border-radius:12px;background:#fff;color:var(--ink);text-decoration:none}.or-name b{font-size:16px;line-height:1.3;color:var(--o)}.or-name span{font-size:13px;font-weight:400;color:var(--mut)}
+.or-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.or-grid li{display:flex}.or-grid .or-name{flex:1;min-width:0;overflow-wrap:anywhere}.or-grid span::first-letter{text-transform:uppercase}
+@media(max-width:640px){.or-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.or-grid .or-name{padding:11px 12px}.or-grid .or-name b{font-size:15px}}
+.or-name{display:flex;flex-direction:column;gap:2px;min-width:190px;padding:11px 16px;border:1.5px solid #cfc7bd;border-radius:12px;background:#fff;color:var(--ink);text-decoration:none}.or-name b{font-size:16px;font-weight:600;line-height:1.3;color:var(--o)}.or-name span{font-size:13px;font-weight:400;color:var(--mut)}
 .or-name:focus-visible,.or-name:active{border-color:var(--o);background:var(--o)}.or-name:focus-visible *,.or-name:active *{color:#fff}
 @media(hover:hover){.or-name:hover{border-color:var(--o);background:var(--o)}.or-name:hover *{color:#fff}}
 .or-tabs,.or-tabs>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.or-tabs{justify-content:space-between}.or-tabs .chip{white-space:normal}.or-tabs .btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -398,7 +399,7 @@ a.dh-main:hover{background:#d44800;color:#fff}a.dh-fig:hover{background:#222;col
 /* The lists: the name is the button, and the dates sit in one row */
 .or-name.sm{min-width:170px;max-width:340px;padding:9px 14px}.or-name.sm b{font-size:14.5px;overflow-wrap:anywhere}.or-name.sm span{font-size:12.5px}
 .or-name.flat{border-style:dashed}.or-name.flat:hover,.or-name.flat:active{background:#fff;border-color:#cfc7bd}.or-name.flat:hover b,.or-name.flat:active b,.or-name.flat b{color:var(--ink)}.or-name.flat:hover span,.or-name.flat:active span{color:var(--mut)}
-.or-name.sm b{font-weight:700}.t.tight th,.t.tight td{padding-left:9px;padding-right:9px}.t.tight .or-name.sm{min-width:132px;padding:8px 11px}
+.t.tight th,.t.tight td{padding-left:9px;padding-right:9px}.t.tight .or-name.sm{min-width:132px;padding:8px 11px}
 .nm-under{display:block;margin:6px 0 0 14px;font-weight:400}.t.neat th,.t.neat td{vertical-align:middle}.t.neat thead th{font:700 12px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:0;text-transform:none}
 .per{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.per .dh-menu>summary{gap:10px}.per .dh-more{border:0;margin:0;padding:8px}.per .dh-menu>summary.on::after{border-color:#fff}
 @media(max-width:820px){.per .dh-pop{right:auto;left:0}}

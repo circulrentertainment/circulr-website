@@ -58,6 +58,8 @@ const ERP_NAV_GROUPS = [
 ];
 // One page that is two items of the menu, each opening on its own part.
 const ERP_NAV_PARTS = ['clients' => ['parties', ['k' => 'client'], 'Clients'], 'vendors' => ['parties', ['k' => 'vendor'], 'Vendors']];
+// Pages opened from inside another one. They are items of the menu only for someone who can't open that one.
+const ERP_NAV_INSIDE = ['products' => 'outreach_artists', 'outreach_counts' => 'outreach_artists'];
 // Pages that belong to another item of the menu than Outreach's own.
 const ERP_NAV_UNDER = ['outreach_artists' => 'outreach_artists', 'outreach_artist' => 'outreach_artists', 'outreach_profile' => 'outreach_artists', 'outreach_sheets' => 'outreach_sheets', 'outreach_sheet' => 'outreach_sheets',
     'outreach_counts' => 'outreach_counts', 'outreach_start' => 'outreach_start', 'outreach_planned' => 'outreach_planned', 'outreach_brands' => 'outreach_brands', 'outreach_brand' => 'outreach_brands'];
@@ -68,11 +70,13 @@ function nav_html(string $active): string
     if ($active === 'outreach') $active = ERP_NAV_UNDER[is_string($_GET['p'] ?? null) ? $_GET['p'] : ''] ?? $active;
     $item = function (string $k): array { return ERP_NAV_PARTS[$k] ?? [$k, [], ERP_NAV[$k]]; };
     $may = function (string $k) use ($item): bool { return access_ok(access_needs($item($k)[0], [])); };
+    $inside = function (string $k) use ($may): bool { return isset(ERP_NAV_INSIDE[$k]) && $may(ERP_NAV_INSIDE[$k]); };
+    if ($inside($active)) $active = ERP_NAV_INSIDE[$active];
     $link = function (string $k) use ($item, $active): string {
         [$r, $q, $l] = $item($k);
         return '<a href="' . h(url($r, $q)) . '"' . ($k === $active ? ' class="on" aria-current="page"' : '') . '>' . h($l) . '</a>';
     };
-    $groups = array_filter(array_map(function ($in) use ($may) { return array_values(array_filter($in, $may)); }, ERP_NAV_GROUPS));
+    $groups = array_filter(array_map(function ($in) use ($may, $inside) { return array_values(array_filter($in, function ($k) use ($may, $inside) { return $may($k) && !$inside($k); })); }, ERP_NAV_GROUPS));
     $few = array_sum(array_map('count', $groups)) <= 8;
     $o = $may('dashboard') ? $link('dashboard') : '';
     foreach ($groups as $name => $in) {
