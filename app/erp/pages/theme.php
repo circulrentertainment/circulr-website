@@ -23,7 +23,7 @@ foreach (THEME_FOR as $for => $name):
 <form method="post" class="card th-card" data-theme-for="<?= $for ?>" data-font="<?= $for === 'site' ? '' : 'Montserrat' ?>">
   <?= csrf_field() ?><input type="hidden" name="for" value="<?= $for ?>">
   <div class="th-set">
-    <div><h2><?= h($name) ?></h2><p class="hint"><?= $for === 'site' ? 'Changes every page of circulrentertainment.com for all visitors, as soon as you save.' : 'Changes this ERP for everyone who uses it, and the quote sheet app.' ?></p></div>
+    <div><h2><?= h($name) ?></h2><p class="hint"><?= $for === 'site' ? 'Changes every page of circulrentertainment.com for all visitors, as soon as you save. Each visitor can still switch between light and dark there.' : 'Changes this ERP for everyone who uses it, and the quote sheet app. For light or dark, use the switch at the top of any page.' ?></p></div>
     <label>Font style<select name="font" data-th-font>
       <option value="" data-url=""><?= $for === 'site' ? 'Original (Archivo and Montserrat)' : 'Original (Montserrat)' ?></option>
       <?php foreach (THEME_FONTS as $f => $x): if ($for === 'erp' && $f === 'Montserrat') continue; ?><option value="<?= h($f) ?>" data-url="<?= h(theme_font_url($f)) ?>" data-stack="<?= h(theme_font_stack($f)) ?>"<?= $f === $font ? ' selected' : '' ?>><?= h($f . ' · ' . $x[1]) ?></option><?php endforeach; ?>

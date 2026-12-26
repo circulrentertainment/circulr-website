@@ -89,7 +89,7 @@ function app_meta(string $name = 'Circulr ERP', string $manifest = '/erp/app.web
 /** The bar at the top of the ERP on a phone, and the tabs at the bottom. */
 function mob_bar(): string
 {
-    return '<header class="mob"><button type="button" data-back hidden aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><a href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP</span></a><button type="button" data-find-open aria-label="Search everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20"/></svg></button></header>';
+    return '<header class="mob"><button type="button" data-back hidden aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><a href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP</span></a>' . look_switch() . '<button type="button" data-find-open aria-label="Search everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20"/></svg></button></header>';
 }
 
 function mob_tabs(string $active): string
@@ -134,11 +134,11 @@ function mob_row(): string
 function app_start(string $title, bool $in = true): void
 {
     $v = '?v=' . ERP_ASSET_VER;
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    echo '<!doctype html><html lang="en"' . look_attr() . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr Quotes</title>'
         . app_meta('Circulr Quotes', '/quotes/app.webmanifest', '/quotes/icon-180.png')
         . '<link rel="stylesheet" href="/erp/assets/erp.css' . $v . '"><link rel="stylesheet" href="/quotes/app.css' . $v . '">' . theme_erp_head() . '</head><body class="app' . ($in ? '' : ' app-out') . '">'
-        . '<header class="app-top"><a href="/quotes/"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>QUOTES</span></a>'
+        . '<header class="app-top"><a href="/quotes/"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>QUOTES</span></a>' . look_switch()
         . ($in ? '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit">Lock</button></form>' : '') . '</header><main class="main">'
         . (session_status() === PHP_SESSION_ACTIVE ? take_flash() : '');
 }

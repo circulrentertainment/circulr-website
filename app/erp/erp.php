@@ -31,7 +31,7 @@ require_once __DIR__ . '/lib/outreach_ab.php';
 require_once __DIR__ . '/lib/outreach_talk.php';
 foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets', 'showday', 'search', 'app', 'theme'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '57';
+const ERP_ASSET_VER = '58';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -68,6 +68,7 @@ function erp_main(): void
         return;
     }
     theme_fonts_allow();
+    look_keep();
     erp_session_start();
     $route = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'dashboard';
     if (erp_app() && !in_array($route, APP_PAGES, true)) $route = 'outreach_sheets'; // the phone app opens quote sheets and nothing else

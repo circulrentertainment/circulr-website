@@ -94,7 +94,7 @@ function page_start(string $title, string $active): void
     bin_purge(); // anything in the Bin longer than 30 days is deleted for good
     if (erp_app()) { app_start($title); return; }
     nav_active($active);
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    echo '<!doctype html><html lang="en"' . look_attr() . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
         . app_meta() . '<link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '">'
         . '<link rel="stylesheet" href="/erp/assets/invoice.css?v=' . ERP_ASSET_VER . '"><link rel="stylesheet" href="/erp/assets/phone.css?v=' . ERP_ASSET_VER . '">' . theme_erp_head() . '</head><body>' . mob_bar()
@@ -102,7 +102,7 @@ function page_start(string $title, string $active): void
         . '<div class="links">' . nav_html($active) . '</div>'
         . '<div class="who">' . (($u = erp_user()) ? '<span>' . h($u['name'] !== '' ? $u['name'] : $u['username']) . '</span>' : '') . '<a href="' . h(url('security')) . '">Password &amp; sign-in</a>'
         . '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit" class="linkbtn">Sign out</button></form></div>' . app_hint() . '</nav>'
-        . '<main class="main">' . find_box($active === 'search' && is_string($_GET['q'] ?? null) ? clean_text($_GET['q'], 80) : '') . mob_row() . take_flash();
+        . '<main class="main">' . '<div class="top-row">' . find_box($active === 'search' && is_string($_GET['q'] ?? null) ? clean_text($_GET['q'], 80) : '') . look_switch() . '</div>' . mob_row() . take_flash();
 }
 
 /** $script: one more script, or several in order. */
@@ -116,7 +116,7 @@ function page_end($script = ''): void
 /** A bare page (sign-in, set-up, errors). */
 function bare_start(string $title): void
 {
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    echo '<!doctype html><html lang="en"' . look_attr() . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         . '<meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · Circulr ERP</title>'
         . app_meta() . '<link rel="stylesheet" href="/erp/assets/erp.css?v=' . ERP_ASSET_VER . '"><link rel="stylesheet" href="/erp/assets/phone.css?v=' . ERP_ASSET_VER . '">' . theme_erp_head() . '</head><body class="bare">'
         . '<div class="bare-wrap"><div class="bare-brand"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP</span></div>'

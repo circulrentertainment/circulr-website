@@ -4,15 +4,15 @@
 (function () {
   'use strict';
   if (!Element.prototype.attachShadow) return; // an old browser keeps plain dropdowns
-  var CSS = ':host{position:absolute;inset:0;font:inherit;color:#141414}' +
+  var CSS = ':host{position:absolute;inset:0;font:inherit;color:var(--ink,#141414)}' +
     'input{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;border:0;outline:0;margin:0;background:none;font:inherit;font-size:14px;font-weight:400;color:inherit;padding:0 26px 0 13px;text-overflow:ellipsis;cursor:pointer}' +
     'input.typing{cursor:text}input::placeholder{color:inherit;opacity:1}input.typing::placeholder{opacity:.55}input:disabled{opacity:.6;cursor:default}' +
     'svg{position:absolute;right:10px;top:50%;margin-top:-3px;pointer-events:none}' +
-    '[role=listbox]{position:fixed;inset:auto;margin:0;padding:6px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:#fff;color:#141414;border:1px solid #d3ccc3;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:1000;text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;line-height:1.35;text-align:left}' +
+    '[role=listbox]{position:fixed;inset:auto;margin:0;padding:6px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:var(--card,#fff);color:var(--ink,#141414);border:1px solid var(--l2,#d3ccc3);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:1000;text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;line-height:1.35;text-align:left}' +
     '[role=listbox][hidden]{display:none}' +
     '[role=option]{padding:9px 12px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere;min-height:1.35em}' +
     '[role=option].at{background:var(--t2,#fdeadf)}[role=option][aria-selected=true]{font-weight:700}[role=option][aria-disabled=true]{opacity:.45;cursor:default}' +
-    '.g{padding:10px 12px 4px;font-size:12px;font-weight:700;color:#5f5951}.none{padding:9px 12px;color:#5f5951}';
+    '.g{padding:10px 12px 4px;font-size:12px;font-weight:700;color:var(--mut,#5f5951)}.none{padding:9px 12px;color:var(--mut,#5f5951)}';
   var sheet = null, done = new WeakSet(), count = 0;
   try { sheet = new CSSStyleSheet(); sheet.replaceSync(CSS); } catch (e) { sheet = null; }
 
@@ -38,7 +38,7 @@
     if (sheet && 'adoptedStyleSheets' in root) root.adoptedStyleSheets = [sheet];
     else { var st = document.createElement('style'); st.textContent = CSS; root.appendChild(st); }
     var box = document.createElement('input'), list = document.createElement('div'), arrow = document.createElement('span');
-    arrow.innerHTML = '<svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="#141414" stroke-width="1.4" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>';
+    arrow.innerHTML = '<svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>';
     [['type', 'text'], ['role', 'combobox'], ['autocomplete', 'off'], ['autocorrect', 'off'], ['autocapitalize', 'off'], ['spellcheck', 'false'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', id], ['aria-label', label(sel)]].forEach(function (a) { box.setAttribute(a[0], a[1]); });
     list.id = id; list.setAttribute('role', 'listbox'); list.hidden = true;
     if ('popover' in list) list.setAttribute('popover', 'manual'); // above everything, never cut off by a table

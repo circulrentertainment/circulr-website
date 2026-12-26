@@ -153,7 +153,7 @@ function theme_erp_head(): string
 {
     if (!db()) return '';
     [$c, $f] = theme_get('erp');
-    $v = ''; $o = '';
+    $v = ''; $o = ''; $k = '';
     if ($f !== '' && $f !== 'Montserrat') {
         $o .= '<link rel="stylesheet" href="' . h(theme_font_url($f)) . '">';
         $v .= '--font:' . theme_font_stack($f) . ';';
@@ -164,8 +164,30 @@ function theme_erp_head(): string
             . ';--os:' . (theme_on($c) === '#fff' ? theme_shade('#d04800', $c) : $c) . ';--ot:' . theme_readable($c, '#ffffff', 3.2) . ';--ol:' . theme_readable($c, '#0c0c0c', 6.0) . ';--ol2:' . theme_readable($c, '#0c0c0c', 7.5) . ';--o4:' . theme_shade('#e9a27f', $c);
         foreach (['t0' => 0.965, 't1' => 0.98, 't2' => 0.955, 't3' => 0.93] as $k => $l) { [$h, $s] = theme_hsl($c); $v .= ';--' . $k . ':' . theme_from_hsl($h, min(0.85, $s) * ($k === 't0' ? 0.35 : 1), $l); }
         $v .= ';';
+        $k = '--od:' . theme_readable($c, '#221f1c', 6.0) . ';--odd:' . theme_readable($c, '#221f1c', 8.5) . ';--ot:' . theme_readable($c, '#221f1c', 5.0) . ';--o4:' . theme_shade('#8a4a28', $c);
+        foreach (['t0' => 0.145, 't1' => 0.14, 't2' => 0.16, 't3' => 0.2] as $n => $l) { [$h, $s] = theme_hsl($c); $k .= ';--' . $n . ':' . theme_from_hsl($h, min(0.4, $s) * ($n === 't0' ? 0.3 : 1), $l); }
     }
-    return $o . ($v === '' ? '' : '<style>:root{' . $v . '}</style>');
+    return $o . ($v === '' ? '' : '<style>:root{' . $v . '}' . ($k === '' ? '' : '@media screen{html[data-look=dark]{' . $k . '}}') . '</style>');
+}
+
+/** The look this browser was switched to, 'dark' or 'light'. */
+function look(): string { return ($_COOKIE['circulr_look'] ?? '') === 'dark' ? 'dark' : 'light'; }
+
+function look_attr(): string { return look() === 'dark' ? ' data-look="dark"' : ''; }
+
+/** Remembers the choice for another year on each visit. A browser may drop one that only a script has saved after a week. */
+function look_keep(): void
+{
+    if (!in_array($_COOKIE['circulr_look'] ?? '', ['dark', 'light'], true)) return;
+    setcookie('circulr_look', look(), ['expires' => time() + 31536000, 'path' => '/', 'secure' => erp_is_https(), 'samesite' => 'Lax']);
+}
+
+/** The moon and sun switch at the top of every page. app.js works it. */
+function look_switch(): string
+{
+    $dark = look() === 'dark';
+    return '<button type="button" class="look" data-look-switch role="switch" aria-checked="' . ($dark ? 'true' : 'false') . '" aria-label="Dark theme" title="Light or dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>'
+        . '<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>';
 }
 
 /** Lets the page load fonts from Google Fonts. Used only where one is needed. */

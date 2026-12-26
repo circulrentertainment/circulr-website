@@ -7,6 +7,21 @@
   var HOME = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
 
+  // Light or dark: one choice for every page, kept in a cookie so the next page opens in it straight away
+  var root = document.documentElement, looks = document.querySelectorAll('[data-look-switch]');
+  var saved = function () { return /(?:^|; )circulr_look=dark/.test(document.cookie); };
+  var look = function (dark) { if (dark) root.setAttribute('data-look', 'dark'); else root.removeAttribute('data-look'); looks.forEach(function (b) { b.setAttribute('aria-checked', dark); }); };
+  looks.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var dark = !root.hasAttribute('data-look');
+      document.cookie = 'circulr_look=' + (dark ? 'dark' : 'light') + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+      look(dark);
+      try { localStorage.setItem('circulr_look', Date.now()); } catch (e) {} // tells the other open tabs
+    });
+  });
+  window.addEventListener('pageshow', function () { if (navigator.cookieEnabled) look(saved()); });
+  window.addEventListener('storage', function (e) { if (e.key === 'circulr_look') look(saved()); });
+
   // The ERP's code box: six digits sign you in, and a copied code goes in with one tap
   var otp = document.querySelector('[data-otp]');
   if (otp) {
