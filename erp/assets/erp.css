@@ -452,3 +452,5 @@ a.dh-main:hover{background:#d44800;color:#fff}a.dh-fig:hover{background:#222;col
 @media(max-width:700px){.ab-two,.ab-kinds{grid-template-columns:minmax(0,1fr)}.ab-bar{grid-template-columns:30px 1fr;gap:6px 12px}.ab-bar>div:last-child{grid-column:2}}
 .or-mails details>.btn{margin-top:12px}.or-mails [hidden]{display:none}
 .ab-v [hidden],.ab-kinds [hidden]{display:none}
+.rp-t td{vertical-align:middle}.rp-t .btn{white-space:nowrap}.rp-t td:nth-child(2){min-width:260px}.rp-t td:nth-child(3){min-width:180px}.rp-s{margin:8px 0 0;max-width:60ch;overflow-wrap:anywhere}.rp-top h2,.rp-top p{margin:0}.rp-c{display:flex;flex-direction:column;gap:12px}
+.rp-m{width:min(100%,720px);border:1px solid var(--line);border-left:4px solid var(--o);border-radius:12px;padding:14px 16px;background:#fff}.rp-m.us{align-self:flex-end;border-left-color:var(--ink);background:#faf8f5}.rp-m header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}.rp-m header span{color:var(--mut)}.rp-m p{margin:10px 0 0;overflow-wrap:anywhere}

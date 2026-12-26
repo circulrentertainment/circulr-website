@@ -62,7 +62,7 @@ $plan = $st === 'Planned' && !$c['archived'];
 $edit = $plan || ($mine && $st === 'Draft');
 $links = $a ? or_links($a) : [];
 page_start($c['brands'], 'outreach');
-echo head_row('OUTREACH · ' . $c['artist_name'], $c['brands'], ($c['send_on'] ? btn(url('outreach_planned'), 'Scheduled emails') : '') . btn(url('outreach'), 'Back to Outreach'));
+echo head_row('OUTREACH · ' . $c['artist_name'], $c['brands'], ($c['send_on'] ? btn(url('outreach_planned'), 'Scheduled emails') : '') . (talk_state($c) !== 'none' ? btn(url('outreach_replies'), 'All replies') : '') . btn(url('outreach'), 'Back to Outreach'));
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 ?>
 <section class="card stack"><div class="row-actions"><?= or_chip($c) ?><?= $c['test'] ? '<span class="chip">Test</span>' : '' ?><?= $c['ab_side'] !== '' ? '<a class="chip s-draft" href="' . h(url('outreach_test', ['id' => $c['ab_test']])) . '">A/B test: version ' . h($c['ab_side']) . ($c['ab_counts'] ? '' : ', not counted') . '</a>' : '' ?><span><?= h('To ' . ($c['email'] ?: 'nobody yet') . ($cc ? ' · CC ' . implode(', ', $cc) : '')) ?></span></div>
@@ -80,7 +80,12 @@ elseif ($mine && !$plan) {
     if ($st !== 'Do not contact' && $st !== 'Sending') echo $one('dnc', 'Never contact them', 'Never email ' . $c['email'] . ' again, for any artist?', ' danger');
 }
 if ($st !== 'Sending') echo $one('delete', 'Delete', 'Move this email and its history to the Bin? No more follow-ups go out, and ' . $c['brands'] . ' can be picked for ' . $c['artist_name'] . ' again. You can restore it for ' . BIN_DAYS . ' days. An email already sent can’t be taken back.', ' danger'); ?></div></section>
-<?php if ($c['reply_text']): ?><section class="card"><h2>Their reply</h2><p class="pre"><?= h($c['reply_text']) ?></p><?php if ($c['reply_link'] !== ''): ?><p><a href="<?= h($c['reply_link']) ?>" target="_blank" rel="noopener">Open in the outreach Gmail</a> <span class="muted small">(sign in as <?= h(or_get('mailbox')) ?>)</span></p><?php endif; ?></section><?php endif; ?>
+<?php $talk = talk_messages($id); $gm = $c['reply_link'] !== '' ? '<p class="hint"><a href="' . h($c['reply_link']) . '" target="_blank" rel="noopener">Answer in the outreach Gmail</a> (sign in as ' . h(or_get('mailbox')) . ')</p>' : '';
+if (talk_state($c) !== 'none'): ?><section class="card stack rp-top"><div class="row-actions"><h2><?= talk_summed($c) ? 'In short' : 'They replied' ?></h2><?= talk_chip($c) ?><?= ['done' => '<span class="chip s-paid">Done</span>', 'answered' => '<span class="chip">You answered</span>'][talk_state($c)] ?? '' ?></div>
+<?php if (talk_summed($c)): ?><p><?= h($c['sum_text']) ?></p><?php if ($c['sum_next'] !== ''): ?><p><b>Next step:</b> <?= h($c['sum_next']) ?></p><?php endif; ?><p class="hint">Written by AI. Read the reply below before you agree to anything.</p>
+<?php elseif ($c['talk_last'] !== ''): ?><p class="hint">The summary is on its way. It’s written a few times a day.</p><?php endif; ?><?= $gm ?><div><?= talk_button($c, 'contact') ?></div></section><?php endif; ?>
+<?php if ($talk): ?><section class="card stack"><h2>The conversation</h2><div class="rp-c"><?php foreach ($talk as $m) echo '<article class="rp-m' . ($m['ours'] ? ' us' : '') . '"><header><b>' . h($m['ours'] ? 'You' : ($m['name'] ?: $m['email'])) . '</b><span>' . h(date('j M Y, H:i', strtotime($m['at']))) . '</span></header><p class="pre">' . h($m['body'] !== '' ? $m['body'] : 'No text.') . '</p>' . ($m['files'] !== '' ? '<p class="hint">Attached: ' . h($m['files']) . '. Open it in Gmail.</p>' : '') . '</article>'; ?></div></section>
+<?php elseif ($c['reply_text']): ?><section class="card"><h2>Their reply</h2><p class="pre"><?= h($c['reply_text']) ?></p></section><?php endif; ?>
 <div class="grid2">
 <section class="card stack"><h2>The email</h2><p class="hint">Subject: <b><?= h($c['subject']) ?></b></p><div class="mailview"><?= or_preview($c['body'], $links, $a ? or_names($a) : []) ?><p class="muted small">[Your Gmail signature]</p></div>
 <?php if ($texts): ?><details><summary>The follow-ups</summary><?php foreach ($texts as $t) echo '<h3>Follow-up ' . (int)$t['n'] . ((int)$c['followups'] >= (int)$t['n'] ? ' (sent)' : '') . '</h3><div class="mailview">' . or_preview(or_fill($t['body'], $c, $a), $links) . '</div>'; ?></details><?php endif; ?></section>

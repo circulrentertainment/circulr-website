@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash($n . ($n === 1 ? ' email' : ' emails') . ' cancelled.');
     } elseif ($act === 'check') {
         or_set('wanted', '1');
+        q('UPDATE outreach_contacts SET talk_at = \'2000-01-01\' WHERE talk_at IS NOT NULL AND ' . TALK_OF, [$t]);
         flash('Replies are checked within about 5 minutes.');
     }
     redirect('outreach', $f);
@@ -69,6 +70,7 @@ if ($plan['n']) echo '<div class="flash info or-state"><span><b>' . $plan['n'] .
 ?>
 <nav class="or-gos" aria-label="Outreach"><?= $card('outreach_start', 'Start Outreach', 'Pick an artist and brands, then send', ' pri')
     . $card('outreach_planned', 'Scheduled Emails', $plan['n'] ? $plan['n'] . ' waiting for their day' : 'Load, edit and schedule emails')
+    . $card('outreach_replies', 'Replies', ($todo = talk_todo()) ? $todo . ($todo === 1 ? ' needs you' : ' need you') : 'What brands wrote back')
     . $card('outreach_brands', 'Brand & Category Manager', $nB . ' brands in ' . count(or_all_cats()) . ' categories')
     . $card('outreach_artists', 'Manage Artists', $nA . ' artists' . ($need ? ', ' . $need . ' need details' : ''))
     . $card('outreach_mode', $live ? 'Test Mode is OFF' : 'Test Mode is ON', $live ? 'Emails go to real brands. Change' : 'Emails only come to you. Change', $live ? ' live' : ' test') ?></nav>
@@ -131,7 +133,7 @@ $cols = 8 - ($v !== '' ? 1 : 0);
 <td class="nowrap"><?= $c['sent_at'] ? h(date('j M Y', strtotime($c['sent_at']))) : '—' ?></td>
 <td><?php if ($c['sent_at']) { echo '<span class="or-dots">'; for ($i = 1; $i <= $max; $i++) { $x = $i <= (int)$c['followups']; $w = $when[(int)$c['id']][$i] ?? ''; echo '<span class="' . ($x ? 'y' : ($i === (int)$c['followups'] + 1 && $due($c) ? 'd' : '')) . '" title="Follow-up ' . $i . ($x ? ': sent' . ($w ? ' ' . date('j M', strtotime($w)) : '') : ': not sent') . '">' . $i . '</span>'; } echo '</span><span class="small muted">' . ($c['followups'] ? 'Last ' . h(date('j M', strtotime($when[(int)$c['id']][(int)$c['followups']] ?? $c['sent_at']))) : 'None yet') . '</span>'; } else echo '—'; ?></td>
 <td class="nowrap"><?= $due($c) ? '<a href="' . h(url('outreach', ['fu' => $c['followups'] + 1])) . '#followups"><b>Follow-up ' . ($c['followups'] + 1) . ' due</b></a>' : ($open($c) && $c['next_at'] ? h(date('j M', strtotime($c['next_at']))) . '<br><span class="small muted">Follow-up ' . ($c['followups'] + 1) . '</span>' : '—') ?></td>
-<td><?= or_chip($c) ?><?php $n = $c['status'] === 'Replied' ? mb_strimwidth(preg_replace('/\s+/', ' ', (string)$c['reply_text']), 0, 90, '…') : $c['note']; if ($n !== '') echo '<div class="small muted or-n">' . h($n) . '</div>'; ?></td></tr>
+<td><?= or_chip($c) ?><?php $n = $c['status'] === 'Replied' ? mb_strimwidth(preg_replace('/\s+/u', ' ', talk_summed($c) ? $c['sum_label'] . ': ' . $c['sum_text'] : (string)$c['reply_text']) ?? '', 0, 90, '…') : $c['note']; if ($n !== '') echo '<div class="small muted or-n">' . h($n) . '</div>'; ?></td></tr>
 <?php endforeach; endforeach; ?></tbody></table></div></form><?php endif; endif; ?></section>
 <?php
 page_end(['outreach.js']);

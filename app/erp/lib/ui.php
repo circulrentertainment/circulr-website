@@ -44,7 +44,7 @@ const ERP_NAV = [
     'dashboard' => 'Dashboard', 'deals' => 'Deals', 'calendar' => 'Artist calendar', 'quotes' => 'Quotes', 'invoices' => 'Sales invoices', 'reminders' => 'Payment reminders', 'bills' => 'Purchase bills', 'vouchers' => 'Event vouchers', 'commissions' => 'Commission', 'expenses' => 'Expenses', 'cash' => 'Cash book', 'bank' => 'Bank statement',
     'products' => 'Fees & services', 'parties' => 'Clients & vendors', 'bookings' => 'Website bookings', 'visitors' => 'Website visitors', 'outreach' => 'Overview',
     'profit' => 'Profit', 'tds' => 'TDS', 'reports' => 'GST reports', 'settings' => 'Settings', 'users' => 'Users', 'backups' => 'Backups', 'bin' => 'Bin',
-    'outreach_start' => 'Start Outreach', 'outreach_planned' => 'Scheduled Emails', 'outreach_brands' => 'Brands & categories', 'outreach_tests' => 'A/B tests', 'outreach_artists' => 'Manage Artists', 'outreach_sheets' => 'Quote Sheets', 'outreach_counts' => 'Follower counts',
+    'outreach_start' => 'Start Outreach', 'outreach_planned' => 'Scheduled Emails', 'outreach_replies' => 'Replies', 'outreach_brands' => 'Brands & categories', 'outreach_tests' => 'A/B tests', 'outreach_artists' => 'Manage Artists', 'outreach_sheets' => 'Quote Sheets', 'outreach_counts' => 'Follower counts',
 ];
 // The menu's sections. The Dashboard stands on its own above them.
 const ERP_NAV_GROUPS = [
@@ -53,7 +53,7 @@ const ERP_NAV_GROUPS = [
     'Artists' => ['outreach_artists', 'calendar', 'products', 'outreach_sheets', 'outreach_counts'],
     'Bank & cash' => ['bank', 'cash', 'commissions'],
     'Reports' => ['profit', 'reports', 'tds', 'visitors'],
-    'Outreach' => ['outreach', 'outreach_start', 'outreach_planned', 'outreach_brands', 'outreach_tests'],
+    'Outreach' => ['outreach', 'outreach_start', 'outreach_planned', 'outreach_replies', 'outreach_brands', 'outreach_tests'],
     'Admin' => ['settings', 'users', 'backups', 'bin'],
 ];
 // One page that is two items of the menu, each opening on its own part.
@@ -62,7 +62,7 @@ const ERP_NAV_PARTS = ['clients' => ['parties', ['k' => 'client'], 'Clients'], '
 const ERP_NAV_INSIDE = ['products' => 'outreach_artists', 'outreach_counts' => 'outreach_artists'];
 // Pages that belong to another item of the menu than Outreach's own.
 const ERP_NAV_UNDER = ['outreach_artists' => 'outreach_artists', 'outreach_artist' => 'outreach_artists', 'outreach_profile' => 'outreach_artists', 'outreach_sheets' => 'outreach_sheets', 'outreach_sheet' => 'outreach_sheets',
-    'outreach_counts' => 'outreach_counts', 'outreach_start' => 'outreach_start', 'outreach_planned' => 'outreach_planned', 'outreach_brands' => 'outreach_brands', 'outreach_brand' => 'outreach_brands', 'outreach_tests' => 'outreach_tests', 'outreach_test' => 'outreach_tests'];
+    'outreach_counts' => 'outreach_counts', 'outreach_start' => 'outreach_start', 'outreach_planned' => 'outreach_planned', 'outreach_replies' => 'outreach_replies', 'outreach_brands' => 'outreach_brands', 'outreach_brand' => 'outreach_brands', 'outreach_tests' => 'outreach_tests', 'outreach_test' => 'outreach_tests'];
 
 /** The menu, with only the pages this person may open. The section you are in is open; erp.js remembers the others. */
 function nav_html(string $active): string

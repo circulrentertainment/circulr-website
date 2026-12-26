@@ -766,7 +766,8 @@ function or_contact_bin(array $ids, ?int $test = null): int
         if (!$c || ($test !== null && (int)$c['test'] !== $test)) continue;
         // The log lines stay, as they count towards the daily limit, but let go of this id
         $log = q('SELECT id FROM outreach_log WHERE contact_id = ?', [$id])->fetchAll(PDO::FETCH_COLUMN);
-        bin_put('or_contact', $c['brands'] . ' for ' . $c['artist_name'], ($c['test'] ? 'Test · ' : '') . 'To ' . $c['email'] . ' · ' . ($c['sent_at'] ? 'sent ' . date('j M Y', strtotime($c['sent_at'])) : 'not sent'), ['contact' => $c, 'log' => $log]);
+        bin_put('or_contact', $c['brands'] . ' for ' . $c['artist_name'], ($c['test'] ? 'Test · ' : '') . 'To ' . $c['email'] . ' · ' . ($c['sent_at'] ? 'sent ' . date('j M Y', strtotime($c['sent_at'])) : 'not sent'), ['contact' => $c, 'log' => $log, 'talk' => talk_messages($id)]);
+        q('DELETE FROM outreach_messages WHERE contact_id = ?', [$id]); // kept in the Bin with it
         q('UPDATE outreach_log SET contact_id = 0 WHERE contact_id = ?', [$id]);
         q('DELETE FROM outreach_contacts WHERE id = ?', [$id]);
         or_log('Moved to the Bin', null, $c['brands'] . ' for ' . $c['artist_name'], (bool)$c['test']);
@@ -786,6 +787,7 @@ function or_contact_unbin(array $d): void
     if (in_array($c['status'], ['Planned', 'Draft'], true)) { $c['status'] = 'Held'; $c['note'] = 'Restored from the Bin. Not sent.'; }
     $c['approved'] = 0; $c['fu_ready'] = 0;
     $id = bin_insert('outreach_contacts', $c);
+    foreach ($d['talk'] ?? [] as $m) { $m['contact_id'] = $id; bin_insert('outreach_messages', $m); }
     foreach ($d['log'] ?? [] as $l) q('UPDATE outreach_log SET contact_id = ? WHERE id = ? AND contact_id = 0', [$id, $l]);
     or_log('Restored from the Bin', ['id' => $id] + $c, '', (bool)$c['test']);
 }
