@@ -36,7 +36,7 @@ foreach ($past as $x) foreach ($x[1] as $c) $cats[$c] = $c;
 natcasesort($cats);
 page_start($a['name'] . ' profile', 'outreach');
 echo '<link rel="stylesheet" href="/erp/assets/profile.css?v=' . ERP_ASSET_VER . '">';
-echo head_row('OUTREACH · ARTIST PROFILE', $a['name'], btn(url('outreach_artists'), 'Back to artists') . btn(url('outreach_artist', ['id' => $id]), 'Edit artist details'));
+echo head_row('OUTREACH · ARTIST PROFILE', $a['name'], btn(url('outreach_artists'), 'Back to artists')) . pf_tabs($a, 'pdf');
 if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>'; else echo pf_keep_box($a); ?>
 <div class="pf-edit"><form method="post" enctype="multipart/form-data" class="stack" data-pf-form><?= csrf_field() ?>
 <section class="card stack"><h2>Photo</h2>
@@ -51,7 +51,7 @@ if ($err !== '') echo '<div class="flash err" role="alert">' . h($err) . '</div>
 <label>Third number, such as 6.2M<input name="sn" maxlength="10" value="<?= h($p['sn']) ?>"></label><label>What it counts, such as views on their top video<input name="sl" maxlength="60" value="<?= h($p['sl']) ?>"></label></div></section>
 <section class="card stack"><h2>Top videos</h2><p class="hint">Up to three. Leave them empty to hide this part.</p><div class="fields"><?php foreach ([0, 1, 2] as $i): ?>
 <label>Video <?= $i + 1 ?><input name="vt<?= $i + 1 ?>" maxlength="60" value="<?= h($p['v'][$i][0] ?? '') ?>"></label><label>Views, such as 5.6M<input name="vn<?= $i + 1 ?>" maxlength="14" value="<?= h($p['v'][$i][1] ?? '') ?>"></label><?php endforeach; ?></div></section>
-<section class="card stack"><h2>Past work to show</h2><?php if (!$past): ?><p class="hint">None saved for this artist. Add it under <a href="<?= h(url('outreach_artist', ['id' => $id])) ?>">Edit artist details</a>.</p><?php else: ?>
+<section class="card stack"><h2>Past work to show</h2><?php if (!$past): ?><p class="hint">None saved for this artist. Add it under <a href="<?= h(url('outreach_artist', ['id' => $id])) ?>">Edit details</a>.</p><?php else: ?>
 <p class="hint">These show only in the PDF you download. The one that goes with outreach emails never names past brands. Tick only brands in the same or a similar category as the brand you’re sending it to.</p>
 <?php if ($cats): ?><label>Sending to a brand in<select data-pf-cat><option value="">Choose a category to tick its brands</option><?php foreach ($cats as $c) echo '<option>' . h($c) . '</option>'; ?></select></label><?php endif; ?>
 <div class="pf-past"><?php foreach ($past as [$n, $cs]) echo '<label class="inline"><input type="checkbox" name="past[]" value="' . h($n) . '" data-cats="' . h(implode('|', $cs)) . '"' . (in_array($n, $p['past'], true) ? ' checked' : '') . '><span>' . h($n) . ($cs ? ' <span class="small muted">' . h(implode(', ', $cs)) . '</span>' : '') . '</span></label>'; ?></div><?php endif; ?></section>

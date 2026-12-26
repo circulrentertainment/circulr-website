@@ -274,6 +274,12 @@ button.pill{cursor:pointer;font:inherit;font-size:13px}button.pill.sm{min-height
 .or-foot{position:sticky;bottom:-14px;margin:0 -14px -14px;padding:10px 14px;background:#fff;border-top:1px solid var(--line)}
 .t tr[hidden]{display:none}
 .or-brands[hidden]{display:none}
+.or-more>div{border-top:1px solid var(--line);padding:14px 0}.or-more>div:last-child{padding-bottom:0}.or-more>h2{margin-bottom:14px}.or-more summary{cursor:pointer;font-weight:600}
+/* Manage Artists: the name is the button; everything about one artist is on their own page */
+.t.or-list th,.t.or-list td{vertical-align:middle}.t.or-list tbody th{width:300px}
+.or-name{display:flex;flex-direction:column;gap:2px;min-width:190px;padding:11px 16px;border:1.5px solid #cfc7bd;border-radius:12px;background:#fff;color:var(--ink);text-decoration:none}.or-name b{font-size:16px;line-height:1.3}.or-name span{font-size:13px;font-weight:400;color:var(--mut)}
+.or-name:hover,.or-name:focus-visible{border-color:var(--o);background:#fdf5ef;color:var(--ink)}
+.or-tabs,.or-tabs>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.or-tabs{justify-content:space-between}.or-tabs .chip{white-space:normal}.or-tabs .btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn.or-edit{min-height:30px;padding:0 12px;margin-top:8px;font-size:12px}
 .or-person{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0;min-width:0;display:flex;flex-direction:column;gap:14px}.or-person legend{font-weight:600;font-size:14px;padding:0 6px}
 /* Outreach home */

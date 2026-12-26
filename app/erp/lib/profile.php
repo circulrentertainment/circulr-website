@@ -93,6 +93,17 @@ function pf_keep_box(array $a): string
         . $say('fail', 'The profile PDF couldn’t be updated just now. Refresh this page to try again.' . (pf_pdf_file($a) !== '' ? ' Until then, the earlier one is attached.' : ' Until then, first emails go without one.')) . '</p>';
 }
 
+/** The top of an artist's page: switch between their details and their profile PDF, and see whether each is ready. $on: 'edit' or 'pdf'. */
+function pf_tabs(array $a, string $on): string
+{
+    $m = or_missing($a);
+    $tab = function (string $k, string $page, string $l) use ($a, $on): string { return '<a class="btn' . ($k === $on ? ' dark" aria-current="page' : '') . '" href="' . h(url($page, ['id' => $a['id']])) . '">' . $l . '</a>'; };
+    return '<nav class="card or-tabs" aria-label="' . h($a['name']) . '"><div>' . $tab('edit', 'outreach_artist', 'Edit details') . $tab('pdf', 'outreach_profile', 'Profile PDF') . '</div><div>'
+        . ($a['is_exclusive'] ? '<span class="chip">Exclusive</span>' : '')
+        . ($m ? '<span class="chip s-part">Needs ' . h(or_list($m)) . '</span>' : '<span class="chip s-paid">Ready</span>')
+        . ['ready' => '<span class="chip s-paid">PDF ready</span>', 'make' => '<span class="chip s-part" data-pf-chip>PDF to make</span>', 'none' => '<span class="chip s-part">Needs a photo</span>'][pf_state($a)] . '</div></nav>';
+}
+
 /** What the outreach script attaches to a first email, or null. */
 function pf_attach(array $a): ?array
 {

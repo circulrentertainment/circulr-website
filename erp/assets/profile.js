@@ -135,7 +135,7 @@
   window.CirculrProfile = { make: make, keep: keep };
 
   document.querySelectorAll('[data-pf-keep]').forEach(function (box) { // refreshes the emailed PDF when anything on it has changed
-    var go = document.querySelectorAll('[data-pf-wait]'), was = [], say = function (s) { box.querySelectorAll('[data-pf-say]').forEach(function (e) { e.hidden = e.dataset.pfSay !== s; }); };
+    var go = document.querySelectorAll('[data-pf-wait]'), was = [], say = function (s) { box.querySelectorAll('[data-pf-say]').forEach(function (e) { e.hidden = e.dataset.pfSay !== s; }); var c = document.querySelector('[data-pf-chip]'); if (c && s === 'ready') { c.textContent = 'PDF ready'; c.className = 'chip s-paid'; } };
     if (box.dataset.pfState !== 'make') return;
     go.forEach(function (b) { was.push(b.disabled); b.disabled = true; });
     keep(box.dataset.pfKeep).then(say, function (e) { if (window.console) console.warn(e); say('fail'); }).then(function () { go.forEach(function (b, i) { b.disabled = was[i]; }); });
