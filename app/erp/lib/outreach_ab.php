@@ -191,11 +191,11 @@ function ab_stand(array $t): array
     $rows = ab_rows((int)$t['id']);
     $won = q("SELECT c.id FROM outreach_contacts c JOIN erp_deals d ON d.contact_id = c.id WHERE c.ab_test = ? AND d.stage IN ('Confirmed','Done','Paid')", [$t['id']])->fetchAll(PDO::FETCH_COLUMN);
     $o = ['out' => 0, 'queued' => 0];
-    foreach (['A', 'B'] as $s) $o[$s] = ['sent' => 0, 'replied' => 0, 'first' => 0, 'bounced' => 0, 'won' => 0];
+    foreach (['A', 'B'] as $s) $o[$s] = ['queued' => 0, 'sent' => 0, 'replied' => 0, 'first' => 0, 'bounced' => 0, 'won' => 0];
     $wait = 0; $until = 0; $days = (int)or_get('gap') * ((int)or_get('max') + 1);
     foreach ($rows as $r) {
         if (!$r['one']) { if (!$r['off'] && !$r['ab_counts']) $o['out']++; continue; }
-        if (!$r['sent_at']) { $o['queued']++; continue; }
+        if (!$r['sent_at']) { $o['queued']++; $o[$r['ab_side']]['queued']++; continue; }
         $s = &$o[$r['ab_side']]; $s['sent']++;
         if ($r['replied']) { $s['replied']++; if (!(int)$r['followups']) $s['first']++; }
         if ($r['status'] === 'Bounced') $s['bounced']++;
@@ -222,6 +222,9 @@ function ab_stand(array $t): array
     }
     return $o;
 }
+
+/** The fewest brands each a running test can be cut to: those already emailed or in line stay in it. */
+function ab_low(array $o): int { return max(AB_MIN, $o['A']['sent'] + $o['A']['queued'], $o['B']['sent'] + $o['B']['queued']); }
 
 function ab_rate(array $s): string { return $s['sent'] ? rtrim(rtrim(number_format($s['replied'] / $s['sent'] * 100, 1), '0'), '.') . '%' : '—'; }
 

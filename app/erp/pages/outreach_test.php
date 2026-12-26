@@ -12,6 +12,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         q("UPDATE outreach_tests SET status = 'stopped', ended_at = NOW() WHERE id = ? AND status = 'running'", [$id]);
         or_log('A/B test stopped', null, AB_KINDS[$t['kind']][0]);
         flash('The test is stopped. New emails use your usual wording.');
+    } elseif ($act === 'per' && $t['status'] === 'running') {
+        $per = (int)post('per'); $low = ab_low($o);
+        if ($per < $low || $per > AB_MAX) flash('Choose a number from ' . $low . ' to ' . number_format(AB_MAX) . '.', 'err');
+        elseif ($per !== (int)$t['per_side']) {
+            q("UPDATE outreach_tests SET per_side = ? WHERE id = ? AND status = 'running'", [$per, $id]);
+            or_log('A/B test size changed', null, AB_KINDS[$t['kind']][0] . ': ' . (int)$t['per_side'] . ' to ' . $per . ' brands each');
+            flash('Saved. The test now needs ' . number_format($per) . ' brands for each version, ' . number_format(2 * $per) . ' in all.');
+        }
     } elseif (in_array($act, ['A', 'B'], true) && $t['status'] === 'done' && $t['choice'] === '') {
         ab_choose($t, $act);
         flash($act === 'B' ? 'Done. New emails now use version B.' : 'You kept version A. Nothing changed.');
@@ -31,6 +39,10 @@ if (in_array($st, ['empty', 'early', 'waiting'], true)): ?>
 if ($st === 'empty') echo 'Send emails from <a href="' . h(url('outreach_start')) . '">Start Outreach</a> as usual. Brands are split between A and B for you.' . (or_live() ? '' : ' Test Mode is on, and test emails aren’t counted.');
 elseif ($st === 'waiting') echo 'Every brand has its email. ' . $o['wait'] . ' ' . ($o['wait'] === 1 ? 'can' : 'can still') . ' reply or get a follow-up, so the result comes by ' . h(nice_date($o['until'])) . '.';
 else echo ($b !== '' ? $b . ' is ahead for now, but at this size a few replies either way could change it.' : 'They’re level so far.') . ' The result comes once all ' . $goal . ' are emailed and the follow-ups are done.'; ?></p></section>
+<section class="card"><details<?= $st === 'empty' ? ' open' : '' ?>><summary><b>Change the number of brands</b></summary><form method="post" class="stack ab-per"><?= csrf_field() ?>
+<label>Brands for each version<input type="number" name="per" value="<?= (int)$t['per_side'] ?>" min="<?= ab_low($o) ?>" max="<?= AB_MAX ?>" required></label>
+<p class="hint">Now <?= number_format((int)$t['per_side']) ?> each, <?= number_format($goal) ?> in all.<?= ab_low($o) > AB_MIN ? ' It can’t go below ' . ab_low($o) . ', because that many already have their email or are in line for it.' : '' ?><?= $sent ? ' Decide by how long you can wait, not by which version is ahead. Stopping when one is in front makes luck look like a winner.' : '' ?></p>
+<div><button class="btn pri" type="submit" name="act" value="per">Save number</button></div></form></details></section>
 <?php else:
     $w = $b !== '' ? $o[$b] : null; $l = $b !== '' ? $o[$b === 'A' ? 'B' : 'A'] : null; ?>
 <section class="card dark ab-win"><h2><?= h($st === 'won' ? ab_rate($w) . ' replied to version ' . $b . ', against ' . ab_rate($l) . ' to version ' . ($b === 'A' ? 'B' : 'A') : ($st === 'none' ? 'The gap is small enough to be luck' : ($st === 'few' ? 'Fewer than 10 brands replied' : 'Stopped after ' . $sent . ($sent === 1 ? ' brand' : ' brands')))) ?></h2>
