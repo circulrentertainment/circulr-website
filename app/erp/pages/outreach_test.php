@@ -3,6 +3,7 @@
 $id = get_int('id');
 $t = ab_test($id);
 if (!$t) { flash('That test isn’t in the ERP.', 'warn'); redirect('outreach_tests'); }
+if ($t['status'] === 'saved') redirect('outreach_tests', ['saved' => $id]);
 $o = ab_stand($t);
 $t = ab_test($id); // it may have finished just now
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

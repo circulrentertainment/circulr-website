@@ -13,6 +13,43 @@ function ab_test(int $id): ?array { return q('SELECT * FROM outreach_tests WHERE
 
 function ab_running(): ?array { return q("SELECT * FROM outreach_tests WHERE status = 'running' ORDER BY id DESC LIMIT 1")->fetch() ?: null; }
 
+// ---------- saved for later ----------
+// A saved test keeps only what was typed for version B. An empty subject or email means "the same as A", whatever A is by then.
+
+function ab_saved(int $id): ?array { return q("SELECT * FROM outreach_tests WHERE id = ? AND status = 'saved'", [$id])->fetch() ?: null; }
+
+/** What the form shows for a saved test. Boxes left out keep the usual wording. */
+function ab_saved_form(array $t): array
+{
+    $o = ['kind' => $t['kind'], 'per' => (int)$t['per_side'], 'artist' => (int)$t['artist_id']];
+    if ($t['kind'] === 'subject') $o['subject_b'] = $t['subject_b'];
+    elseif ($t['kind'] === 'opening') $o['opening_b'] = $t['intro_b'];
+    else {
+        if ($t['subject_b'] !== '') $o['subject_e'] = $t['subject_b'];
+        if ($t['intro_b'] !== '') $o['intro_b'] = $t['intro_b'];
+    }
+    return $o;
+}
+
+/** Saves every kind that was filled in, the chosen one first, into the saved test $id when there is one. Returns how many. */
+function ab_save(array $v, ?array $who, int $id = 0, string $skip = ''): int
+{
+    $same = function (string $new, string $now): string { return preg_replace('/\s+/u', ' ', trim($new)) === preg_replace('/\s+/u', ' ', trim($now)) ? '' : $new; };
+    $all = ['subject' => [$same($v['subject_b'], or_get('subject')), ''], 'opening' => ['', $same($v['opening_b'], ab_opening(or_get('intro')))],
+        'email' => [$same($v['subject_e'], or_get('subject')), $same($v['intro_b'], or_get('intro'))]];
+    $n = 0;
+    foreach (array_unique(array_merge([$v['kind']], array_keys($all))) as $k) {
+        [$s, $i] = $all[$k];
+        if ($k === $skip || $s . $i === '') continue;
+        $row = [$k, $s, $i, max(AB_MIN, min(AB_MAX, (int)$v['per'])), $who ? $who['id'] : null, $who ? $who['name'] : ''];
+        if ($id && ab_saved($id)) q('UPDATE outreach_tests SET kind = ?, subject_b = ?, intro_b = ?, per_side = ?, artist_id = ?, artist_name = ?, started_at = NOW() WHERE id = ?', array_merge($row, [$id]));
+        else q("INSERT INTO outreach_tests (kind, subject_b, intro_b, per_side, artist_id, artist_name, subject_a, intro_a, seed, status, started_at) VALUES (?, ?, ?, ?, ?, ?, '', '', '', 'saved', NOW())", $row);
+        $id = 0; $n++;
+        or_log('A/B test saved for later', null, AB_KINDS[$k][0]);
+    }
+    return $n;
+}
+
 /** An email's paragraphs, and which one is the opening: the first, after a line like "Hi {first}," */
 function ab_paragraphs(string $intro): array
 {
