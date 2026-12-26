@@ -27,9 +27,9 @@ require_once __DIR__ . '/lib/cash.php';
 require_once __DIR__ . '/lib/bank.php';
 require_once __DIR__ . '/lib/users.php';
 require_once __DIR__ . '/lib/outreach.php';
-foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets', 'app'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
+foreach (['lines', 'deals', 'quotes', 'contracts', 'remind', 'tds', 'statement', 'profit', 'backup', 'profile', 'sheets', 'showday', 'search', 'app'] as $f) require_once __DIR__ . '/lib/' . $f . '.php';
 
-const ERP_ASSET_VER = '52';
+const ERP_ASSET_VER = '53';
 
 const ERP_PAGES = [
     // route => [file, needs sign-in]
@@ -48,7 +48,7 @@ const ERP_PAGES = [
     'parties' => ['parties', true], 'party_edit' => ['party_edit', true],
     'reports' => ['reports', true], 'bookings' => ['bookings', true], 'visitors' => ['visitors', true],
     'outreach' => ['outreach', true], 'outreach_fees' => ['outreach_fees', true], 'outreach_contact' => ['outreach_contact', true], 'outreach_brands' => ['outreach_brands', true], 'outreach_brand' => ['outreach_brand', true], 'outreach_settings' => ['outreach_settings', true], 'outreach_artist' => ['outreach_artist', true], 'outreach_profile' => ['outreach_profile', true], 'outreach_profile_pdf' => ['outreach_profile_pdf', true], 'outreach_photo' => ['outreach_photo', true], 'outreach_artists' => ['outreach_artists', true], 'outreach_sheets' => ['outreach_sheets', true], 'outreach_sheet' => ['outreach_sheet', true], 'outreach_counts' => ['outreach_counts', true], 'outreach_start' => ['outreach_start', true], 'outreach_mode' => ['outreach_mode', true],
-    'deals' => ['deals', true], 'deal' => ['deal', true], 'deal_edit' => ['deal_edit', true], 'calendar' => ['calendar', true],
+    'deals' => ['deals', true], 'deal' => ['deal', true], 'deal_edit' => ['deal_edit', true], 'calendar' => ['calendar', true], 'showday' => ['showday', true], 'search' => ['search', true],
     'quotes' => ['quotes', true], 'quote' => ['quote', true], 'quote_edit' => ['quote_edit', true], 'quote_print' => ['quote_print', true],
     'agreement_text' => ['agreement_text', true], 'contract' => ['contract', true], 'contract_print' => ['contract_print', true], 'docfile' => ['docfile', true],
     'reminders' => ['reminders', true], 'reminder' => ['reminder', true], 'party' => ['party', true], 'statement' => ['statement', true], 'artist' => ['artist', true],

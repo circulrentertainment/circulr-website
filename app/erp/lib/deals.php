@@ -128,7 +128,7 @@ function deal_from_post(array $was): array
     foreach ((array)($A['product_id'] ?? []) as $i => $pid) {
         $pid = is_scalar($pid) ? (int)$pid : 0;
         $name = isset($prod[$pid]) ? $prod[$pid] : clean_text($A['name'][$i] ?? '', 160);
-        $row = ['product_id' => isset($prod[$pid]) ? $pid : null, 'name' => $name, 'client_fee' => max(0, round(to_num($A['client_fee'][$i] ?? 0), 2)), 'artist_fee' => max(0, round(to_num($A['artist_fee'][$i] ?? 0), 2))];
+        $row = ['product_id' => isset($prod[$pid]) ? $pid : null, 'name' => $name, 'work' => clean_text($A['work'][$i] ?? '', 200), 'client_fee' => max(0, round(to_num($A['client_fee'][$i] ?? 0), 2)), 'artist_fee' => max(0, round(to_num($A['artist_fee'][$i] ?? 0), 2))];
         if ($name === '' && $row['client_fee'] == 0 && $row['artist_fee'] == 0) continue;
         if (count($d['artists']) < 40) $d['artists'][] = $row;
     }
@@ -159,7 +159,7 @@ function deal_save(array $d, int $id = 0): int
         q('INSERT INTO erp_deals (' . implode(', ', array_keys($cols)) . ', created_at, updated_at, stage_at) VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ', NOW(), NOW(), NOW())', array_values($cols));
         $id = (int)db()->lastInsertId();
     }
-    foreach ($artists as $a) q('INSERT INTO erp_deal_artists (deal_id, product_id, name, client_fee, artist_fee) VALUES (?, ?, ?, ?, ?)', [$id, $a['product_id'], $a['name'], $a['client_fee'], $a['artist_fee']]);
+    foreach ($artists as $a) q('INSERT INTO erp_deal_artists (deal_id, product_id, name, work, client_fee, artist_fee) VALUES (?, ?, ?, ?, ?, ?)', [$id, $a['product_id'], $a['name'], $a['work'] ?? '', $a['client_fee'], $a['artist_fee']]);
     deal_tell_booking($id);
     return $id;
 }

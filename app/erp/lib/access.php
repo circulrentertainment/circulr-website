@@ -128,12 +128,14 @@ function access_needs(string $route, array $get, ?array $post = null): ?array
     if (strpos($route, 'outreach') === 0) return null; // the owner only, always
     switch ($route) {
         case 'logout': case 'security': return [];
+        case 'search': return $isPost ? null : []; // find_all() looks only where the person may look
         case 'dashboard': case 'commissions': case 'reports': case 'visitors': case 'profit': case 'reminders': case 'invoices': case 'bills': case 'expenses': case 'parties': case 'events':
             return $isPost ? null : [[$route === 'events' ? 'vouchers' : $route, 'view']];
         case 'deals': return [['deals', $isPost ? 'edit' : 'view']];
         case 'quotes': case 'quote_print': return $isPost ? null : [['quotes', 'view']];
         case 'calendar': return [['calendar', !$isPost ? 'view' : ($act === 'unblock' ? 'delete' : 'add')]];
         case 'deal': return [['deals', !$isPost ? 'view' : ($act === 'delete' ? 'delete' : 'edit')]];
+        case 'showday': return [['deals', $isPost ? 'edit' : 'view']];
         case 'deal_edit': return $record('deals', $id > 0);
         case 'quote_edit': return $record('quotes', $id > 0);
         case 'contract': case 'contract_print':

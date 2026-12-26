@@ -102,7 +102,7 @@ function page_start(string $title, string $active): void
         . '<div class="links">' . nav_html($active) . '</div>'
         . '<div class="who">' . (($u = erp_user()) ? '<span>' . h($u['name'] !== '' ? $u['name'] : $u['username']) . '</span>' : '') . '<a href="' . h(url('security')) . '">Password &amp; sign-in</a>'
         . '<form method="post" action="' . h(url('logout')) . '">' . csrf_field() . '<button type="submit" class="linkbtn">Sign out</button></form></div>' . app_hint() . '</nav>'
-        . '<main class="main">' . mob_row() . take_flash();
+        . '<main class="main">' . find_box($active === 'search' && is_string($_GET['q'] ?? null) ? clean_text($_GET['q'], 80) : '') . mob_row() . take_flash();
 }
 
 /** $script: one more script, or several in order. */
@@ -110,7 +110,7 @@ function page_end($script = ''): void
 {
     if (erp_app()) { app_end(array_filter((array)$script)); return; }
     echo '</main></div>' . mob_tabs(nav_active()) . '<script src="/erp/assets/erp.js?v=' . ERP_ASSET_VER . '"></script><script src="/erp/assets/app.js?v=' . ERP_ASSET_VER . '"></script>'
-        . implode('', array_map(function ($s) { return '<script src="/erp/assets/' . h($s) . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_merge(array_filter((array)$script), ['pick.js']))) . '</body></html>';
+        . implode('', array_map(function ($s) { return '<script src="/erp/assets/' . h($s) . '?v=' . ERP_ASSET_VER . '"></script>'; }, array_merge(array_filter((array)$script), ['pick.js', 'search.js']))) . '</body></html>';
 }
 
 /** A bare page (sign-in, set-up, errors). */

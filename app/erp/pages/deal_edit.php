@@ -25,7 +25,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('deal', ['id' => $id]);
     }
 }
-$rows = $v['artists'] ?: [['product_id' => null, 'name' => '', 'client_fee' => 0, 'artist_fee' => 0]];
+$rows = $v['artists'] ?: [['product_id' => null, 'name' => '', 'work' => '', 'client_fee' => 0, 'artist_fee' => 0]];
+$works = work_names();
+$wopt = function (string $sel) use ($works): string {
+    $o = '<option value="">Choose…</option>';
+    foreach ($sel !== '' && !in_array($sel, $works, true) ? array_merge([$sel], $works) : $works as $w) $o .= '<option' . ($w === $sel ? ' selected' : '') . '>' . h($w) . '</option>';
+    return $o;
+};
 $prods = products(false);
 $opt = function (int $sel) use ($prods): string {
     $o = '<option value="">Choose…</option>';
@@ -48,9 +54,9 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>'; ?>
     <label>City<input name="city" value="<?= h($v['city']) ?>" maxlength="120"></label>
     <label class="check span2"><input type="checkbox" name="hold" value="1"<?= $v['hold'] ? ' checked' : '' ?>> Hold this date for the artist while we wait for the client</label>
   </div></section>
-  <section class="card stack"><h2>Artists and fees</h2><p class="hint">Before GST. Usual fees saved under Artists &amp; services fill in by themselves. If the artist pays you a commission, type the artist fee after taking it off.</p>
-    <div data-dealrows><?php foreach ($rows as $r): ?><div class="d-row"><label class="d-art">Artist or service<select name="a[product_id][]" data-dprod><?= $opt((int)$r['product_id']) ?></select></label><label class="d-name">Or type a name<input name="a[name][]" value="<?= h($r['product_id'] ? '' : $r['name']) ?>" maxlength="160"></label>
-      <label>Client fee (₹)<input name="a[client_fee][]" value="<?= (float)$r['client_fee'] > 0 ? h(plain_num($r['client_fee'])) : '' ?>" inputmode="decimal" data-cf></label><label>Artist fee (₹)<input name="a[artist_fee][]" value="<?= (float)$r['artist_fee'] > 0 ? h(plain_num($r['artist_fee'])) : '' ?>" inputmode="decimal" data-af></label><button type="button" class="x" data-drop aria-label="Remove this artist">×</button></div><?php endforeach; ?></div>
+  <section class="card stack"><h2>Artists and fees</h2><p class="hint">Before GST. Choose the artist and the type of work, and the client fee fills in from your quote sheets. You can change it. If the artist pays you a commission, type the artist fee after taking it off.</p>
+    <div data-dealrows<?= price_attr() ?>><?php foreach ($rows as $r): ?><div class="d-row"><label class="d-art">Artist or service<select name="a[product_id][]" data-dprod><?= $opt((int)$r['product_id']) ?></select></label><label class="d-work">Type of work<select name="a[work][]" data-dwork><?= $wopt((string)($r['work'] ?? '')) ?></select></label><label class="d-name">Or type a name<input name="a[name][]" value="<?= h($r['product_id'] ? '' : $r['name']) ?>" maxlength="160"></label>
+      <label>Client fee (₹)<input name="a[client_fee][]" value="<?= (float)$r['client_fee'] > 0 ? h(plain_num($r['client_fee'])) : '' ?>" inputmode="decimal" data-cf></label><label>Artist fee (₹)<input name="a[artist_fee][]" value="<?= (float)$r['artist_fee'] > 0 ? h(plain_num($r['artist_fee'])) : '' ?>" inputmode="decimal" data-af></label><button type="button" class="x" data-drop aria-label="Remove this artist">×</button><div class="fees" data-fees hidden></div></div><?php endforeach; ?></div>
     <div><button type="button" class="linkbtn" data-dadd>+ Add another artist</button></div></section>
   <section class="card stack"><h2>Client</h2><div class="fields">
     <label class="span2">Saved client<select name="party_id"><option value="">Not saved yet: type below</option><?php foreach (parties() as $p) if ($p['kind'] !== 'vendor' || (int)$p['id'] === (int)$v['party_id']) echo '<option value="' . (int)$p['id'] . '"' . ((int)$p['id'] === (int)$v['party_id'] ? ' selected' : '') . '>' . h($p['name']) . '</option>'; ?></select></label>
@@ -64,4 +70,4 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>'; ?>
   <label>Other costs (₹)<input name="other_cost" value="<?= (float)$v['other_cost'] > 0 ? h(plain_num($v['other_cost'])) : '' ?>" inputmode="decimal" data-oc placeholder="Travel, production…"></label><hr>
   <div class="row total"><span>You keep</span><b data-m="left">—</b></div><button class="btn pri" type="submit">Save deal</button></aside></div></form>
 <?php
-page_end('deals.js');
+page_end(['fees.js', 'deals.js']);

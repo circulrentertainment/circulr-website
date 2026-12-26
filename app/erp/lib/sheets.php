@@ -239,6 +239,68 @@ function sheet_quotes(string $name): array
     return $o;
 }
 
+/** What is sold on each price column of a sheet: column => "Corporate Show", "Instagram Reel"… */
+function sheet_works(array $s): array
+{
+    $t = trim(preg_replace('/\s*quote\s*sheet\s*$/iu', '', $s['title'])) ?: $s['title'];
+    $o = [];
+    foreach ($s['data']['cols'] as $i => [$k, $l]) {
+        if ($k !== 'money') continue;
+        $l = trim(preg_replace(['/\((?:₹|rs\.?|inr)\)/iu', '/^(?:ig|instagram)\s+/iu'], '', $l));
+        $x = mb_strtolower($l);
+        if (in_array($x, ['', 'quote', 'price', 'fee'], true)) $o[$i] = $t;
+        elseif (in_array($x, ['post', 'static', 'static post'], true)) $o[$i] = 'Static Post';
+        elseif (in_array($x, ['story', 'reel'], true)) $o[$i] = 'Instagram ' . ucfirst($x);
+        else $o[$i] = ucwords($l);
+    }
+    return $o;
+}
+
+/**
+ * The prices on your quote sheets, for filling in quotes, invoices and deals: ['works' => every kind of work with a sheet,
+ * 'p' => [artist's id under Fees & services => [[work, price]]]]. Quote sheets are the owner's, so nobody else gets any.
+ */
+function sheet_prices(): array
+{
+    static $o = null;
+    if ($o !== null) return $o;
+    $o = ['works' => [], 'p' => []];
+    if (erp_user()) return $o;
+    $id = [];
+    foreach (products(false) as $p) $id[or_key($p['name'])] = (int)$p['id'];
+    $sheets = array_values(array_filter(sheet_rows_all(), function ($s) { return !$s['parent']; }));
+    usort($sheets, function ($a, $b) { return count(sheet_works($a)) <=> count(sheet_works($b)); }); // shows first, then brand work
+    foreach ($sheets as $s) {
+        $w = sheet_works($s); $at = sheet_name_col($s['data']);
+        if (count($w) > 1) uasort($w, function ($a, $b) { return ($a === 'Static Post') <=> ($b === 'Static Post'); });
+        foreach ($w as $i => $x) {
+            if (in_array($x, $o['works'], true)) $w[$i] = $x = mb_substr($x . ' (' . $s['title'] . ')', 0, 200); // two sheets with the same kind of work
+            $o['works'][] = $x;
+        }
+        foreach ($s['data']['rows'] as $r) {
+            $k = $id[or_key($r['c'][$at])] ?? 0;
+            if (!$k) continue;
+            foreach ($w as $i => $x) if (($n = fee_num($r['c'][$i])) > 0 && !in_array($x, array_column($o['p'][$k] ?? [], 0), true)) $o['p'][$k][] = [$x, $n];
+        }
+    }
+    return $o;
+}
+
+/** The kinds of work to choose from: the ones with a quote sheet first. */
+function work_names(): array
+{
+    $o = array_values(array_unique(array_merge(sheet_prices()['works'], ['Corporate Show', 'Brand Work', 'College Fest', 'Wedding', 'Private Party', 'Club Gig', 'Concert', 'Content Collaboration', 'Hosting', 'Travel & Stay'])));
+    foreach (q("SELECT DISTINCT work FROM erp_invoice_lines WHERE work <> '' ORDER BY work LIMIT 100")->fetchAll(PDO::FETCH_COLUMN) as $w) if (!in_array($w, $o, true)) $o[] = $w;
+    return $o;
+}
+
+/** The prices as an attribute that fees.js reads. */
+function price_attr(): string
+{
+    $p = sheet_prices();
+    return $p['works'] ? ' data-prices="' . h(json_encode($p, JSON_UNESCAPED_UNICODE)) . '"' : '';
+}
+
 /** The artists by name, for matching a row to its profiles: name key => [ig key, yt key]. */
 function sheet_people(): array
 {

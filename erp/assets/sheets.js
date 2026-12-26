@@ -138,7 +138,7 @@
   var shown = $('[data-qs]'), S = shown && JSON.parse(shown.dataset.qs);
   var canSend = (function () { try { return !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; } })();
   /** Makes the PDF, then saves it or opens the phone's share sheet. An app on an iPhone's Home Screen can't save a file itself, so there both open the share sheet, which has Save to Files. */
-  function give(b, get, send) {
+  function give(b, get, send, make) {
     var ready = null, forWhat = '', name = b.textContent;
     b.addEventListener('click', function () {
       var s = get(), k = JSON.stringify(s), file = 'Circulr ' + s.title.replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
@@ -152,9 +152,10 @@
       }
       if (ready && forWhat === k) { var had = ready; ready = null; out(had); return; }
       b.disabled = true; b.textContent = 'Making the PDF…';
-      makePdf(s).then(out).catch(function (e) { if (window.console) console.warn(e); b.textContent = name; window.alert('The PDF couldn’t be made. Refresh the page and try again.'); }).then(function () { b.disabled = false; });
+      (make || makePdf)(s).then(out).catch(function (e) { if (window.console) console.warn(e); b.textContent = name; window.alert('The PDF couldn’t be made. Refresh the page and try again.'); }).then(function () { b.disabled = false; });
     });
   }
+  window.CirculrPdf = { load: load, give: give, plainUrl: plainUrl, canSend: canSend && window.matchMedia('(pointer: coarse)').matches }; // the show-day sheet uses the same tools
   if (S) {
     var down = $('[data-qs-pdf]'), send = $('[data-qs-send]'), touchy = window.matchMedia('(pointer: coarse)').matches;
     if (down) give(down, function () { return S; });

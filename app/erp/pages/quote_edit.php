@@ -21,7 +21,7 @@ if ($dl) {
     $v['phone'] = $dl['phone'];
     $v['event_ref'] = mb_substr(implode(', ', array_filter([$dl['title'], $dl['event_date'] ? deal_dates($dl) : '', $dl['venue'], $dl['city']], 'strlen')), 0, 200);
     if ($dl['party_id'] && ($p = party((int)$dl['party_id']))) { $v['party_id'] = (int)$p['id']; foreach (['name', 'address', 'gstin', 'pan'] as $k) $v['bill_' . $k] = (string)$p[$k]; $v['pos'] = $p['state_code']; $v['email'] = $p['email'] ?: $v['email']; $v['phone'] = $p['phone'] ?: $v['phone']; }
-    foreach ($dl['artists'] as $a) { $pr = $prodById[(int)$a['product_id']] ?? null; $lines[] = ['product_id' => $pr ? (int)$pr['id'] : null, 'work' => $pr ? ($dl['type'] === 'brand' ? 'Brand Work' : '') : $a['name'], 'city' => mb_substr($dl['city'], 0, 80), 'sac' => $pr['sac'] ?? setting('default_sac', '999629'), 'qty' => 1, 'rate' => (float)$a['client_fee'], 'gst_rate' => $pr['gst_rate'] ?? 18]; }
+    foreach ($dl['artists'] as $a) { $pr = $prodById[(int)$a['product_id']] ?? null; $lines[] = ['product_id' => $pr ? (int)$pr['id'] : null, 'work' => $pr ? ($a['work'] !== '' ? $a['work'] : ($dl['type'] === 'brand' ? 'Brand Work' : '')) : $a['name'] . ($a['work'] !== '' ? ' - ' . $a['work'] : ''), 'city' => mb_substr($dl['city'], 0, 80), 'sac' => $pr['sac'] ?? setting('default_sac', '999629'), 'qty' => 1, 'rate' => (float)$a['client_fee'], 'gst_rate' => $pr['gst_rate'] ?? 18]; }
 }
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -63,10 +63,10 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>'; ?>
     <label>Date<input type="date" name="quote_date" value="<?= h($v['quote_date']) ?>" required></label><label>Valid until<input type="date" name="valid_until" value="<?= h((string)$v['valid_until']) ?>"></label>
     <label class="span2">Event (printed on the quote)<input name="event_ref" value="<?= h($v['event_ref']) ?>" maxlength="200" placeholder="Annual day, 10 Jan 2027, Mumbai"></label>
     <?php if (can('deals')): ?><label class="span2">Deal (optional)<select name="deal_id"><?= deal_options((int)$v['deal_id']) ?></select></label><?php endif; ?></section>
-  <section class="card flush" id="sec-lines"><div class="card-h"><h2>Lines</h2><span class="muted small">Your usual fees fill in by themselves. Change any of them</span></div><?= lines_fields($lines, 'client_fee') ?><div class="card-f"><button type="button" class="linkbtn" data-add>+ Add a line</button></div></section>
+  <section class="card flush" id="sec-lines"><div class="card-h"><h2>Lines</h2><span class="muted small">Choose the artist and the work, and the price fills in</span></div><?= lines_fields($lines, 'client_fee') ?><div class="card-f"><button type="button" class="linkbtn" data-add>+ Add a line</button></div></section>
   <section class="card fields"><label class="span2">Terms (one on each line)<textarea name="terms" rows="4" maxlength="3000"><?= h($v['terms']) ?></textarea></label><?php if (!erp_user()): ?><label class="check span2"><input type="checkbox" name="keep_terms" value="1"> Use these terms on new quotes too</label><?php endif; ?></section>
 </div>
 <aside class="card dark stack sticky"><div class="eyebrow">WORKED OUT FOR YOU</div><div class="row"><span>Before GST</span><b data-o="taxable">—</b></div><div class="row" data-intra><span>CGST</span><b data-o="cgst">—</b></div><div class="row" data-intra><span>SGST</span><b data-o="sgst">—</b></div><div class="row" data-inter><span>IGST</span><b data-o="igst">—</b></div><hr><div class="row total"><span>Total</span><b data-o="total">—</b></div><p class="why" data-why></p>
 <button class="btn pri" type="submit">Save quote</button><a class="small center" href="<?= h($r ? url('quote', ['id' => $id]) : url('quotes')) ?>">Cancel</a></aside></div></form>
 <?php
-page_end();
+page_end('fees.js');

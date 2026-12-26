@@ -66,7 +66,7 @@ if (!$inv && ($dl = get_int('deal')) && can('deals') && ($deal = deal($dl))) {
     foreach ($deal['artists'] as $a) {
         if ($only && (int)$a['id'] !== $only) continue;
         $pr = $prodById[(int)$a['product_id']] ?? null;
-        $lines[] = ['product_id' => $pr ? (int)$pr['id'] : null, 'work' => $pr ? ($deal['type'] === 'brand' ? 'Brand Work' : '') : $a['name'], 'city' => mb_substr($deal['city'], 0, 80), 'sac' => $pr['sac'] ?? setting('default_sac', '999629'), 'qty' => 1,
+        $lines[] = ['product_id' => $pr ? (int)$pr['id'] : null, 'work' => $pr ? ($a['work'] !== '' ? $a['work'] : ($deal['type'] === 'brand' ? 'Brand Work' : '')) : $a['name'] . ($a['work'] !== '' ? ' - ' . $a['work'] : ''), 'city' => mb_substr($deal['city'], 0, 80), 'sac' => $pr['sac'] ?? setting('default_sac', '999629'), 'qty' => 1,
             'rate' => (float)$a[$isSale ? 'client_fee' : 'artist_fee'], 'gst_rate' => $pr['gst_rate'] ?? 18];
     }
     if ($isSale) $v['party_id'] = (int)$deal['party_id'];
@@ -311,4 +311,4 @@ if ($err) echo '<div class="flash err" role="alert">' . h($err) . '</div>';
 </div>
 </form>
 <?php
-page_end();
+page_end('fees.js');

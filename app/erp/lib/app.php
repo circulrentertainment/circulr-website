@@ -89,7 +89,7 @@ function app_meta(string $name = 'Circulr ERP', string $manifest = '/erp/app.web
 /** The bar at the top of the ERP on a phone, and the tabs at the bottom. */
 function mob_bar(): string
 {
-    return '<header class="mob"><button type="button" data-back hidden aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><a href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP</span></a></header>';
+    return '<header class="mob"><button type="button" data-back hidden aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><a href="' . h(url('dashboard')) . '"><img src="/img/circulr-wordmark.png" alt="Circulr"><span>ERP</span></a><button type="button" data-find-open aria-label="Search everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20"/></svg></button></header>';
 }
 
 function mob_tabs(string $active): string

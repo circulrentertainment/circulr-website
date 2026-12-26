@@ -56,11 +56,10 @@ function lines_fields(array $lines, string $fee): string
     foreach (products() as $p) $groups[$p['category'] ?: 'Other'][] = $p;
     ksort($groups);
     if (isset($groups['Services'])) $groups = ['Services' => $groups['Services']] + $groups; // services first, then artists
-    $works = ['Corporate Show', 'Brand Work', 'College Fest', 'Wedding', 'Private Party', 'Club Gig', 'Concert', 'Content Collaboration', 'Hosting', 'Travel & Stay'];
-    foreach (q("SELECT DISTINCT work FROM erp_invoice_lines WHERE work <> '' ORDER BY work LIMIT 100")->fetchAll(PDO::FETCH_COLUMN) as $w) if (!in_array($w, $works, true)) $works[] = $w;
+    $works = work_names();
     ob_start(); ?>
     <datalist id="works"><?php foreach ($works as $w) echo '<option value="' . h($w) . '">'; ?></datalist>
-    <div class="lines" data-lines>
+    <div class="lines" data-lines<?= $fee === 'client_fee' ? price_attr() : '' ?>>
     <?php foreach ($lines as $l): ?>
       <div class="line">
         <div class="l-art"><label>Artist or service<select name="l[product_id][]" data-prod><option value="">— Neither (type it in “What”) —</option>
@@ -76,6 +75,7 @@ function lines_fields(array $lines, string $fee): string
         <label class="l-rate">Rate (₹)<input name="l[rate][]" value="<?= (float)$l['rate'] ? h(plain_num($l['rate'])) : '' ?>" inputmode="decimal" class="rate" data-rate></label>
         <label class="l-gst">GST<select name="l[gst_rate][]" data-gstsel><?php foreach (LINE_GST_RATES as $g) echo '<option value="' . $g . '"' . ((float)$g === (float)$l['gst_rate'] ? ' selected' : '') . '>' . $g . '%</option>'; ?></select></label>
         <button type="button" class="x l-x" data-remove aria-label="Remove this line">×</button>
+        <div class="fees" data-fees hidden></div>
         <p class="l-prints">Prints as: <b data-prints>—</b></p>
       </div>
     <?php endforeach; ?>
