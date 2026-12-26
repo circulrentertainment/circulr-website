@@ -8,13 +8,12 @@ $link = (strncmp(session_name(), '__Host', 6) === 0 ? 'https://' : 'http://') . 
 <p class="lead">Add people and choose what each can view, add, edit or delete. They sign in with a username and password, no phone code. Outreach, Settings, Users, Backups and the Bin stay with you.</p>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty">No users yet. Only you can sign in.</p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Access</th><th scope="col">Last sign-in</th><th scope="col">Status</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
+<div class="tw"><table class="t neat"><thead><tr><th scope="col">Name</th><th scope="col">Access</th><th scope="col">Last sign-in</th><th scope="col">Status</th></tr></thead><tbody>
 <?php foreach ($rows as $r): $can = access_load($r['perms']); ?>
-<tr class="<?= $r['active'] ? '' : 'offrow' ?>"><th scope="row"><a href="<?= h(url('user_edit', ['id' => $r['id']])) ?>"><?= h($r['name'] !== '' ? $r['name'] : $r['username']) ?></a></th><td class="mono"><?= h($r['username']) ?></td>
-<td class="acc-cell"><?php if (!$can) echo '<span class="muted">Nothing yet</span>'; foreach ($can as $a => $ops) echo '<div class="small">' . h(ACCESS_AREAS[$a][0]) . ': <span class="muted">' . h(user_ops_text($ops)) . '</span></div>'; ?></td>
+<tr class="<?= $r['active'] ? '' : 'offrow' ?>"><th scope="row"><?= name_btn(url('user_edit', ['id' => $r['id']]), $r['name'] !== '' ? $r['name'] : $r['username'], $r['username']) ?></th>
+<td class="acc-cell"><?php if (!$can) echo '<span class="muted">Nothing yet</span>'; foreach (array_slice($can, 0, 3, true) as $a => $ops) echo '<div class="small">' . h(ACCESS_AREAS[$a][0]) . ': <span class="muted">' . h(user_ops_text($ops)) . '</span></div>'; if (count($can) > 3) echo '<div class="small muted">and ' . (count($can) - 3) . ' more</div>'; ?></td>
 <td class="nowrap"><?= $r['last_login'] ? h(date('j M Y, H:i', strtotime($r['last_login']))) : 'Never' ?></td>
-<td><span class="chip <?= $r['active'] ? 's-paid' : 's-cancelled' ?>"><?= $r['active'] ? 'On' : 'Off' ?></span></td>
-<td><a class="small" href="<?= h(url('user_edit', ['id' => $r['id']])) ?>">Edit</a></td></tr>
+<td><span class="chip <?= $r['active'] ? 's-paid' : 's-cancelled' ?>"><?= $r['active'] ? 'On' : 'Off' ?></span></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
 <section class="card stack"><h2>Where they sign in</h2><p>Send them this link with their username and password: <code class="key"><?= h($link) ?></code></p></section>

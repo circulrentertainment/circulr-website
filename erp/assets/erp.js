@@ -81,6 +81,8 @@
     var on = p.querySelector('.pill.on'); if (on && row[0].scrollWidth > row[0].clientWidth) row[0].scrollLeft = on.offsetLeft - row[0].offsetLeft - 60;
   });
 
+  $$('.per .filters').forEach(function (r) { var on = r.querySelector('.pill.on'); if (on && r.scrollWidth > r.clientWidth) r.scrollLeft = on.offsetLeft - r.offsetLeft - 60; });
+
   // On a phone each row of a wide table is shown as a card, so nothing has to be scrolled sideways (phone.css)
   $$('.tw>.t:not(.acc)').forEach(function (t) {
     var hr = $$('thead tr', t), heads = [];

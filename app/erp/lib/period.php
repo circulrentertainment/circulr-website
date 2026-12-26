@@ -106,8 +106,18 @@ function period_menu(string $route, array $p): string
     return '<details class="dh-menu" data-pop><summary class="btn" aria-label="' . h('Period: ' . $p['label']) . '">' . h($p['label']) . '</summary><div class="dh-pop">' . $o . '<div class="dh-more">' . period_forms($route, $p) . '</div></div></details>';
 }
 
-/** The picker. $keep holds the page's other choices (status, category), so they stay when the period changes. */
+/** The picker: the quick choices in one row, with every other date behind one button. $keep holds the page's other choices (status, category), so they stay when the period changes. */
 function period_bar(string $route, array $p, array $keep = []): string
+{
+    $keep = array_filter($keep, function ($v) { return (string)$v !== ''; });
+    $o = '<section class="per" aria-label="Period"><div class="filters">';
+    foreach (period_quick() as $k => $l) $o .= '<a class="pill' . ($k === $p['key'] ? ' on" aria-current="true' : '') . '" href="' . h(url($route, $keep + ['per' => $k])) . '">' . h($l) . '</a>';
+    $other = !isset(period_quick()[$p['key']]);
+    return $o . '</div><details class="dh-menu" data-pop><summary class="pill' . ($other ? ' on' : '') . '">' . h($other ? $p['label'] : 'Other dates') . '</summary><div class="dh-pop"><div class="dh-more">' . period_forms($route, $p, $keep) . '</div></div></details></section>';
+}
+
+/** The same choices all open in a card, as the Outreach results show them. */
+function period_card(string $route, array $p, array $keep = []): string
 {
     $keep = array_filter($keep, function ($v) { return (string)$v !== ''; });
     $o = '<section class="period" aria-label="Period"><div class="filters">';

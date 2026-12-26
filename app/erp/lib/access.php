@@ -299,6 +299,7 @@ function team_html(string $html): string
         if (access_ok(access_needs($to[0], $to[1]))) {
             return $text === 'Edit' && !access_ok(access_needs($to[0], $to[1], [])) ? str_replace('Edit', 'Open', $m[0]) : $m[0];
         }
+        if (strpos((string)html_attr($m[0], 'class'), 'or-name') === 0) return '<span class="or-name sm flat">' . $m[1] . '</span>';
         $button = preg_match('/\b(btn|bar-btn|pill|btn-link)\b/', (string)html_attr($m[0], 'class'));
         return $button || preg_match('/^(\+|Edit|Duplicate|Print|View all|Make |Create one|Add one)|→$/u', $text) ? "\x01" : $m[1];
     }, $html) ?? $html;

@@ -74,17 +74,6 @@ echo period_bar('vouchers', $per, $keep);
   <div class="kpi"><div class="lab">Income before GST</div><div class="val"><?= money($T['taxable']) ?></div><div class="sub">GST in it: <?= money($T['tax']) ?></div></div>
   <div class="kpi"><div class="lab">How it came in</div><div class="val sm3"><span>Cash <b><?= money($T['cash']) ?></b></span><span>UPI <b><?= money($T['upi']) ?></b></span><span>Bank <b><?= money($T['bank']) ?></b></span></div></div>
 </div>
-<?php if ($T['n']): ?>
-<section class="card stack"><h2>For your accountant</h2>
-  <p class="hint">The accounting entry for all the vouchers shown here (<?= h(strtolower($per['label']) === 'all dates' ? 'all dates' : $per['label']) ?>). Cancelled ones are left out.</p>
-  <div class="tw"><table class="t"><thead><tr><th scope="col">Account</th><th scope="col" class="r">Debit</th><th scope="col" class="r">Credit</th></tr></thead><tbody>
-  <?php foreach (['cash' => 'Cash in hand', 'upi' => 'Bank (UPI receipts)', 'bank' => 'Bank (transfers)'] as $k => $l) if ($T[$k] > 0) echo '<tr><td>' . $l . '</td><td class="r">' . money($T[$k]) . '</td><td></td></tr>';
-  foreach ($groups as $g) echo '<tr><td>Event ticket income, GST ' . h(plain_num($g['gst_rate'])) . '%' . ($g['state_code'] !== setting('biz_state', '18') ? ', ' . h(state_name($g['state_code'])) : '') . ' <span class="muted small">(' . (int)$g['n'] . ')</span></td><td></td><td class="r">' . money((float)$g['taxable']) . '</td></tr>';
-  foreach (['cgst' => 'Output CGST', 'sgst' => 'Output SGST', 'igst' => 'Output IGST'] as $k => $l) if ($T[$k] > 0) echo '<tr><td>' . $l . '</td><td></td><td class="r">' . money($T[$k]) . '</td></tr>'; ?>
-  </tbody><tfoot><tr><th scope="row">Total</th><td class="r"><b><?= money($T['cash'] + $T['upi'] + $T['bank']) ?></b></td><td class="r"><b><?= money($T['taxable'] + $T['tax']) ?></b></td></tr></tfoot></table></div>
-  <div class="row-actions"><a class="btn sm" href="<?= h(url('vouchers', $keep + $per['q'] + ['csv' => 'daily'])) ?>">Day by day summary (CSV)</a><a class="btn sm" href="<?= h(url('vouchers', $keep + $per['q'] + ['csv' => 'register'])) ?>">Every voucher (CSV)</a></div>
-</section>
-<?php endif; ?>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty"><?= $keep || $per['key'] !== 'all' ? 'No vouchers match.' : 'No vouchers yet.' ?> <a href="<?= h(url('voucher_edit', $eid ? ['event' => $eid] : [])) ?>">Make some</a>.</p><?php else: ?>
 <form method="post" action="<?= h(url('vouchers', $eid ? ['event' => $eid] : [])) ?>"><?= csrf_field() ?>
@@ -92,14 +81,25 @@ echo period_bar('vouchers', $per, $keep);
   <button class="btn sm" type="submit" formaction="<?= h(url('voucher_print')) ?>">Print / save PDF</button>
   <?php if ($mode === 'cancelled'): ?><button class="btn sm" type="submit" name="act" value="uncancel">Undo cancel</button><?php else: ?><button class="btn sm" type="submit" name="act" value="cancel" data-confirm="Cancel the ticked vouchers? They stay on record but no longer count in sales, GST or cash.">Cancel</button><?php endif; ?>
   <button class="btn sm danger" type="submit" name="act" value="delete" data-confirm="Move the ticked vouchers to the Bin? You can restore them for <?= BIN_DAYS ?> days.">Delete</button></div>
-<div class="tw"><table class="t"><thead><tr><th scope="col"><span class="sr">Select</span></th><th scope="col">Voucher</th><th scope="col">Date</th><th scope="col">Issued to</th><th scope="col">For</th><th scope="col" class="r">GST</th><th scope="col" class="r">Total</th><th scope="col">Paid by</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
+<div class="tw"><table class="t neat"><thead><tr><th scope="col"><span class="sr">Select</span></th><th scope="col">Voucher and name</th><th scope="col">Date</th><th scope="col">For</th><th scope="col" class="r">GST</th><th scope="col" class="r">Total</th><th scope="col">Paid by</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?><tr<?= $r['cancelled'] ? ' class="offrow"' : '' ?>><td><input type="checkbox" name="ids[]" value="<?= (int)$r['id'] ?>" aria-label="Select <?= h($r['number']) ?>"></td>
-<td><a class="mono" href="<?= h(url('voucher_edit', ['id' => $r['id']])) ?>"><?= h($r['number']) ?></a><?= $r['cancelled'] ? '<br>' . status_chip('cancelled') : '' ?></td><td class="nowrap"><?= h(nice_date($r['vdate'])) ?></td><td><?= h($r['issued_to']) ?></td>
+<th scope="row"><?= name_btn(url('voucher_edit', ['id' => $r['id']]), $r['number'], (string)$r['issued_to']) ?><?= $r['cancelled'] ? '<span class="nm-under">' . status_chip('cancelled') . '</span>' : '' ?></th><td class="nowrap"><?= h(nice_date($r['vdate'])) ?></td>
 <td><?= h($r['ticket']) ?><?= $eid ? '' : '<br><span class="muted small">' . h($r['event_name']) . '</span>' ?></td><td class="r"><?= money($r['cgst'] + $r['sgst'] + $r['igst']) ?><br><span class="muted small"><?= h(plain_num($r['gst_rate'])) ?>%</span></td><td class="r"><b><?= money((float)$r['total']) ?></b></td><td><?= h(voucher_paid($r)) ?></td>
-<td class="nowrap"><a class="small" href="<?= h(url('voucher_edit', ['id' => $r['id']])) ?>">Edit</a> <a class="small" href="<?= h(url('voucher_edit', ['from' => $r['id']])) ?>">Duplicate</a></td></tr><?php endforeach; ?>
+<td class="nowrap"><a class="small" href="<?= h(url('voucher_edit', ['from' => $r['id']])) ?>">Duplicate</a></td></tr><?php endforeach; ?>
 </tbody></table></div></form>
 <?php if ($pages > 1): ?><div class="card-f"><?= $pg > 1 ? '<a href="' . h(url('vouchers', $keep + $per['q'] + ['pg' => $pg - 1])) . '">← Newer</a> ' : '' ?>Page <?= $pg ?> of <?= $pages ?> (<?= $count ?> vouchers)<?= $pg < $pages ? ' <a href="' . h(url('vouchers', $keep + $per['q'] + ['pg' => $pg + 1])) . '">Older →</a>' : '' ?></div><?php endif; ?>
 <?php endif; ?>
 </section>
+<?php if ($T['n']): ?>
+<section class="card"><details><summary>For your accountant</summary><div class="stack or-pad">
+  <p class="hint">The accounting entry for all the vouchers shown here (<?= h(strtolower($per['label']) === 'all dates' ? 'all dates' : $per['label']) ?>). Cancelled ones are left out.</p>
+  <div class="tw"><table class="t neat"><thead><tr><th scope="col">Account</th><th scope="col" class="r">Debit</th><th scope="col" class="r">Credit</th></tr></thead><tbody>
+  <?php foreach (['cash' => 'Cash in hand', 'upi' => 'Bank (UPI receipts)', 'bank' => 'Bank (transfers)'] as $k => $l) if ($T[$k] > 0) echo '<tr><td>' . $l . '</td><td class="r">' . money($T[$k]) . '</td><td></td></tr>';
+  foreach ($groups as $g) echo '<tr><td>Event ticket income, GST ' . h(plain_num($g['gst_rate'])) . '%' . ($g['state_code'] !== setting('biz_state', '18') ? ', ' . h(state_name($g['state_code'])) : '') . ' <span class="muted small">(' . (int)$g['n'] . ')</span></td><td></td><td class="r">' . money((float)$g['taxable']) . '</td></tr>';
+  foreach (['cgst' => 'Output CGST', 'sgst' => 'Output SGST', 'igst' => 'Output IGST'] as $k => $l) if ($T[$k] > 0) echo '<tr><td>' . $l . '</td><td></td><td class="r">' . money($T[$k]) . '</td></tr>'; ?>
+  </tbody><tfoot><tr><th scope="row">Total</th><td class="r"><b><?= money($T['cash'] + $T['upi'] + $T['bank']) ?></b></td><td class="r"><b><?= money($T['taxable'] + $T['tax']) ?></b></td></tr></tfoot></table></div>
+  <div class="row-actions"><a class="btn sm" href="<?= h(url('vouchers', $keep + $per['q'] + ['csv' => 'daily'])) ?>">Day by day summary (CSV)</a><a class="btn sm" href="<?= h(url('vouchers', $keep + $per['q'] + ['csv' => 'register'])) ?>">Every voucher (CSV)</a></div>
+</div></details></section>
+<?php endif; ?>
 <?php
 page_end();

@@ -26,9 +26,9 @@ echo period_bar('notes', $per, ['kind' => $kind]);
 </div>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty">No notes <?= $per['key'] === 'all' ? 'yet' : 'in this period' ?>.</p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">Note</th><th scope="col">Date</th><th scope="col">Against</th><th scope="col"><?= $isSale ? 'Client' : 'Vendor' ?></th><th scope="col" class="r">Before GST</th><th scope="col" class="r">GST</th><th scope="col" class="r">Total</th></tr></thead><tbody>
+<div class="tw"><table class="t neat"><thead><tr><th scope="col">Note</th><th scope="col">Date</th><th scope="col">Against</th><th scope="col"><?= $isSale ? 'Client' : 'Vendor' ?></th><th scope="col" class="r">Before GST</th><th scope="col" class="r">GST</th><th scope="col" class="r">Total</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?>
-<tr><td><a class="mono" href="<?= h(url('note_edit', ['id' => $r['id']])) ?>"><?= h(note_label($r)) ?></a><br><span class="muted small"><?= h(note_kind($kind, $r)[3]) ?></span></td><td><?= h(nice_date($r['note_date'])) ?></td>
+<tr><th scope="row"><?= name_btn(url('note_edit', ['id' => $r['id']]), note_label($r), note_kind($kind, $r)[3]) ?></th><td class="nowrap"><?= h(nice_date($r['note_date'])) ?></td>
 <td><a class="mono" href="<?= h(url('invoice', ['id' => $r['inv_id']])) ?>"><?= h($r['inv_label']) ?></a></td><td><?= h($r['party_name']) ?><br><span class="muted small"><?= h($r['reason']) ?></span></td>
 <td class="r"><?= money($r['s_amount']) ?></td><td class="r"><?= money($r['s_cgst'] + $r['s_sgst'] + $r['s_igst']) ?></td><td class="r"><b><?= money((float)$r['adj']) ?></b></td></tr>
 <?php endforeach; ?></tbody><tfoot><tr><th scope="row" colspan="4">Net effect on <?= $isSale ? 'sales' : 'purchases' ?></th><td class="r"><?= money($sum['amount']) ?></td><td class="r"><?= money($sum['tax']) ?></td><td class="r"><b><?= money($sum['total']) ?></b></td></tr></tfoot></table></div><?php endif; ?>

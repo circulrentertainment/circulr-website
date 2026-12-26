@@ -29,10 +29,10 @@ echo period_bar('commissions', $per);
 </div>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty">No commission <?= $per['key'] === 'all' ? 'yet. Open a purchase bill and set your commission there.' : 'in this period.' ?></p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">Bill</th><th scope="col">Date</th><th scope="col">Vendor</th><th scope="col" class="r">Bill before GST</th><th scope="col" class="r">Rate</th><th scope="col" class="r">Commission</th><th scope="col">How</th></tr></thead><tbody>
-<?php foreach ($rows as $r): ?><tr><td><a class="mono" href="<?= h(url('invoice', ['id' => $r['id']])) ?>#commission"><?= h(invoice_label($r)) ?></a></td><td><?= h(nice_date($r['inv_date'])) ?></td><td><?= h($r['party_name']) ?></td>
+<div class="tw"><table class="t neat"><thead><tr><th scope="col">Bill and vendor</th><th scope="col">Date</th><th scope="col" class="r">Bill before GST</th><th scope="col" class="r">Rate</th><th scope="col" class="r">Commission</th><th scope="col">How</th></tr></thead><tbody>
+<?php foreach ($rows as $r): ?><tr><th scope="row"><?= name_btn(url('invoice', ['id' => $r['id']]) . '#commission', invoice_label($r), (string)$r['party_name']) ?></th><td class="nowrap"><?= h(nice_date($r['inv_date'])) ?></td>
 <td class="r"><?= money((float)$r['taxable']) ?></td><td class="r"><?= h($pct($r)) ?></td><td class="r"><b><?= money((float)$r['commission']) ?></b></td><td><?= h($how($r)) ?></td></tr><?php endforeach; ?>
-</tbody><tfoot><tr><th scope="row" colspan="5">Total</th><td class="r"><b><?= money($total) ?></b></td><td></td></tr></tfoot></table></div><?php endif; ?>
+</tbody><tfoot><tr><th scope="row" colspan="4">Total</th><td class="r"><b><?= money($total) ?></b></td><td></td></tr></tfoot></table></div><?php endif; ?>
 </section>
 <p class="hint">Commission you earn for a service normally carries GST, and the vendor may need a tax invoice for it. This page records the income only and adds no GST: check with your CA.</p>
 <?php

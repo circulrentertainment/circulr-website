@@ -18,14 +18,15 @@ echo '</div>';
 ?>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty"><?= $per['key'] === 'all' && $f === '' ? 'No booking requests yet.' : 'No booking requests match.' ?></p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">Received</th><th scope="col">Request</th><th scope="col">From</th><th scope="col">When / where</th><th scope="col">Budget</th><th scope="col">Status</th><th scope="col"><span class="sr">Invoice</span></th></tr></thead><tbody>
+<div class="tw"><table class="t neat"><thead><tr><th scope="col">Request</th><th scope="col">Received</th><th scope="col">From</th><th scope="col">When / where</th><th scope="col">Budget</th><th scope="col">Status</th><th scope="col"><span class="sr">Invoice</span></th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?>
-<tr><td><?= h(date('j M Y, H:i', strtotime($r['received_at']))) ?></td>
-<td><b><?= h($r['request']) ?></b><?= $r['artist'] ? '<br>' . h($r['artist']) : '' ?><?= $r['what'] ? '<br><span class="muted small">' . h($r['what']) . '</span>' : '' ?><?= $r['details'] ? '<details><summary class="small">Details</summary><p class="small pre">' . h($r['details']) . '</p></details>' : '' ?></td>
+<?php $sub = implode(' · ', array_filter([(string)$r['artist'], (string)$r['what']], 'strlen')); ?>
+<tr><th scope="row"><?= isset($dealOf[$r['id']]) ? name_btn(url('deal', ['id' => $dealOf[$r['id']]]), $r['request'], $sub) : '<span class="or-name sm flat"><b>' . h($r['request']) . '</b>' . ($sub !== '' ? '<span>' . h($sub) . '</span>' : '') . '</span>' ?><?= $r['details'] ? '<details><summary class="small">Details</summary><p class="small pre">' . h($r['details']) . '</p></details>' : '' ?></th>
+<td class="nowrap"><?= h(date('j M Y', strtotime($r['received_at']))) ?><br><span class="muted small"><?= h(date('H:i', strtotime($r['received_at']))) ?></span></td>
 <td><?= h($r['name']) ?><?= $r['org'] ? '<br><span class="muted small">' . h($r['org']) . '</span>' : '' ?><br><a class="small" href="mailto:<?= h($r['email']) ?>"><?= h($r['email']) ?></a><br><a class="small" href="https://wa.me/<?= h(preg_replace('/\D/', '', $r['phone'])) ?>" rel="noopener" target="_blank"><?= h($r['phone']) ?></a></td>
 <td><?= h($r['event_date']) ?><?= $r['flexible'] === 'Yes' ? ' (flexible)' : '' ?><br><?= h($r['city']) ?></td><td><?= h($r['budget'] ?: '—') ?></td>
 <td><form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><label class="sr" for="st<?= (int)$r['id'] ?>">Status</label><select id="st<?= (int)$r['id'] ?>" name="status" data-autosubmit><?php foreach ($STATUSES as $s) echo '<option' . ($s === $r['status'] ? ' selected' : '') . '>' . h($s) . '</option>'; ?></select><noscript><button class="btn sm" type="submit">Save</button></noscript></form></td>
-<td class="nowrap"><?php if (isset($dealOf[$r['id']])): ?><a class="small" href="<?= h(url('deal', ['id' => $dealOf[$r['id']]])) ?>">Open deal →</a><br><?php endif; ?><a class="small" href="<?= h(url('invoice_edit', ['kind' => 'sale', 'booking' => $r['id']])) ?>">Make invoice →</a></td></tr>
+<td class="nowrap"><a class="btn sm" href="<?= h(url('invoice_edit', ['kind' => 'sale', 'booking' => $r['id']])) ?>">Make invoice</a></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
 <?php

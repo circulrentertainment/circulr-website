@@ -35,7 +35,7 @@ echo head_row('DELETED · KEPT ' . BIN_DAYS . ' DAYS', 'Bin', $all ? '<form meth
 </div>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty"><?= $all ? 'Nothing of this kind in the bin.' : 'The bin is empty.' ?></p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">What</th><th scope="col">Name</th><th scope="col">Details</th><th scope="col">Deleted</th><th scope="col">Deleted for good</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
+<div class="tw"><table class="t neat"><thead><tr><th scope="col">What</th><th scope="col">Name</th><th scope="col">Details</th><th scope="col">Deleted</th><th scope="col">Deleted for good</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
 <?php foreach ($rows as $r): $left = bin_days_left($r['deleted_at']); ?>
 <tr><td><span class="chip s-issued"><?= h(BIN_KINDS[$r['kind']] ?? $r['kind']) ?></span></td>
 <th scope="row"><?= h($r['label']) ?></th><td><?= h($r['detail']) ?></td>

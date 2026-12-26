@@ -82,7 +82,7 @@ echo period_bar('cash', $per);
 </div>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty">No cash movements in this period.</p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Details</th><th scope="col" class="r">In</th><th scope="col" class="r">Out</th><th scope="col" class="r">Balance</th></tr></thead><tbody>
+<div class="tw"><table class="t neat"><thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Details</th><th scope="col" class="r">In</th><th scope="col" class="r">Out</th><th scope="col" class="r">Balance</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?><tr><td class="nowrap"><?= h(nice_date($r['date'])) ?></td><td><a href="<?= h($r['href']) ?>"><?= h($r['what']) ?></a></td><td><?= h($r['ref']) ?></td><td class="r"><?= $r['amount'] >= 0 ? money($r['amount']) : '' ?></td><td class="r"><?= $r['amount'] < 0 ? money(-$r['amount']) : '' ?></td><td class="r"><b><?= money($r['bal']) ?></b></td></tr><?php endforeach; ?>
 </tbody></table></div><?php endif; ?>
 </section>

@@ -144,6 +144,12 @@ function btn(string $href, string $label, bool $primary = false): string
     return '<a class="btn' . ($primary ? ' pri' : '') . '" href="' . h($href) . '">' . h($label) . '</a>';
 }
 
+/** The name of a row in a list, as a button that opens it, with a second line under it. */
+function name_btn(string $href, string $name, string $sub = ''): string
+{
+    return '<a class="or-name sm" href="' . h($href) . '"><b>' . h($name) . '</b>' . ($sub !== '' ? '<span>' . h($sub) . '</span>' : '') . '</a>';
+}
+
 function state_options(string $selected): string
 {
     $o = '';

@@ -26,7 +26,7 @@ $table = function (string $title, string $head, array $g, callable $name, string
 };
 page_start('Outreach results', 'outreach');
 echo head_row('WHAT GETS REPLIES', 'Outreach results', btn(url('outreach'), 'Back to Outreach'));
-echo period_bar('outreach_results', $per);
+echo period_card('outreach_results', $per);
 if (!$rows): ?><section class="card"><p class="empty">No real emails sent <?= $per['key'] === 'all' ? 'yet. Test emails are not counted' : 'in this period' ?>. Results show up here once brands start getting your emails.</p></section><?php else: ?>
 <div class="kpis"><div class="kpi dark"><div class="lab">Reply rate</div><div class="val"><?= $pct($rep, $n) ?></div><div class="sub"><?= $rep ?> of <?= $n ?> brands</div></div><div class="kpi"><div class="lab">Replied to the first email</div><div class="val"><?= $first ?></div><div class="sub"><?= $rep - $first ?> after a follow-up</div></div><div class="kpi"><div class="lab">Became deals</div><div class="val"><?= (int)$won['won'] ?></div><div class="sub">Confirmed, of <?= (int)$won['n'] ?> in your deals</div></div></div>
 <?php if ($n < 50): ?><div class="flash warn">Only <?= $n ?> brand<?= $n === 1 ? ' has' : 's have' ?> been emailed so far. Treat this as an early hint: one more reply can change the order.</div><?php endif;

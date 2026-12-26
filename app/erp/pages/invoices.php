@@ -35,15 +35,15 @@ foreach ($rows as $r) {
 ?>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty"><?= $per['key'] === 'all' ? 'Nothing here yet.' : 'Nothing in this period.' ?></p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr>
-  <th scope="col"><?= $kind === 'sale' ? 'Invoice' : 'Their bill no.' ?></th><th scope="col">Date</th><th scope="col"><?= $kind === 'sale' ? 'Client' : 'Vendor' ?></th>
+<div class="tw"><table class="t neat"><thead><tr>
+  <th scope="col"><?= $kind === 'sale' ? 'Invoice and client' : 'Their bill no. and vendor' ?></th><th scope="col">Date</th>
   <th scope="col" class="r">Taxable</th><th scope="col" class="r">GST</th><th scope="col" class="r">Total</th><th scope="col" class="r">Balance</th><th scope="col">Status</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?>
-  <tr><td><a class="mono" href="<?= h(url('invoice', ['id' => $r['id']])) ?>"><?= h(invoice_label($r)) ?></a><?= $r['uploaded'] ? '<br><span class="muted small">Uploaded</span>' : '' ?></td><td><?= h(nice_date($r['inv_date'])) ?></td><td><?= h($r['party_name']) ?></td>
+  <tr><th scope="row"><?= name_btn(url('invoice', ['id' => $r['id']]), invoice_label($r), (string)$r['party_name']) ?></th><td class="nowrap"><?= h(nice_date($r['inv_date'])) ?><?= $r['uploaded'] ? '<br><span class="muted small">Uploaded</span>' : '' ?></td>
   <td class="r"><?= money((float)$r['taxable']) ?></td><td class="r"><?= money((float)$r['cgst'] + (float)$r['sgst'] + (float)$r['igst']) ?></td><td class="r"><b><?= money((float)$r['total']) ?></b></td>
   <td class="r"><?= in_array($r['status'], ['draft', 'cancelled'], true) ? '—' : money(max(0, $r['balance'])) . ($r['balance'] < -0.005 ? '<br><span class="small neg">Refund ' . money(-$r['balance']) . '</span>' : '') . ((float)$r['commission'] > 0 ? '<br><span class="muted small">Commission ' . money((float)$r['commission']) . '</span>' : '') . ((float)$r['adj'] != 0 ? '<br><span class="muted small">Notes ' . ((float)$r['adj'] > 0 ? '+' : '') . money((float)$r['adj']) . '</span>' : '') . ($r['paid'] > 0 && $r['balance'] > 0.005 ? '<br><span class="muted small">' . money($r['paid']) . ($kind === 'sale' ? ' received' : ' paid') . '</span>' : '') ?></td><td><?= status_chip($r['shown_status']) ?><?= $r['status'] === 'issued' && $r['balance'] > 0.005 ? '<br><a class="small nowrap" href="' . h(url('invoice', ['id' => $r['id']])) . '#pay">Record payment</a>' : '' ?></td></tr>
 <?php endforeach; ?>
-</tbody><?php if ($sum['n']): ?><tfoot><tr><th scope="row" colspan="3">Total of <?= $sum['n'] ?> <span class="muted small">(without drafts and cancelled)</span></th><td class="r"><?= money($sum['taxable']) ?></td><td class="r"><?= money($sum['gst']) ?></td><td class="r"><b><?= money($sum['total']) ?></b></td><td class="r"><?= money($sum['balance']) ?></td><td></td></tr></tfoot><?php endif; ?></table></div><?php endif; ?>
+</tbody><?php if ($sum['n']): ?><tfoot><tr><th scope="row" colspan="2">Total of <?= $sum['n'] ?> <span class="muted small">(without drafts and cancelled)</span></th><td class="r"><?= money($sum['taxable']) ?></td><td class="r"><?= money($sum['gst']) ?></td><td class="r"><b><?= money($sum['total']) ?></b></td><td class="r"><?= money($sum['balance']) ?></td><td></td></tr></tfoot><?php endif; ?></table></div><?php endif; ?>
 </section>
 <?php
 page_end();

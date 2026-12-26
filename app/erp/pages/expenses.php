@@ -46,9 +46,9 @@ echo period_bar('expenses', $per, ['c' => $cat]);
 <section class="card flush">
   <div class="card-h"><h2><?= h($cat !== '' ? $cat : 'All expenses') ?></h2><span class="muted small"><?= h($period) ?></span></div>
 <?php if (!$rows): ?><p class="empty"><?= $per['key'] === 'all' && $cat === '' ? 'Nothing here yet.' : 'Nothing in this period.' ?></p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">Paid to</th><th scope="col">Date</th><th scope="col">Category</th><th scope="col" class="r">GST</th><th scope="col" class="r">Total</th><th scope="col">Bill</th></tr></thead><tbody>
+<div class="tw"><table class="t neat tight"><thead><tr><th scope="col">Paid to</th><th scope="col">Date</th><th scope="col">Category</th><th scope="col" class="r">GST</th><th scope="col" class="r">Total</th><th scope="col">Bill</th></tr></thead><tbody>
 <?php foreach ($rows as $r): $hasFile = expense_file_path($r) !== ''; ?>
-  <tr><td><a href="<?= h(url('expense_edit', ['id' => $r['id']])) ?>"><?= h(expense_label($r)) ?></a><?= $r['payee'] !== '' && $r['description'] !== '' ? '<br><span class="muted small">' . h($r['description']) . '</span>' : '' ?></td><td><?= h(nice_date($r['exp_date'])) ?></td><td><?= h($r['category']) ?></td>
+  <tr><th scope="row"><?= name_btn(url('expense_edit', ['id' => $r['id']]), expense_label($r), $r['payee'] !== '' ? (string)$r['description'] : '') ?></th><td class="nowrap"><?= h(nice_date($r['exp_date'])) ?></td><td><?= h($r['category']) ?></td>
   <td class="r"><?= money((float)$r['gst']) ?></td><td class="r"><b><?= money((float)$r['total']) ?></b></td>
   <td><?= $hasFile ? '<a target="_blank" rel="noopener" href="' . h(url('invoicefile', ['k' => 'expense', 'id' => $r['id']])) . '">Open</a>' : '<span class="muted">None</span>' ?></td></tr>
 <?php endforeach; ?></tbody><tfoot><tr><th scope="row" colspan="3">Total</th><td class="r"><?= money($sum($rows, 'gst')) ?></td><td class="r"><b><?= money($sum($rows, 'total')) ?></b></td><td></td></tr></tfoot></table></div><?php endif; ?>

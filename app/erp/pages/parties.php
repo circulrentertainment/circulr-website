@@ -11,9 +11,9 @@ echo '</div>';
 ?>
 <section class="card flush">
 <?php if (!$rows): ?><p class="empty"><?= $kind === 'vendor' ? 'No vendors yet.' : 'No one yet. Add your first client to start invoicing.' ?></p><?php else: ?>
-<div class="tw"><table class="t"><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">GSTIN</th><th scope="col">State</th><th scope="col">Contact</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>
+<div class="tw"><table class="t neat"><thead><tr><th scope="col">Name</th><th scope="col">GSTIN</th><th scope="col">State</th><th scope="col">Contact</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?>
-<tr><th scope="row"><a href="<?= h(url('party', ['id' => $r['id']])) ?>"><?= h($r['name']) ?></a></th><td><?= h(ucfirst($r['kind'] === 'both' ? 'Client & vendor' : $r['kind'])) ?></td><td class="mono"><?= h($r['gstin'] ?: '—') ?></td><td><?= h(state_name($r['state_code'])) ?></td><td><?= h(trim($r['email'] . ' ' . $r['phone'])) ?></td><td><a class="small" href="<?= h(url('party_edit', ['id' => $r['id']])) ?>">Edit</a></td></tr>
+<tr><th scope="row"><?= name_btn(url('party', ['id' => $r['id']]), $r['name'], ucfirst($r['kind'] === 'both' ? 'Client & vendor' : $r['kind'])) ?></th><td class="mono"><?= h($r['gstin'] ?: '—') ?></td><td><?= h(state_name($r['state_code'])) ?></td><td><?= implode('<br>', array_map('h', array_filter([$r['email'], $r['phone']], 'strlen'))) ?: '—' ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
 <?php
